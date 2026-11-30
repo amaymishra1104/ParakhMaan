@@ -1,0 +1,1233 @@
+{
+  "timestamp": "2026-11-30T06:05:29Z",
+  "detector_backend": "hybrid",
+  "precision": "FP32",
+  "sources": {
+    "ready_retail_packs": {
+      "image_count": 39,
+      "total_defects": 78,
+      "defects_per_image": 2.0,
+      "verdicts": {
+        "PASS": 15,
+        "REVIEW": 24,
+        "DEFECTIVE": 0
+      },
+      "false_defective_rate": 0.0,
+      "by_class": {
+        "SCRATCH": 56,
+        "CRACK": 12,
+        "DENT": 10
+      },
+      "by_detector": {
+        "OPENCV_PROPOSAL": 78
+      },
+      "details": [
+        {
+          "file": "IMG_5406.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 1810.5,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.918,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.852,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5407.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 2200.11,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.884,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.773,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.802,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5408.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1722.97,
+          "defects": []
+        },
+        {
+          "file": "IMG_5409.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 1539.3,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.741,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.851,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.757,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.814,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5411.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1826.57,
+          "defects": []
+        },
+        {
+          "file": "IMG_5412.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 1639.94,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.885,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.824,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.812,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.799,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5413.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 1612.0,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.89,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5414.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 1717.19,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.917,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.725,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.706,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5415.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1474.67,
+          "defects": []
+        },
+        {
+          "file": "IMG_5416.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 1592.74,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.829,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.787,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.757,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.661,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5417.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 1563.98,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.777,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.616,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5418.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1462.46,
+          "defects": []
+        },
+        {
+          "file": "IMG_5419.jpg",
+          "num_defects": 3,
+          "outcome": "PASS",
+          "latency_ms": 2027.62,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.69,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.689,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.681,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5420.jpg",
+          "num_defects": 3,
+          "outcome": "PASS",
+          "latency_ms": 1575.2,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.814,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.676,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.668,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5421.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1561.4,
+          "defects": []
+        },
+        {
+          "file": "IMG_5422.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 1964.0,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.871,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5423.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1638.11,
+          "defects": []
+        },
+        {
+          "file": "IMG_5424.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 1752.84,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.81,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.422,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.752,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5425.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 1650.86,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.821,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5426.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 1618.64,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.845,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.768,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5427.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 1786.91,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.81,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.798,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.703,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5428.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 1496.4,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.483,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.475,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.451,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5429.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 1459.73,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.708,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.705,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5430.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1448.21,
+          "defects": []
+        },
+        {
+          "file": "IMG_5431.jpg",
+          "num_defects": 6,
+          "outcome": "REVIEW",
+          "latency_ms": 1618.79,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.814,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.442,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.95,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.879,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.829,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.827,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5432.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 1786.56,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.838,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.71,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.72,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.673,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5433.jpg",
+          "num_defects": 5,
+          "outcome": "REVIEW",
+          "latency_ms": 1553.22,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.95,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.758,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.745,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.776,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.657,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5434.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 1433.68,
+          "defects": [
+            {
+              "type": "CRACK",
+              "conf": 0.889,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "CRACK",
+              "conf": 0.707,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5435.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 2195.53,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.524,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.798,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.798,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.719,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5436.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1679.12,
+          "defects": []
+        },
+        {
+          "file": "IMG_5437.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 2165.7,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.732,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.842,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.818,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5438.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 1788.29,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.571,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5439.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 1605.8,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.909,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.837,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.754,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5440.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1714.79,
+          "defects": []
+        },
+        {
+          "file": "IMG_5441.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1864.74,
+          "defects": []
+        },
+        {
+          "file": "IMG_5442.jpg",
+          "num_defects": 2,
+          "outcome": "PASS",
+          "latency_ms": 1511.58,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.826,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.797,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5443.jpg",
+          "num_defects": 4,
+          "outcome": "REVIEW",
+          "latency_ms": 1387.0,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.625,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.48,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DENT",
+              "conf": 0.474,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.634,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "IMG_5444.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1074.36,
+          "defects": []
+        },
+        {
+          "file": "IMG_5445.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 1096.16,
+          "defects": []
+        }
+      ]
+    },
+    "synthetic_control_negatives": {
+      "image_count": 6,
+      "total_defects": 3,
+      "defects_per_image": 0.5,
+      "verdicts": {
+        "PASS": 4,
+        "REVIEW": 2,
+        "DEFECTIVE": 0
+      },
+      "false_defective_rate": 0.0,
+      "by_class": {
+        "DIMENSIONAL_ANOMALY": 3
+      },
+      "by_detector": {
+        "OPENCV_PROPOSAL": 3
+      },
+      "details": [
+        {
+          "file": "neg_blank_white.jpg",
+          "num_defects": 0,
+          "outcome": "REVIEW",
+          "latency_ms": 382.71,
+          "defects": []
+        },
+        {
+          "file": "neg_bookshelf.jpg",
+          "num_defects": 3,
+          "outcome": "REVIEW",
+          "latency_ms": 408.58,
+          "defects": [
+            {
+              "type": "DIMENSIONAL_ANOMALY",
+              "conf": 0.684,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DIMENSIONAL_ANOMALY",
+              "conf": 0.662,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "DIMENSIONAL_ANOMALY",
+              "conf": 0.631,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_empty_wall.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 408.09,
+          "defects": []
+        },
+        {
+          "file": "neg_face_caricature.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 105.75,
+          "defects": []
+        },
+        {
+          "file": "neg_skin_patch.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 72.72,
+          "defects": []
+        },
+        {
+          "file": "neg_wooden_desk.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 403.14,
+          "defects": []
+        }
+      ]
+    },
+    "user_webcam_negatives": {
+      "image_count": 30,
+      "total_defects": 36,
+      "defects_per_image": 1.2,
+      "verdicts": {
+        "PASS": 5,
+        "REVIEW": 25,
+        "DEFECTIVE": 0
+      },
+      "false_defective_rate": 0.0,
+      "by_class": {
+        "DISCOLOURATION": 1,
+        "DENT": 24,
+        "SCRATCH": 11
+      },
+      "by_detector": {
+        "OPENCV_PROPOSAL": 36
+      },
+      "details": [
+        {
+          "file": "neg_user_01.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 481.67,
+          "defects": [
+            {
+              "type": "DISCOLOURATION",
+              "conf": 0.766,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_02.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 509.0,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.676,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_03.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 585.64,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.677,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_04.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 444.43,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.676,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_05.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 440.99,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.672,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_06.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 213.23,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.674,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_07.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 215.0,
+          "defects": []
+        },
+        {
+          "file": "neg_user_08.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 227.25,
+          "defects": []
+        },
+        {
+          "file": "neg_user_09.jpg",
+          "num_defects": 0,
+          "outcome": "PASS",
+          "latency_ms": 208.71,
+          "defects": []
+        },
+        {
+          "file": "neg_user_10.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 252.03,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.673,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_11.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 325.57,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.674,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_12.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 313.27,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.674,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.811,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_13.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 429.72,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.672,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_14.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 402.84,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.673,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_15.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 385.62,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.673,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_16.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 200.84,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.673,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_17.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 199.63,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.672,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_18.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 391.34,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.671,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_19.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 455.38,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.669,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_20.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 396.23,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.662,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.762,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_21.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 362.13,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.662,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.749,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_22.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 395.18,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.664,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.76,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_23.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 412.16,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.662,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.748,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_24.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 265.39,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.663,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.762,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_25.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 275.69,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.663,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.753,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_26.jpg",
+          "num_defects": 1,
+          "outcome": "PASS",
+          "latency_ms": 284.98,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.83,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_27.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 220.24,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.663,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.767,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_28.jpg",
+          "num_defects": 2,
+          "outcome": "REVIEW",
+          "latency_ms": 207.68,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.664,
+              "det": "OPENCV_PROPOSAL"
+            },
+            {
+              "type": "SCRATCH",
+              "conf": 0.777,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_29.jpg",
+          "num_defects": 1,
+          "outcome": "PASS",
+          "latency_ms": 200.97,
+          "defects": [
+            {
+              "type": "SCRATCH",
+              "conf": 0.825,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        },
+        {
+          "file": "neg_user_30.jpg",
+          "num_defects": 1,
+          "outcome": "REVIEW",
+          "latency_ms": 200.11,
+          "defects": [
+            {
+              "type": "DENT",
+              "conf": 0.664,
+              "det": "OPENCV_PROPOSAL"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

@@ -46,7 +46,75 @@ export default function CameraCaptureModal({
   const [liveResult, setLiveResult] = useState<LiveFrameResult | null>(null);
   const [liveFps, setLiveFps] = useState<number | null>(null);
   const [liveError, setLiveError] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState<boolean>(false);
+  const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
+  const isSendingRef = useRef<boolean>(false);
   const hasLive = !!liveAnalyze;
+
+  // Determine current UI inspection state
+  const getInspectionState = (): {
+    label: 'NO PRODUCT' | 'HOLD STEADY' | 'ANALYZING' | 'PASS' | 'DEFECTIVE' | 'MANUAL REVIEW';
+    colorClass: string;
+    description: string;
+  } => {
+    if (isAnalyzing && !liveResult) {
+      return {
+        label: 'ANALYZING',
+        colorClass: 'bg-blue-600 text-white animate-pulse',
+        description: 'Analyzing frame...'
+      };
+    }
+    if (!liveResult) {
+      return {
+        label: 'HOLD STEADY',
+        colorClass: 'bg-zinc-700 text-zinc-200',
+        description: 'Position package inside boundary'
+      };
+    }
+    // Check SceneGate status
+    const sg = (liveResult as any).scene_gate;
+    if (sg?.status === 'NO_PRODUCT' || liveResult.decision === 'NO_PRODUCT') {
+      return {
+        label: 'NO PRODUCT',
+        colorClass: 'bg-zinc-800 text-amber-300 border border-amber-500/30',
+        description: sg?.message || 'No inspectable package detected'
+      };
+    }
+    if (sg?.status === 'POOR_QUALITY' || sg?.reason === 'BLUR_DETECTED') {
+      return {
+        label: 'HOLD STEADY',
+        colorClass: 'bg-amber-600 text-white animate-pulse',
+        description: sg?.message || 'Image blurry. Hold steady for focus.'
+      };
+    }
+    if (isAnalyzing) {
+      return {
+        label: 'ANALYZING',
+        colorClass: 'bg-indigo-600 text-white',
+        description: 'Processing model inference...'
+      };
+    }
+    const dec = (liveResult.decision || liveResult.outcome || '').toUpperCase();
+    if (dec.includes('DEFECT') || (liveResult.detections && liveResult.detections.length > 0)) {
+      return {
+        label: 'DEFECTIVE',
+        colorClass: 'bg-red-600 text-white',
+        description: `${liveResult.detections.length} defect(s) detected`
+      };
+    }
+    if (dec.includes('REVIEW') || dec.includes('MANUAL')) {
+      return {
+        label: 'MANUAL REVIEW',
+        colorClass: 'bg-orange-600 text-white',
+        description: 'Ambiguous anomaly - manual review recommended'
+      };
+    }
+    return {
+      label: 'PASS',
+      colorClass: 'bg-emerald-600 text-white',
+      description: 'Package compliant and verified clear'
+    };
+  };
 
   useEffect(() => {
     if (isOpen) {
@@ -57,6 +125,9 @@ export default function CameraCaptureModal({
       setCameraError(null);
       setLiveResult(null);
       setLiveFps(null);
+      setIsAnalyzing(false);
+      setLastLatencyMs(null);
+      isSendingRef.current = false;
     }
     return () => {
       stopCamera();
@@ -78,14 +149,29 @@ export default function CameraCaptureModal({
           await wait(150);
           continue;
         }
+
+        // STRICT BACKPRESSURE: Never send next frame until previous response returned
+        if (isSendingRef.current) {
+          await wait(50);
+          continue;
+        }
+
         const scale = Math.min(1, LIVE_FRAME_MAX_SIDE / Math.max(video.videoWidth, video.videoHeight));
         const canvas = liveCanvasRef.current || (liveCanvasRef.current = document.createElement('canvas'));
         canvas.width = Math.round(video.videoWidth * scale);
         canvas.height = Math.round(video.videoHeight * scale);
         canvas.getContext('2d')?.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+        isSendingRef.current = true;
+        setIsAnalyzing(true);
+        const reqStart = performance.now();
+
         try {
           const res = await analyze(canvas.toDataURL('image/jpeg', 0.8));
           if (cancelled) break;
+          const reqDuration = Math.round(performance.now() - reqStart);
+          setLastLatencyMs(reqDuration);
+
           const now = performance.now();
           const instant = 1000 / Math.max(1, now - last);
           last = now;
@@ -96,13 +182,17 @@ export default function CameraCaptureModal({
         } catch (err) {
           if (cancelled) break;
           setLiveError(err instanceof Error ? err.message : 'Live analysis failed');
-          await wait(800);
+          await wait(500);
+        } finally {
+          isSendingRef.current = false;
+          setIsAnalyzing(false);
         }
       }
     };
     loop();
     return () => {
       cancelled = true;
+      isSendingRef.current = false;
     };
   }, [hasLive, liveOn, isOpen, capturedImage, cameraError]);
 
@@ -261,12 +351,36 @@ export default function CameraCaptureModal({
                   detections={liveResult.detections}
                 />
               )}
+
+              {/* State Indicator Banner (NO PRODUCT / HOLD STEADY / ANALYZING / PASS / DEFECTIVE / MANUAL REVIEW) */}
               {hasLive && liveOn && (
-                <div className="absolute top-2 right-2 flex flex-col items-end gap-1 pointer-events-none">
-                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-white bg-black/60 px-2 py-1 rounded-sm">
+                <div className="absolute top-3 left-3 pointer-events-none z-10 flex flex-col gap-1 max-w-[280px]">
+                  {(() => {
+                    const st = getInspectionState();
+                    return (
+                      <div className="flex flex-col gap-0.5">
+                        <div className={`px-3 py-1 rounded-md text-xs font-black tracking-wider uppercase shadow-md flex items-center gap-1.5 ${st.colorClass}`}>
+                          {st.label === 'ANALYZING' && <RefreshCw className="w-3.5 h-3.5 animate-spin" />}
+                          {st.label === 'HOLD STEADY' && <span className="w-2 h-2 rounded-full bg-white animate-ping" />}
+                          {st.label === 'PASS' && <Check className="w-3.5 h-3.5" />}
+                          {st.label === 'DEFECTIVE' && <AlertTriangle className="w-3.5 h-3.5" />}
+                          <span>{st.label}</span>
+                        </div>
+                        <span className="text-[10px] text-white/90 bg-black/60 px-2 py-0.5 rounded font-mono truncate">
+                          {st.description}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              )}
+
+              {hasLive && liveOn && (
+                <div className="absolute top-2 right-2 flex flex-col items-end gap-1 pointer-events-none z-10">
+                  <span className="flex items-center gap-1.5 text-[10px] font-mono font-bold text-white bg-black/70 px-2 py-1 rounded-sm border border-white/10">
                     <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" />
                     LIVE {liveFps !== null ? `${liveFps.toFixed(1)} FPS` : '…'}
-                    {liveResult ? ` · ${liveResult.latency_ms} ms` : ''}
+                    {lastLatencyMs !== null ? ` · Latency: ${lastLatencyMs} ms` : liveResult ? ` · Latency: ${liveResult.latency_ms} ms` : ''}
                   </span>
                   {liveResult && (
                     <>
@@ -280,8 +394,8 @@ export default function CameraCaptureModal({
                         }`}
                       >
                         {liveResult.detections.length === 0
-                          ? 'NO DEFECTS'
-                          : `${liveResult.detections.length} DEFECT${liveResult.detections.length > 1 ? 'S' : ''} · ${liveResult.outcome}`}
+                          ? '0 DEFECTS CONFIRMED'
+                          : `${liveResult.detections.length} DEFECT${liveResult.detections.length > 1 ? 'S' : ''} (${liveResult.decision || liveResult.outcome})`}
                       </span>
                       {liveResult.quality_gate && (
                         <span

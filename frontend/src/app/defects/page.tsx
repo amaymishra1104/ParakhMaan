@@ -8,9 +8,10 @@ import { DefectDetectorStatus, DefectInspection } from '@/lib/types';
 import { defectColor, defectLabel, outcomeStyle } from '@/lib/defects';
 import { formatDate } from '@/lib/formatters';
 import CameraCaptureModal from '@/components/CameraCaptureModal';
+import EnrollProductModal from '@/components/EnrollProductModal';
 import {
   Upload, Camera, Video, Trash2, AlertCircle, FileText, ScanSearch, ArrowRight,
-  RefreshCw, Layers, BarChart3, ShieldCheck, ChevronRight, Cpu, ImagePlus
+  RefreshCw, Layers, BarChart3, ShieldCheck, ChevronRight, Cpu, ImagePlus, Sparkles
 } from 'lucide-react';
 
 type SourceTab = 'IMAGES' | 'CAMERA' | 'VIDEO';
@@ -51,6 +52,9 @@ export default function DefectInspectionPage() {
   const [reference, setReference] = useState<File | null>(null);
   const referenceUrl = useMemo(() => (reference ? URL.createObjectURL(reference) : null), [reference]);
   const [cameraOpen, setCameraOpen] = useState(false);
+  const [enrolledModels, setEnrolledModels] = useState<Array<{ product_id: string; threshold: number; sample_count: number; enrolled_at: string; file_size_kb: number }>>([]);
+  const [selectedModel, setSelectedModel] = useState<string>('');
+  const [enrollModalOpen, setEnrollModalOpen] = useState(false);
 
   const [running, setRunning] = useState(false);
   const [progress, setProgress] = useState('');
@@ -60,6 +64,15 @@ export default function DefectInspectionPage() {
   const [loadingRecent, setLoadingRecent] = useState(true);
   const [status, setStatus] = useState<DefectDetectorStatus | null>(null);
   const [seeding, setSeeding] = useState(false);
+
+  const loadEnrolledModels = async () => {
+    try {
+      const res = await defectApi.listAnomalyModels();
+      setEnrolledModels(res?.models || []);
+    } catch (e) {
+      console.warn('Could not list enrolled anomaly models:', e);
+    }
+  };
 
   const loadRecent = async () => {
     setLoadingRecent(true);
@@ -74,6 +87,7 @@ export default function DefectInspectionPage() {
 
   useEffect(() => {
     loadRecent();
+    loadEnrolledModels();
     defectApi.getStatus().then(setStatus).catch(() => setStatus(null));
   }, []);
 
@@ -327,22 +341,57 @@ export default function DefectInspectionPage() {
             )}
 
             {tab === 'CAMERA' && (
-              <div className="border-2 border-dashed border-[#e6e6e6] rounded-xl p-6 text-center bg-[#f6f5f4]/50 space-y-3">
+              <div className="border-2 border-dashed border-[#e6e6e6] rounded-xl p-6 text-center bg-[#f6f5f4]/50 space-y-4">
                 <Camera className="w-6 h-6 text-[#0075de] mx-auto" />
                 <div>
                   <p className="text-xs font-bold text-[#000000]">Real-time inspection from webcam or phone camera</p>
                   <p className="text-[11px] text-[#615d59] mt-0.5">
-                    Live bounding boxes, FPS and latency are shown on the preview; snapshot any frame to add it to this inspection
+                    Live bounding boxes, quality & scene gate, FPS, and per-frame latency are displayed on the preview.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setCameraOpen(true)}
-                  className="px-4 py-2 bg-[#0075de] text-white rounded-full text-xs font-bold hover:bg-[#005bab] transition-all shadow-xs inline-flex items-center gap-1.5"
-                >
-                  <ScanSearch className="w-3.5 h-3.5" />
-                  Open Live Detection
-                </button>
+
+                {/* Enrolled Product Selector & Enrollment Flow */}
+                <div className="max-w-md mx-auto p-3 bg-white rounded-lg border border-[#e6e6e6] text-left space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-[#31302e]">Product Profile for Live Mode:</span>
+                    <button
+                      type="button"
+                      onClick={() => setEnrollModalOpen(true)}
+                      className="text-[11px] font-bold text-[#0075de] hover:underline flex items-center gap-1"
+                    >
+                      <Sparkles className="w-3 h-3" />
+                      + Enroll Product
+                    </button>
+                  </div>
+                  <select
+                    value={selectedModel}
+                    onChange={(e) => setSelectedModel(e.target.value)}
+                    className="w-full px-2.5 py-1.5 text-xs border border-[#e6e6e6] rounded-md bg-[#f6f5f4] focus:outline-none focus:border-[#0075de]"
+                  >
+                    <option value="">Generic Inspection (OpenCV + Supervised Model)</option>
+                    {enrolledModels.map((m) => (
+                      <option key={m.product_id} value={m.product_id}>
+                        {m.product_id} ({m.sample_count} frames · thr={m.threshold.toFixed(2)})
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[10px] text-[#615d59]">
+                    {selectedModel
+                      ? `Enrolled memory bank for "${selectedModel}" will evaluate subtle anomalies in real time.`
+                      : 'Capture 10-30 good frames with "Enroll Product" to build a dedicated PatchCore memory bank.'}
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setCameraOpen(true)}
+                    className="px-5 py-2 bg-[#0075de] text-white rounded-full text-xs font-bold hover:bg-[#005bab] transition-all shadow-xs inline-flex items-center gap-1.5"
+                  >
+                    <ScanSearch className="w-3.5 h-3.5" />
+                    Open Live Detection
+                  </button>
+                </div>
               </div>
             )}
 
@@ -551,10 +600,20 @@ export default function DefectInspectionPage() {
         onClose={() => setCameraOpen(false)}
         onCapture={handleCameraCapture}
         defaultSurface="SURFACE"
-        title="Live Defect Detection"
+        title={selectedModel ? `Live Defect Detection · ${selectedModel}` : "Live Defect Detection"}
         surfaceOptions={['SURFACE', 'TOP', 'SIDE', 'EDGE']}
-        frameHint={{ label: 'INSPECTION ZONE', hint: 'Keep the surface evenly lit and inside the frame' }}
-        liveAnalyze={(b64: string) => defectApi.analyzeLiveFrame(b64, { maxSide: 640 })}
+        frameHint={{ label: selectedModel ? `${selectedModel.toUpperCase()} ZONE` : 'INSPECTION ZONE', hint: 'Keep the product evenly lit and inside the frame' }}
+        liveAnalyze={(b64: string) => defectApi.analyzeLiveFrame(b64, { maxSide: 640, productId: selectedModel || undefined, enrolledOnly: true })}
+      />
+
+      <EnrollProductModal
+        isOpen={enrollModalOpen}
+        onClose={() => setEnrollModalOpen(false)}
+        onEnrolled={(newProductId) => {
+          loadEnrolledModels();
+          setSelectedModel(newProductId);
+          setEnrollModalOpen(false);
+        }}
       />
     </div>
   );

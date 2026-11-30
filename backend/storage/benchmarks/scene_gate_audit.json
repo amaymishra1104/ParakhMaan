@@ -1,0 +1,1245 @@
+{
+  "timestamp": "2026-11-30T06:04:24Z",
+  "summary": {
+    "total_dataset_images": 41,
+    "gate_status_counts": {
+      "READY": 39,
+      "NO_PRODUCT": 1,
+      "POOR_QUALITY": 1
+    },
+    "ready_count": 39,
+    "total_defects_on_clean_packs": 78,
+    "defects_per_image": 2.0,
+    "verdicts_on_ready_packs": {
+      "PASS": 15,
+      "REVIEW": 24,
+      "DEFECTIVE": 0
+    },
+    "false_defective_rate": 0.0,
+    "user_negatives_evaluated": 30,
+    "user_negatives_rejection_rate": 1.0
+  },
+  "dataset_images_details": [
+    {
+      "filename": "IMG_5405.jpg",
+      "scene_gate_status": "POOR_QUALITY",
+      "reason": "BLUR_DETECTED",
+      "metrics": {
+        "roi": [
+          499,
+          923,
+          1143,
+          2105
+        ],
+        "sharpness": 25.8,
+        "brightness": 171.2,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0054
+      },
+      "defect_count": 0,
+      "outcome": "N/A",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5406.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          0,
+          1800,
+          2400
+        ],
+        "sharpness": 47.5,
+        "brightness": 131.4,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0074
+      },
+      "defect_count": 2,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5407.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          923,
+          1800,
+          2370
+        ],
+        "sharpness": 93.1,
+        "brightness": 108.4,
+        "glare_ratio": 0.0002,
+        "edge_density": 0.0133
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5408.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          443,
+          831,
+          1183,
+          2185
+        ],
+        "sharpness": 936.5,
+        "brightness": 152.9,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0269
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5409.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          14,
+          558,
+          1238,
+          2400
+        ],
+        "sharpness": 72.8,
+        "brightness": 120.7,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0117
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5410.jpg",
+      "scene_gate_status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      },
+      "defect_count": 0,
+      "outcome": "N/A",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5411.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          692,
+          564,
+          1277,
+          2316
+        ],
+        "sharpness": 470.1,
+        "brightness": 136.8,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0182
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5412.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          73,
+          543,
+          1800,
+          2400
+        ],
+        "sharpness": 133.6,
+        "brightness": 119.8,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0162
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5413.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          577,
+          603,
+          1274,
+          2122
+        ],
+        "sharpness": 193.5,
+        "brightness": 137.5,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0123
+      },
+      "defect_count": 1,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5414.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          0,
+          1800,
+          2400
+        ],
+        "sharpness": 37.5,
+        "brightness": 131.0,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0046
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5415.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          347,
+          712,
+          1310,
+          2037
+        ],
+        "sharpness": 389.4,
+        "brightness": 150.8,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0228
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5416.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          1204,
+          1279,
+          2136
+        ],
+        "sharpness": 113.7,
+        "brightness": 114.8,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0057
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5417.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          418,
+          537,
+          1323,
+          2259
+        ],
+        "sharpness": 95.9,
+        "brightness": 135.0,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0193
+      },
+      "defect_count": 2,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5418.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          27,
+          871,
+          1767,
+          2360
+        ],
+        "sharpness": 715.6,
+        "brightness": 131.3,
+        "glare_ratio": 0.0003,
+        "edge_density": 0.0503
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5419.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          100,
+          932,
+          1800,
+          2392
+        ],
+        "sharpness": 114.6,
+        "brightness": 102.9,
+        "glare_ratio": 0.0005,
+        "edge_density": 0.0259
+      },
+      "defect_count": 3,
+      "outcome": "PASS",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5420.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          145,
+          1800,
+          2237
+        ],
+        "sharpness": 128.5,
+        "brightness": 120.7,
+        "glare_ratio": 0.0002,
+        "edge_density": 0.0309
+      },
+      "defect_count": 3,
+      "outcome": "PASS",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5421.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          559,
+          1800,
+          2400
+        ],
+        "sharpness": 153.2,
+        "brightness": 129.2,
+        "glare_ratio": 0.0001,
+        "edge_density": 0.0229
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5422.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          619,
+          1482,
+          2292
+        ],
+        "sharpness": 91.8,
+        "brightness": 139.3,
+        "glare_ratio": 0.0002,
+        "edge_density": 0.0189
+      },
+      "defect_count": 1,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5423.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          3,
+          825,
+          1393,
+          2395
+        ],
+        "sharpness": 167.9,
+        "brightness": 137.1,
+        "glare_ratio": 0.0002,
+        "edge_density": 0.0315
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5424.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          611,
+          709,
+          1483,
+          2372
+        ],
+        "sharpness": 85.7,
+        "brightness": 116.6,
+        "glare_ratio": 0.0002,
+        "edge_density": 0.0113
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5425.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          943,
+          1164,
+          1990
+        ],
+        "sharpness": 62.1,
+        "brightness": 141.2,
+        "glare_ratio": 0.0008,
+        "edge_density": 0.0158
+      },
+      "defect_count": 1,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5426.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          200,
+          334,
+          1800,
+          1944
+        ],
+        "sharpness": 130.8,
+        "brightness": 117.5,
+        "glare_ratio": 0.0003,
+        "edge_density": 0.0204
+      },
+      "defect_count": 2,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5427.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          295,
+          1800,
+          1672
+        ],
+        "sharpness": 56.9,
+        "brightness": 121.6,
+        "glare_ratio": 0.0007,
+        "edge_density": 0.0091
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5428.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          253,
+          1800,
+          2134
+        ],
+        "sharpness": 274.4,
+        "brightness": 133.3,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0517
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "DENT(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5429.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          583,
+          1800,
+          2266
+        ],
+        "sharpness": 154.2,
+        "brightness": 107.9,
+        "glare_ratio": 0.0003,
+        "edge_density": 0.0184
+      },
+      "defect_count": 2,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5430.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          89,
+          1800,
+          2320
+        ],
+        "sharpness": 785.9,
+        "brightness": 116.3,
+        "glare_ratio": 0.0005,
+        "edge_density": 0.0664
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5431.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          483,
+          1030,
+          2332
+        ],
+        "sharpness": 70.5,
+        "brightness": 128.2,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0085
+      },
+      "defect_count": 6,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5432.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          0,
+          1800,
+          1481
+        ],
+        "sharpness": 56.3,
+        "brightness": 134.9,
+        "glare_ratio": 0.0013,
+        "edge_density": 0.0227
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5433.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          0,
+          993,
+          1679,
+          1664
+        ],
+        "sharpness": 126.6,
+        "brightness": 113.7,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0099
+      },
+      "defect_count": 5,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5434.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          96,
+          735,
+          1614,
+          1745
+        ],
+        "sharpness": 1186.2,
+        "brightness": 123.3,
+        "glare_ratio": 0.0001,
+        "edge_density": 0.0267
+      },
+      "defect_count": 2,
+      "outcome": "REVIEW",
+      "proposals": [
+        "CRACK(OPENCV_PROPOSAL)",
+        "CRACK(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5435.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          198,
+          852,
+          1509,
+          2163
+        ],
+        "sharpness": 834.8,
+        "brightness": 120.1,
+        "glare_ratio": 0.0,
+        "edge_density": 0.023
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "DENT(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5436.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          62,
+          1199,
+          1781,
+          2219
+        ],
+        "sharpness": 447.6,
+        "brightness": 132.0,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0182
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5437.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          146,
+          404,
+          1621,
+          2113
+        ],
+        "sharpness": 247.2,
+        "brightness": 118.1,
+        "glare_ratio": 0.0001,
+        "edge_density": 0.0143
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5438.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          36,
+          618,
+          1706,
+          2136
+        ],
+        "sharpness": 910.8,
+        "brightness": 108.6,
+        "glare_ratio": 0.0074,
+        "edge_density": 0.0522
+      },
+      "defect_count": 1,
+      "outcome": "REVIEW",
+      "proposals": [
+        "DENT(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5439.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          542,
+          0,
+          1800,
+          2400
+        ],
+        "sharpness": 182.5,
+        "brightness": 95.3,
+        "glare_ratio": 0.0024,
+        "edge_density": 0.0177
+      },
+      "defect_count": 3,
+      "outcome": "REVIEW",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5440.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          79,
+          611,
+          1735,
+          1979
+        ],
+        "sharpness": 153.1,
+        "brightness": 123.2,
+        "glare_ratio": 0.0017,
+        "edge_density": 0.0228
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5441.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          537,
+          0,
+          1800,
+          2400
+        ],
+        "sharpness": 243.8,
+        "brightness": 107.2,
+        "glare_ratio": 0.0013,
+        "edge_density": 0.0207
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5442.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          613,
+          226,
+          2240,
+          1713
+        ],
+        "sharpness": 872.8,
+        "brightness": 146.3,
+        "glare_ratio": 0.0064,
+        "edge_density": 0.032
+      },
+      "defect_count": 2,
+      "outcome": "PASS",
+      "proposals": [
+        "SCRATCH(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5443.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          326,
+          848,
+          1235,
+          2400
+        ],
+        "sharpness": 238.7,
+        "brightness": 128.0,
+        "glare_ratio": 0.0023,
+        "edge_density": 0.0229
+      },
+      "defect_count": 4,
+      "outcome": "REVIEW",
+      "proposals": [
+        "DENT(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)",
+        "DENT(OPENCV_PROPOSAL)",
+        "SCRATCH(OPENCV_PROPOSAL)"
+      ]
+    },
+    {
+      "filename": "IMG_5444.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          256,
+          369,
+          1538,
+          2400
+        ],
+        "sharpness": 602.1,
+        "brightness": 137.7,
+        "glare_ratio": 0.0004,
+        "edge_density": 0.0321
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    },
+    {
+      "filename": "IMG_5445.jpg",
+      "scene_gate_status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          326,
+          1280,
+          1339,
+          2167
+        ],
+        "sharpness": 242.3,
+        "brightness": 97.8,
+        "glare_ratio": 0.0028,
+        "edge_density": 0.0277
+      },
+      "defect_count": 0,
+      "outcome": "PASS",
+      "proposals": []
+    }
+  ],
+  "synthetic_control_negatives": {
+    "neg_blank_white.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "NO_PRODUCT",
+      "reason": "NO_OBJECT_IN_FRAME",
+      "metrics": {
+        "std_dev": 0.0,
+        "edge_density": 0.0
+      }
+    },
+    "neg_bookshelf.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "NO_PRODUCT",
+      "reason": "NO_OBJECT_IN_FRAME",
+      "metrics": {
+        "shelf_detected": true
+      }
+    },
+    "neg_empty_wall.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "NO_PRODUCT",
+      "reason": "NO_OBJECT_IN_FRAME",
+      "metrics": {
+        "std_dev": 2.54,
+        "edge_density": 0.0
+      }
+    },
+    "neg_face_caricature.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "READY",
+      "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+      "metrics": {
+        "roi": [
+          160,
+          110,
+          482,
+          532
+        ],
+        "sharpness": 191.8,
+        "brightness": 183.0,
+        "glare_ratio": 0.0,
+        "edge_density": 0.0014
+      }
+    },
+    "neg_skin_patch.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "NO_PRODUCT",
+      "reason": "NO_OBJECT_IN_FRAME",
+      "metrics": {
+        "std_dev": 8.48,
+        "edge_density": 0.0
+      }
+    },
+    "neg_wooden_desk.jpg": {
+      "type": "synthetic_control_negative",
+      "status": "NO_PRODUCT",
+      "reason": "NO_OBJECT_IN_FRAME",
+      "metrics": {
+        "std_dev": 10.02,
+        "edge_density": 0.0
+      }
+    }
+  },
+  "user_webcam_negatives": {
+    "neg_user_01.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_02.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_03.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_04.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_05.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_06.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_07.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_08.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_09.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_10.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_11.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_12.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_13.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_14.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_15.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_16.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_17.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_18.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_19.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_20.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_21.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_22.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_23.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_overlap": 1.0
+      }
+    },
+    "neg_user_24.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_25.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_26.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_27.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_28.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_29.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    },
+    "neg_user_30.jpg": {
+      "type": "real_user_webcam_negative",
+      "status": "NO_PRODUCT",
+      "reason": "FACE_DETECTED",
+      "metrics": {
+        "face_count": 1
+      }
+    }
+  }
+}

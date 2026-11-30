@@ -1,0 +1,434 @@
+[
+  {
+    "filename": "IMG_5405.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "MRP"
+    ],
+    "text_span_count": 7,
+    "sample_text": "170.00(RS.0.85/9\uff09 G20100222:14 DATE OF PACKAGING DATEOF EXPIRY [INCLUSIVE OF ALL TAXES] BATCHNO. MRP"
+  },
+  {
+    "filename": "IMG_5406.jpg",
+    "product": "Milky Mist",
+    "confidence": "HIGH (OCR)",
+    "evidence": [
+      "milkymist"
+    ],
+    "text_span_count": 4,
+    "sample_text": "904083306962 8 MILKYMIST E"
+  },
+  {
+    "filename": "IMG_5407.jpg",
+    "product": "Milky Mist",
+    "confidence": "HIGH (OCR)",
+    "evidence": [
+      "milkymist"
+    ],
+    "text_span_count": 8,
+    "sample_text": "40 200.G NET QUANTITY: MILKYMIST CHEESE BLENDOFMOZZARELLA&CHEDDARCHEESE PIZZA PROCESSED"
+  },
+  {
+    "filename": "IMG_5408.jpg",
+    "product": "Milky Mist",
+    "confidence": "HIGH (OCR)",
+    "evidence": [
+      "Visitusat:www.milkymist.com",
+      "Write tous:customercare@milkymist.com",
+      "Lic.No.10017042003191"
+    ],
+    "text_span_count": 77,
+    "sample_text": "CALCIUM(MG) ADDED SUGARS[G) SATURATED FAT (G)<14.8<74 ALLERGEN INFORMATION:CONTAINS MILK ACIDITY REGULATOR(INS270],PRESE"
+  },
+  {
+    "filename": "IMG_5409.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "BLEND OF MOZZARELLA&CHEDDAR CHEESE"
+    ],
+    "text_span_count": 2,
+    "sample_text": "BLEND OF MOZZARELLA&CHEDDAR CHEESE PROCESSED"
+  },
+  {
+    "filename": "IMG_5410.jpg",
+    "product": "Milky Mist",
+    "confidence": "HIGH (OCR)",
+    "evidence": [
+      "milkymist"
+    ],
+    "text_span_count": 3,
+    "sample_text": "MILKYMIST CHEESE 4&CHEDDARCHEESE"
+  },
+  {
+    "filename": "IMG_5411.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Mozzarella Cheese",
+      "www.gocheese.co.in",
+      "cheese recipes!!!"
+    ],
+    "text_span_count": 31,
+    "sample_text": "SERVING PER PACK:4 ENERGY FROM FAT108KCAL %DAIY VALUE* 8.5% 37.5% 0% 18% CALCIUM 300MG AD NTIGICFN NUTRITION FACTS TOTAL"
+  },
+  {
+    "filename": "IMG_5412.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "PIZZA BLOCK"
+    ],
+    "text_span_count": 6,
+    "sample_text": "IMAGEFORILUTRATIVEPURPOSE EMWK PIZZA BLOCK O NETQUANTITY: 200G(7.05OZ)"
+  },
+  {
+    "filename": "IMG_5413.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Cheese",
+      "PIZZA BLOCK"
+    ],
+    "text_span_count": 4,
+    "sample_text": "EASY TO MELT TRINGY CHEESE PIZZA BLOCK"
+  },
+  {
+    "filename": "IMG_5414.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "PIZZA",
+      "Cheese"
+    ],
+    "text_span_count": 4,
+    "sample_text": "BLOCK PIZZA O CHEESE"
+  },
+  {
+    "filename": "IMG_5415.jpg",
+    "product": "Go Cheese",
+    "confidence": "HIGH (OCR)",
+    "evidence": [
+      "Lic.No.10012022001320",
+      "Brand Owmer:Parag Milk Foods Ltd.:EPRReg.No.-B0-15-000-06-AABCP0425G-22.",
+      "Marketed by:PARAG MILKFOODS LTD."
+    ],
+    "text_span_count": 27,
+    "sample_text": "204AGMFDDNDIRELTEDTALTSVED COUNTRY OFORIGIN:INDIA 18001033611 \uff0810:00AM-06:00PM IST) CUSTOMER CARE LIC.NO.10012022001320 "
+  },
+  {
+    "filename": "IMG_5416.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "PIZZA",
+      "Cheese"
+    ],
+    "text_span_count": 4,
+    "sample_text": "GO PIZZA CHEESE BLOCK"
+  },
+  {
+    "filename": "IMG_5417.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Mozzarella Cheese",
+      "www.gocheese.co.in",
+      "cheese recipes!!!"
+    ],
+    "text_span_count": 27,
+    "sample_text": "SERVINGPER PACK:4 ENERGY FROM FAT108KCAL %DAILY VALUE* 8.5% 37.5% 18% NOTASIGNIFCANTSUCEOFDIETYIBEUGARSVICANDON NUTRITIO"
+  },
+  {
+    "filename": "IMG_5418.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Nutritional Profile(ApproxValues)",
+      "Ingredients:"
+    ],
+    "text_span_count": 64,
+    "sample_text": "PANEER FOODIRA SSAT LIC.NO.11415010000035 PICTURE 8119060781200002 PLEASE SCANQRC CODE FORPOREINFORMATION LIVE YEWNALURE"
+  },
+  {
+    "filename": "IMG_5419.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 13,
+    "sample_text": "PANEER SRI MURUGAN \u00ae IDLI-DOSA DIFF BATTER FOOD PAKE A PRODUCT CF SRI MURUGAN 25IDLIOR 16D0SA NO ADDED PRESERVATIVE EASY"
+  },
+  {
+    "filename": "IMG_5420.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 43,
+    "sample_text": "INFORMATION CALCIUM STEROI SERINGGI 20MG ON2000KCALDIET 811906069119611 SANCHI BATCH NO MFG.ON 31AUG INSTRUCTION FORUSE "
+  },
+  {
+    "filename": "IMG_5421.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 36,
+    "sample_text": "NSATURATES 15.12 CHOLESTEROL .OOMC CALCIUM 200MG 20MG 0.5% SODIUM SEGIE5GCK ON200KCALDIET. 811906069119611031 1N,B.10.01"
+  },
+  {
+    "filename": "IMG_5422.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 4,
+    "sample_text": "NET QTY.:200G 210060S1 14001-2015 HOB"
+  },
+  {
+    "filename": "IMG_5423.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "For MRP\uff08",
+      "Nutritional Information"
+    ],
+    "text_span_count": 60,
+    "sample_text": "AMUL ABLEIN: 1KGBLOCK TOIDENTITYMANUFACTURING 8CHIPLETS, \u53e3 UNITADDRESS&FSSAILICANSE 40CHIPLETS 20 CHARACTERS OFTHE BATCH"
+  },
+  {
+    "filename": "IMG_5424.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 1,
+    "sample_text": "PROTEIN"
+  },
+  {
+    "filename": "IMG_5425.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 5,
+    "sample_text": "S 10 SLICES PUWERIN T PUREMILK"
+  },
+  {
+    "filename": "IMG_5426.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 13,
+    "sample_text": "TOS 3TKS VARIETY PACK HUNGRITOS FRENCHFRIES PERI-PERI FROZEN FOR FRESHNESS MIORO PRESERVATIVES \u7cbeYBAKE SEINGUGGESTON NEWE"
+  },
+  {
+    "filename": "IMG_5427.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 6,
+    "sample_text": "ITOS 8 PACR HUNGRITOS FRENCH FRIES NET WEIGHT: 500G"
+  },
+  {
+    "filename": "IMG_5428.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 99,
+    "sample_text": "VARIETY PACK HUNGRITOS FRENCH FRIES PERI-PERI FROZEN FOR FRESHNESS AND \"FROZENFORFRESHNESS,\u201d PREHEATOVEN PREHEATAIRFRYER"
+  },
+  {
+    "filename": "IMG_5429.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Veggie Pizza",
+      "WITH REAL CHEESE &VEGGIES"
+    ],
+    "text_span_count": 12,
+    "sample_text": "ITC ENDURINGVALUE MASTER CHEF VEGGIE PIZZA POCKET NO.OF PCS. WITH REAL CHEESE &VEGGIES EASY COOK DEEPFEY AIRFRY FROZEN S"
+  },
+  {
+    "filename": "IMG_5430.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "VEGGOKEcketfllfunltlaicflaufpizzahcapicnnweeoandf",
+      "Nutritional Information",
+      "Ingredients:"
+    ],
+    "text_span_count": 98,
+    "sample_text": "YOURFREEZER,YOURBESTFRIEND! ONDEHNH ASALALUA HATHUTFAFDAIL PYIL VEGGOKECKETFLLFUNLTLAICFLAUFPIZZAHCAPICNNWEEOANDF EXPLOR"
+  },
+  {
+    "filename": "IMG_5431.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 0,
+    "sample_text": ""
+  },
+  {
+    "filename": "IMG_5432.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "MRP 100 DMait Price",
+      "CHEESE CORN.",
+      "Veggie Pizza Pocket"
+    ],
+    "text_span_count": 16,
+    "sample_text": "GEESY CON TPIANGLES 10 SAFALSWECORM-50 MRP 100 DMAIT PRICE D 250 XED ABLES VEG MINISA CHEESE CORN. MINISAM MCCAIN VEGGIE"
+  },
+  {
+    "filename": "IMG_5433.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Veggie Pizza Pocket"
+    ],
+    "text_span_count": 4,
+    "sample_text": "ITC VEGGIE PIZZA POCKET MASTER CHEF"
+  },
+  {
+    "filename": "IMG_5434.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "Nutritional Information",
+      "Ingredients:lceCream\uff0878%)-Milk solids,sugar,emulsifier(471),stabilizers",
+      "For MRP\uff08incl.ofalltaxes),Dateof Packaging\uff08Pkd.\uff09&Expiry\uff08Exp.),BatchNo.(BN\uff09,see body/lid."
+    ],
+    "text_span_count": 59,
+    "sample_text": "AMUL REAL MILK.REAL ICE CREAM. NUTRITIONAL INFORMATION INGREDIENTS:LCECREAM\uff0878%)-MILK SOLIDS,SUGAR,EMULSIFIER(471),STABI"
+  },
+  {
+    "filename": "IMG_5435.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 7,
+    "sample_text": "9800 SUNDAE CHOCOLATEMAGIC \u7684 AMUL 0066 0660"
+  },
+  {
+    "filename": "IMG_5436.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 3,
+    "sample_text": "066A GCHOCOLATEMAGIC AMUL"
+  },
+  {
+    "filename": "IMG_5437.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 6,
+    "sample_text": "ICE CREAM CHOCOLATEMAGIC SUNDAE AMUL 087 AMUL"
+  },
+  {
+    "filename": "IMG_5438.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 71,
+    "sample_text": "MARKETED BY:BRITANNIA INDUSTRIES LTD. 5/1A HUNGERFORDSTREET,KOLKATA-700017, WEST BENGAL(A WADIA ENTERPRISE) SUPPORTHEMON"
+  },
+  {
+    "filename": "IMG_5439.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "MRP."
+    ],
+    "text_span_count": 22,
+    "sample_text": "MARIE BRITANNIA SOLD NON-PROMO PACKS ARE ALSO AVAILABLE IN THE MARKET. LIC.NO.70015043001129 OFFER VALID TILL STOCKS LAS"
+  },
+  {
+    "filename": "IMG_5440.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 16,
+    "sample_text": "UMERCARECELL FAMILYPACK NEW VITAMINS+ MINERALS* BISCUIT BRITANNIA MARIE 50G GOLD EXTRA ZERO TRANSFAT ENERGY 67KCAL PER15"
+  },
+  {
+    "filename": "IMG_5441.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 8,
+    "sample_text": "APPROXIMAREVALUES GOLD R BRITANNIA ALLOWANCE(2000KCALDIET) FORFEEDBAC -CONTOT:EXECUTIVE, CONSUMER CARE CEL 1-800-4254449"
+  },
+  {
+    "filename": "IMG_5442.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 8,
+    "sample_text": "PARAS HOMEWARE \u5929299.00 SELLINGPRICE S PARAS HOMEWARE 2200"
+  },
+  {
+    "filename": "IMG_5443.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 22,
+    "sample_text": "289 PARAS HOMEWARE STELLA HOT POT 2200 WASHING INSTRUCTIONS USE MILD DETERGENT FOR WASHING.DRY THOROUGHLY AFTER WASHING."
+  },
+  {
+    "filename": "IMG_5444.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "MRP",
+      "Net Quantity:1N",
+      "MRP:950.00(Incl.of alltaxes)"
+    ],
+    "text_span_count": 51,
+    "sample_text": "MRP STELLA PARAS HOT POT 2200 HOMEWARE AVAILABLE COLOURS MANUFACTURED,PACKED & MARKETED BY ANUPAMDEALERS PVT.LTD. GALA N"
+  },
+  {
+    "filename": "IMG_5445.jpg",
+    "product": "UNCLASSIFIED_BY_BRAND_NAME",
+    "confidence": "LOW",
+    "evidence": [
+      "No textual brand markers"
+    ],
+    "text_span_count": 29,
+    "sample_text": "SAATH LAL DENGUESE INDIAN MEDICAL ASSOCIATION INITIATIVE ALLOUT DENGUE IS A MAJOR MOSQUITO-BORNE DISEASE IN INDIA WITH S"
+  }
+]

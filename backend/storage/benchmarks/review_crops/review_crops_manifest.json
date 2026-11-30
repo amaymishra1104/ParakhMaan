@@ -1,0 +1,982 @@
+[
+  {
+    "parent_image": "IMG_5406.jpg",
+    "crop_filename": "IMG_5406_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.918,
+    "box_native": [
+      295,
+      1954,
+      1228,
+      2275
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5406.jpg",
+    "crop_filename": "IMG_5406_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.852,
+    "box_native": [
+      1408,
+      1760,
+      1694,
+      1877
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5407.jpg",
+    "crop_filename": "IMG_5407_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.884,
+    "box_native": [
+      525,
+      2029,
+      1047,
+      2205
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5407.jpg",
+    "crop_filename": "IMG_5407_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.773,
+    "box_native": [
+      724,
+      1007,
+      1031,
+      1139
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5407.jpg",
+    "crop_filename": "IMG_5407_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.802,
+    "box_native": [
+      1422,
+      1797,
+      1694,
+      1898
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5409.jpg",
+    "crop_filename": "IMG_5409_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.741,
+    "box_native": [
+      682,
+      2107,
+      883,
+      2182
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5409.jpg",
+    "crop_filename": "IMG_5409_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.851,
+    "box_native": [
+      611,
+      2078,
+      907,
+      2193
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5409.jpg",
+    "crop_filename": "IMG_5409_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.757,
+    "box_native": [
+      607,
+      581,
+      951,
+      600
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5409.jpg",
+    "crop_filename": "IMG_5409_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.814,
+    "box_native": [
+      958,
+      1886,
+      1000,
+      2081
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5412.jpg",
+    "crop_filename": "IMG_5412_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.885,
+    "box_native": [
+      353,
+      2003,
+      1033,
+      2217
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5412.jpg",
+    "crop_filename": "IMG_5412_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.824,
+    "box_native": [
+      562,
+      1654,
+      724,
+      1832
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5412.jpg",
+    "crop_filename": "IMG_5412_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.812,
+    "box_native": [
+      1185,
+      590,
+      1373,
+      614
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5412.jpg",
+    "crop_filename": "IMG_5412_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.799,
+    "box_native": [
+      672,
+      1176,
+      843,
+      1249
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5413.jpg",
+    "crop_filename": "IMG_5413_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.89,
+    "box_native": [
+      925,
+      869,
+      1071,
+      1270
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5414.jpg",
+    "crop_filename": "IMG_5414_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.917,
+    "box_native": [
+      874,
+      1312,
+      1106,
+      1797
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5414.jpg",
+    "crop_filename": "IMG_5414_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.725,
+    "box_native": [
+      1314,
+      1188,
+      1710,
+      1289
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5414.jpg",
+    "crop_filename": "IMG_5414_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.706,
+    "box_native": [
+      1378,
+      768,
+      1495,
+      1073
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5416.jpg",
+    "crop_filename": "IMG_5416_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.829,
+    "box_native": [
+      593,
+      1537,
+      825,
+      1617
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5416.jpg",
+    "crop_filename": "IMG_5416_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.787,
+    "box_native": [
+      1347,
+      1907,
+      1643,
+      1987
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5416.jpg",
+    "crop_filename": "IMG_5416_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.757,
+    "box_native": [
+      982,
+      1279,
+      1169,
+      1335
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5416.jpg",
+    "crop_filename": "IMG_5416_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.661,
+    "box_native": [
+      1012,
+      2025,
+      1230,
+      2067
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5417.jpg",
+    "crop_filename": "IMG_5417_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.777,
+    "box_native": [
+      1092,
+      1305,
+      1101,
+      1701
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5417.jpg",
+    "crop_filename": "IMG_5417_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.616,
+    "box_native": [
+      550,
+      1375,
+      569,
+      1572
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5422.jpg",
+    "crop_filename": "IMG_5422_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.871,
+    "box_native": [
+      297,
+      2062,
+      607,
+      2264
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5424.jpg",
+    "crop_filename": "IMG_5424_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.81,
+    "box_native": [
+      677,
+      1368,
+      705,
+      1551
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5424.jpg",
+    "crop_filename": "IMG_5424_crop2_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.422,
+    "box_native": [
+      1514,
+      1596,
+      1582,
+      1673
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5424.jpg",
+    "crop_filename": "IMG_5424_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.752,
+    "box_native": [
+      623,
+      1345,
+      672,
+      1544
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5425.jpg",
+    "crop_filename": "IMG_5425_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.821,
+    "box_native": [
+      417,
+      2118,
+      799,
+      2200
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5426.jpg",
+    "crop_filename": "IMG_5426_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.845,
+    "box_native": [
+      480,
+      1017,
+      764,
+      1094
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5426.jpg",
+    "crop_filename": "IMG_5426_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.768,
+    "box_native": [
+      105,
+      1462,
+      360,
+      1476
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5427.jpg",
+    "crop_filename": "IMG_5427_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.81,
+    "box_native": [
+      614,
+      1216,
+      796,
+      1268
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5427.jpg",
+    "crop_filename": "IMG_5427_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.798,
+    "box_native": [
+      105,
+      1556,
+      438,
+      1593
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5427.jpg",
+    "crop_filename": "IMG_5427_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.703,
+    "box_native": [
+      482,
+      984,
+      700,
+      1059
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5428.jpg",
+    "crop_filename": "IMG_5428_crop1_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.483,
+    "box_native": [
+      1565,
+      461,
+      1694,
+      646
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5428.jpg",
+    "crop_filename": "IMG_5428_crop2_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.475,
+    "box_native": [
+      1525,
+      918,
+      1694,
+      989
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5428.jpg",
+    "crop_filename": "IMG_5428_crop3_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.451,
+    "box_native": [
+      105,
+      161,
+      239,
+      236
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5429.jpg",
+    "crop_filename": "IMG_5429_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.708,
+    "box_native": [
+      1141,
+      665,
+      1345,
+      689
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5429.jpg",
+    "crop_filename": "IMG_5429_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.705,
+    "box_native": [
+      105,
+      1129,
+      239,
+      1333
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.814,
+    "box_native": [
+      867,
+      1148,
+      916,
+      1343
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop2_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.442,
+    "box_native": [
+      1143,
+      1950,
+      1307,
+      2104
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.95,
+    "box_native": [
+      105,
+      1176,
+      752,
+      1272
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.879,
+    "box_native": [
+      1239,
+      1312,
+      1628,
+      1368
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop5_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.829,
+    "box_native": [
+      138,
+      260,
+      278,
+      860
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5431.jpg",
+    "crop_filename": "IMG_5431_crop6_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.827,
+    "box_native": [
+      890,
+      968,
+      911,
+      1350
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5432.jpg",
+    "crop_filename": "IMG_5432_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.838,
+    "box_native": [
+      105,
+      1106,
+      825,
+      1289
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5432.jpg",
+    "crop_filename": "IMG_5432_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.71,
+    "box_native": [
+      1434,
+      890,
+      1687,
+      1139
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5432.jpg",
+    "crop_filename": "IMG_5432_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.72,
+    "box_native": [
+      1057,
+      1035,
+      1314,
+      1103
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5432.jpg",
+    "crop_filename": "IMG_5432_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.673,
+    "box_native": [
+      339,
+      660,
+      356,
+      876
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5433.jpg",
+    "crop_filename": "IMG_5433_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.95,
+    "box_native": [
+      105,
+      1033,
+      1193,
+      1328
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5433.jpg",
+    "crop_filename": "IMG_5433_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.758,
+    "box_native": [
+      468,
+      881,
+      1005,
+      1031
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5433.jpg",
+    "crop_filename": "IMG_5433_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.745,
+    "box_native": [
+      440,
+      274,
+      450,
+      686
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5433.jpg",
+    "crop_filename": "IMG_5433_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.776,
+    "box_native": [
+      295,
+      1598,
+      496,
+      1619
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5433.jpg",
+    "crop_filename": "IMG_5433_crop5_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.657,
+    "box_native": [
+      105,
+      780,
+      323,
+      843
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5434.jpg",
+    "crop_filename": "IMG_5434_crop1_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.889,
+    "box_native": [
+      229,
+      1403,
+      1000,
+      1603
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5434.jpg",
+    "crop_filename": "IMG_5434_crop2_CRACK.jpg",
+    "defect_type": "CRACK",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.707,
+    "box_native": [
+      747,
+      1096,
+      982,
+      1146
+    ],
+    "physical_carton_feature": "Die-cut carton flap seam / tuck-in corner closure"
+  },
+  {
+    "parent_image": "IMG_5435.jpg",
+    "crop_filename": "IMG_5435_crop1_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.524,
+    "box_native": [
+      1033,
+      431,
+      1125,
+      740
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5435.jpg",
+    "crop_filename": "IMG_5435_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.798,
+    "box_native": [
+      1467,
+      1469,
+      1495,
+      1844
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5435.jpg",
+    "crop_filename": "IMG_5435_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.798,
+    "box_native": [
+      1432,
+      970,
+      1514,
+      1148
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5435.jpg",
+    "crop_filename": "IMG_5435_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.719,
+    "box_native": [
+      105,
+      1256,
+      297,
+      1352
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5437.jpg",
+    "crop_filename": "IMG_5437_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.732,
+    "box_native": [
+      1190,
+      128,
+      1286,
+      529
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5437.jpg",
+    "crop_filename": "IMG_5437_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.842,
+    "box_native": [
+      520,
+      311,
+      794,
+      398
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5437.jpg",
+    "crop_filename": "IMG_5437_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.818,
+    "box_native": [
+      585,
+      128,
+      764,
+      250
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5438.jpg",
+    "crop_filename": "IMG_5438_crop1_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.571,
+    "box_native": [
+      1085,
+      1157,
+      1162,
+      1239
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5439.jpg",
+    "crop_filename": "IMG_5439_crop1_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.909,
+    "box_native": [
+      932,
+      1328,
+      1073,
+      1809
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5439.jpg",
+    "crop_filename": "IMG_5439_crop2_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.837,
+    "box_native": [
+      822,
+      956,
+      909,
+      1214
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5439.jpg",
+    "crop_filename": "IMG_5439_crop3_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.754,
+    "box_native": [
+      1500,
+      649,
+      1617,
+      810
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  },
+  {
+    "parent_image": "IMG_5443.jpg",
+    "crop_filename": "IMG_5443_crop1_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.625,
+    "box_native": [
+      1396,
+      1971,
+      1549,
+      2158
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5443.jpg",
+    "crop_filename": "IMG_5443_crop2_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.48,
+    "box_native": [
+      307,
+      262,
+      562,
+      365
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5443.jpg",
+    "crop_filename": "IMG_5443_crop3_DENT.jpg",
+    "defect_type": "DENT",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.474,
+    "box_native": [
+      1279,
+      726,
+      1380,
+      836
+    ],
+    "physical_carton_feature": "Light falloff along curved carton edge or cardboard corner tab"
+  },
+  {
+    "parent_image": "IMG_5443.jpg",
+    "crop_filename": "IMG_5443_crop4_SCRATCH.jpg",
+    "defect_type": "SCRATCH",
+    "detector": "OPENCV_PROPOSAL",
+    "confidence": 0.634,
+    "box_native": [
+      576,
+      1678,
+      780,
+      1689
+    ],
+    "physical_carton_feature": "Carton fold score line / boundary between printed color blocks"
+  }
+]

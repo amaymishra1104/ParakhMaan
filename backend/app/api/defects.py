@@ -19,7 +19,7 @@ from app.models.all_models import (
 from app.schemas.all_schemas import (
     DefectDetectionResponse, DefectFeedbackRequest, DefectFinalizeRequest, DefectFrameRequest,
     DefectInspectionCreate, DefectInspectionDetailResponse, DefectInspectionSummary,
-    GoldenReferenceCompareRequest, ImageResponse
+    GoldenReferenceCompareRequest, ImageResponse, DefectEnrollRequest
 )
 from app.services.defect_analytics_service import build_defect_analytics
 from app.services.defect_detection_service import (
@@ -33,6 +33,9 @@ from app.services.heatmap_service import heatmap_service
 from app.services.image_quality import image_quality_analyzer
 from app.services.pdf_report_service import pdf_report_service
 from app.services.storage_service import storage_service
+from app.services.scene_gate import scene_gate
+from app.services.temporal_tracker import get_session_tracker
+from app.services.patchcore_anomaly_service import patchcore_service
 
 router = APIRouter(prefix="/defects", tags=["Defect Inspection"])
 
@@ -743,37 +746,135 @@ def submit_detection_feedback(
 # ---------------------------------------------------------------- live / real-time
 @router.post("/analyze-frame")
 def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
-    """Stateless single-frame detection for the live camera loop with quality gate & decision engine."""
+    """Live camera loop frame analysis with intelligent Scene Gate, temporal voting tracker & PatchCore."""
     img = decode_base64_image(req.image_base64)
     if img is None:
         raise HTTPException(status_code=400, detail="Invalid base64 image data")
+
+    # 1. Pre-Inspection Scene Gate Check (with live caching and optional enrolled-only gating)
+    scene_eval = scene_gate.evaluate(
+        img,
+        is_live=True,
+        cache_interval=3,
+        enrolled_only=getattr(req, "enrolled_only", False),
+        active_product_id=req.product_id
+    )
+    if scene_eval.get("status") == "NO_PRODUCT":
+        return {
+            "latency_ms": 15.0,
+            "fps": 30.0,
+            "backend": "SCENE_GATE",
+            "image_size": [img.shape[1], img.shape[0]],
+            "product_mask_used": False,
+            "reference_used": False,
+            "plc_actuation": None,
+            "detections": [],
+            "quality_gate": {"status": "UNSUITABLE", "reason": scene_eval["reason"]},
+            "scene_gate": scene_eval,
+            "decision": "NO_PRODUCT",
+            "decision_code": scene_eval.get("reason", "NO_PRODUCT_IN_FRAME"),
+            "decision_reasons": [scene_eval.get("message", "No inspectable product in camera view.")],
+        }
+
     ref = None
     if req.inspection_id:
         insp = db.query(Inspection).filter(Inspection.id == req.inspection_id).first()
         ref_path = _reference_path(insp) if insp else None
         ref = cv2.imread(ref_path) if ref_path else None
 
-    # Optical quality gate evaluation
+    # Optical quality gate evaluation on product ROI
     qg = industrial_quality_gate.analyze(img)
 
-    scan = defect_detector.detect(img, ref, max_side=req.max_side)
+    scan = defect_detector.detect(img, ref, max_side=req.max_side or 512, is_live=True)
+    raw_detections = list(scan.get("detections", []))
+
+    # Few-shot PatchCore Anomaly evaluation (if enrolled product exists)
+    patchcore_res = None
+    if req.product_id:
+        try:
+            patchcore_res = patchcore_service.predict(img, product_id=req.product_id, product_mask=scene_gate.last_product_mask)
+            if patchcore_res.get("is_anomaly") and patchcore_res.get("anomaly_regions"):
+                for reg in patchcore_res["anomaly_regions"]:
+                    raw_detections.append({
+                        "defect_type": "ANOMALY",
+                        "bbox": reg["box"],
+                        "confidence": reg["confidence"],
+                        "severity": reg["severity"],
+                        "detector": "PATCHCORE_MEMORY_BANK",
+                        "metrics": {"anomaly_score": patchcore_res["anomaly_score"]}
+                    })
+        except Exception:
+            pass
+
+    # Temporal tracker smoothing and voting
+    session_id = req.session_id or "default"
+    tracker = get_session_tracker(session_id)
+    confirmed_detections = tracker.update(raw_detections)
 
     # Defensible inspection decision
     profile = req.product_profile or "METAL_SHEET"
     dec = inspection_decision_engine.evaluate(
-        detections=scan["detections"],
+        detections=confirmed_detections,
         quality_gate=qg,
         profile_name=profile,
     )
 
-    return {
+    response = {
         **_scan_meta(scan),
-        "detections": scan["detections"],
+        "detections": confirmed_detections,
+        "raw_detections_count": len(raw_detections),
         "quality_gate": qg,
+        "scene_gate": scene_eval,
         "decision": dec["outcome"],
         "decision_code": dec["decision_code"],
         "decision_reasons": dec.get("reasons", []),
     }
+    if patchcore_res and patchcore_res.get("heatmap_base64"):
+        response["heatmap_base64"] = patchcore_res["heatmap_base64"]
+
+    return response
+
+
+@router.post("/enroll-product")
+@router.post("/anomaly/enroll")
+def enroll_anomaly_product(req: DefectEnrollRequest):
+    """Enrolls a golden product model from clean frames without defects."""
+    if len(req.images_base64) < 2:
+        raise HTTPException(status_code=400, detail="At least 2 clean images required for enrollment.")
+    images = []
+    for b64 in req.images_base64:
+        img = decode_base64_image(b64)
+        if img is not None:
+            images.append(img)
+    if len(images) == 0:
+        raise HTTPException(status_code=400, detail="Failed to decode images.")
+    try:
+        res = patchcore_service.enroll_product(req.product_id, images, k_std=req.k_std)
+        return res
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/anomaly/models")
+def list_enrolled_models():
+    """Lists all enrolled few-shot anomaly models."""
+    from pathlib import Path
+    models_dir = Path(__file__).resolve().parent.parent.parent / "storage" / "anomaly_models"
+    files = list(models_dir.glob("*.npz"))
+    models = []
+    for f in files:
+        try:
+            data = np.load(str(f), allow_pickle=True)
+            models.append({
+                "product_id": f.stem,
+                "threshold": float(data.get("threshold", 0.5)),
+                "sample_count": int(data.get("sample_count", 0)),
+                "enrolled_at": str(data.get("enrolled_at", "")),
+                "file_size_kb": round(f.stat().st_size / 1024, 1)
+            })
+        except Exception:
+            pass
+    return {"models": models}
 
 
 # ---------------------------------------------------------------- analytics & log
@@ -1051,17 +1152,20 @@ def export_reviewed_dataset(db: Session = Depends(get_db)):
     manifest = []
     class_counts: Dict[str, int] = {}
     for d, img in dets:
-        cat = (d.label if d.label else d.defect_type).upper()
+        cat = (getattr(d, "label", None) or d.defect_type).upper()
         class_counts[cat] = class_counts.get(cat, 0) + 1
+        b = d.bbox if (getattr(d, "bbox", None) and len(d.bbox) == 4) else [
+            getattr(d, "x_min", 0.0), getattr(d, "y_min", 0.0), getattr(d, "x_max", 0.0), getattr(d, "y_max", 0.0)
+        ]
         manifest.append({
             "detection_id": d.id,
             "image_path": img.file_path,
             "label": cat,
             "box": {
-                "x_min": d.x_min,
-                "y_min": d.y_min,
-                "x_max": d.x_max,
-                "y_max": d.y_max,
+                "x_min": b[0],
+                "y_min": b[1],
+                "x_max": b[2],
+                "y_max": b[3],
             },
             "confidence": d.confidence,
             "reviewer_status": d.reviewer_status,

@@ -160,7 +160,22 @@ class DefectDetector:
                 self._model_error = f"Failed to load ONNX model via onnxruntime ({e_ort}) and OpenCV ({e_cv})"
                 return
 
-        if settings.DEFECT_MODEL_CLASSES:
+        # Check ONNX model metadata for YOLOv8 class names first
+        loaded_classes: List[str] = []
+        if self._session is not None:
+            try:
+                meta = self._session.get_modelmeta().custom_metadata_map
+                if "names" in meta:
+                    import ast
+                    names_dict = ast.literal_eval(meta["names"])
+                    if isinstance(names_dict, dict):
+                        loaded_classes = [names_dict[i] for i in sorted(names_dict.keys())]
+            except Exception:
+                pass
+
+        if loaded_classes:
+            self._classes = loaded_classes
+        elif settings.DEFECT_MODEL_CLASSES:
             self._classes = [c.strip() for c in settings.DEFECT_MODEL_CLASSES.split(",") if c.strip()]
         else:
             names_path = os.path.splitext(path)[0] + ".names"
@@ -226,10 +241,39 @@ class DefectDetector:
         reference: Optional[np.ndarray] = None,
         max_side: Optional[int] = None,
         use_unsupervised_anomaly: bool = False,
+        run_scene_gate: bool = False,
+        is_live: bool = False,
+        skip_heuristics: bool = False,
+        enrolled_only: bool = False,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         h0, w0 = image.shape[:2]
-        limit = max_side or self.WORK_MAX_SIDE
+
+        # 0. Intelligent Pre-Inspection Scene Gate (optional, enabled for live camera streams)
+        if run_scene_gate:
+            from app.services.scene_gate import scene_gate
+            scene_eval = scene_gate.evaluate(image, is_live=is_live, enrolled_only=enrolled_only)
+            if scene_eval.get("status") == "NO_PRODUCT":
+                lat_ms = (time.perf_counter() - t0) * 1000.0
+                return {
+                    "detections": [],
+                    "outcome": "NO_PRODUCT",
+                    "scene_status": "NO_PRODUCT",
+                    "scene_gate": scene_eval,
+                    "mean_brightness": round(float(image.mean()), 1),
+                    "exposure_ok": True,
+                    "latency_ms": round(lat_ms, 1),
+                    "fps": round(1000.0 / lat_ms, 1) if lat_ms > 0 else None,
+                    "backend": "SCENE_GATE",
+                    "image_size": [w0, h0],
+                    "product_mask_used": False,
+                    "reference_used": False,
+                    "plc_actuation": None,
+                }
+
+        # Resolution scaling: in live mode, use 512 for sub-500ms real-time throughput
+        default_limit = 512 if is_live else self.WORK_MAX_SIDE
+        limit = max_side or default_limit
         scale = min(1.0, limit / float(max(h0, w0)))
         work = cv2.resize(image, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA) if scale < 1.0 else image
         ref_work = None
@@ -245,7 +289,8 @@ class DefectDetector:
             backends.append("ONNX")
 
         product_mask_used = False
-        if self.backend in ("opencv", "hybrid") or not use_model:
+        should_run_opencv = not skip_heuristics and (self.backend in ("opencv", "hybrid") or not use_model)
+        if should_run_opencv:
             cv_dets, product_mask_used = self._detect_opencv(work, ref_work)
             for d in cv_dets:
                 d["bbox"] = [v / scale for v in d["bbox"]]
@@ -355,20 +400,43 @@ class DefectDetector:
         gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
         mask, mask_used, contour = self._segment_product(img)
 
+        # Exclude skin and human regions (hands holding product entering from border or large skin regions)
+        from app.services.scene_gate import scene_gate
+        skin_mask = scene_gate.compute_skin_mask(img)
+        if np.count_nonzero(skin_mask) > 0:
+            n_sk, labels_sk, stats_sk, _ = cv2.connectedComponentsWithStats(skin_mask, connectivity=8)
+            border_skin = np.zeros_like(skin_mask)
+            for i in range(1, n_sk):
+                sx, sy, sbw, sbh, sarea = stats_sk[i]
+                if sbw >= 0.7 * w and sbh <= 0.35 * h:
+                    continue  # Wide horizontal banner/stripe, not a human hand or finger
+                touches_border = (sx <= 2 or sy <= 2 or (sx + sbw) >= w - 3 or (sy + sbh) >= h - 3)
+                if touches_border or sarea > 0.08 * (h * w):
+                    border_skin[labels_sk == i] = 255
+            mask[border_skin > 0] = 0
+
         # Stay away from the product silhouette so its outline is not read as a scratch/crack.
-        erode_k = _odd(max(3, int(0.012 * min(h, w)))) if mask_used else 3
+        erode_k = _odd(max(5, int(0.02 * min(h, w)))) if mask_used else 5
         inner = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (erode_k, erode_k)))
         if cv2.countNonZero(inner) < 0.02 * h * w:
             return [], mask_used
 
-        edges = cv2.Canny(gray, 60, 160)
+        blurred_gray = cv2.GaussianBlur(gray, (5, 5), 1.2)
+        edges = cv2.Canny(blurred_gray, 60, 160)
+        # Exclude busy printed graphics, barcodes, and text from heuristic search (dense 2D edge clusters)
+        edge_density = cv2.boxFilter((edges > 0).astype(np.float32), -1, (25, 25))
+        inner_no_graphics = inner.copy()
+        inner_no_graphics[edge_density > 0.22] = 0
+        inner_no_graphics[gray >= 240] = 0  # Exclude specular glare hotspots
 
         dets: List[Dict[str, Any]] = []
-        line_dets = self._detect_linear_defects(gray, inner)
+        line_dets = self._detect_linear_defects(gray, inner_no_graphics)
         dets.extend(line_dets)
-        colour_dets, colour_mask = self._detect_discolouration(img, inner, edges, ref)
+
+        colour_dets, colour_mask = self._detect_discolouration(img, inner_no_graphics, edges, ref, mask_used=mask_used)
         dets.extend(colour_dets)
-        for dent in self._detect_dents(gray, inner, edges, colour_mask):
+
+        for dent in self._detect_dents(gray, inner_no_graphics, edges, colour_mask):
             # The shading of a scratch/crack stroke itself is not a dent.
             dx1, dy1, dx2, dy2 = dent["bbox"]
             dent_area = max(1.0, (dx2 - dx1) * (dy2 - dy1))
@@ -382,6 +450,12 @@ class DefectDetector:
         if ref is not None:
             dets = self._suppress_with_reference(img, ref, dets)
         dets.extend(self._detect_dimensional(img, contour, mask_used, ref))
+
+        is_printed_package = mask_used or (float(np.std(img)) > 25.0 and float(np.count_nonzero(edges)) / float(h * w) > 0.003)
+        det_tag = "OPENCV_PROPOSAL" if is_printed_package else "OPENCV"
+        for d in dets:
+            d["detector"] = det_tag
+
         return self._nms(dets, 0.4), mask_used
 
     @staticmethod
@@ -454,16 +528,40 @@ class DefectDetector:
         fg = cv2.morphologyEx(fg, cv2.MORPH_OPEN, kernel)
 
         contours, _ = cv2.findContours(fg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
-        if not contours:
-            return full, False, None
-        largest = max(contours, key=cv2.contourArea)
-        ratio = cv2.contourArea(largest) / float(h * w)
-        hull_area = cv2.contourArea(cv2.convexHull(largest))
-        solidity = cv2.contourArea(largest) / hull_area if hull_area > 0 else 0.0
-        if 0.15 <= ratio <= 0.95 and solidity >= 0.75:
-            mask = np.zeros((h, w), dtype=np.uint8)
-            cv2.drawContours(mask, [largest], -1, 255, thickness=cv2.FILLED)
-            return mask, True, largest
+        if contours:
+            largest = max(contours, key=cv2.contourArea)
+            ratio = cv2.contourArea(largest) / float(h * w)
+            hull_area = cv2.contourArea(cv2.convexHull(largest))
+            solidity = cv2.contourArea(largest) / hull_area if hull_area > 0 else 0.0
+            if 0.15 <= ratio <= 0.95 and solidity >= 0.75:
+                mask = np.zeros((h, w), dtype=np.uint8)
+                cv2.drawContours(mask, [largest], -1, 255, thickness=cv2.FILLED)
+                return mask, True, largest
+
+        # Fallback: check scene gate product ROI / salient packaging
+        try:
+            from app.services.scene_gate import scene_gate
+            gate_eval = scene_gate.evaluate(img)
+            roi = gate_eval.get("product_roi")
+            if roi is not None and gate_eval.get("status") == "READY":
+                rx1, ry1, rx2, ry2 = roi
+                rw = rx2 - rx1
+                rh = ry2 - ry1
+                area_ratio = (rw * rh) / float(h * w)
+                if 0.08 <= area_ratio <= 1.0:
+                    mask = np.zeros((h, w), dtype=np.uint8)
+                    pad_x = max(4, int(0.05 * rw))
+                    pad_y = max(4, int(0.05 * rh))
+                    x1 = max(0, rx1 + pad_x)
+                    y1 = max(0, ry1 + pad_y)
+                    x2 = min(w, rx2 - pad_x)
+                    y2 = min(h, ry2 - pad_y)
+                    mask[y1:y2, x1:x2] = 255
+                    box_contour = np.array([[[x1, y1]], [[x2, y1]], [[x2, y2]], [[x1, y2]]], dtype=np.int32)
+                    return mask, True, box_contour
+        except Exception:
+            pass
+
         return full, False, None
 
     def _detect_linear_defects(self, gray: np.ndarray, mask: np.ndarray) -> List[Dict[str, Any]]:
@@ -476,8 +574,8 @@ class DefectDetector:
             ("DARK", cv2.morphologyEx(smooth, cv2.MORPH_BLACKHAT, kernel)),
             ("BRIGHT", cv2.morphologyEx(smooth, cv2.MORPH_TOPHAT, kernel)),
         )
-        min_len = 0.04 * diag
-        max_thickness = max(3.0, 0.008 * diag)
+        min_len = 0.06 * diag
+        max_thickness = min(8.5, max(3.0, 0.008 * diag))
         join = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
 
         candidates: List[Dict[str, Any]] = []
@@ -490,7 +588,7 @@ class DefectDetector:
             # structures that stay strong along a line clear it.
             med = float(np.median(vals))
             mad = 1.4826 * float(np.median(np.abs(vals - med)))
-            thr = max(6.0, med + 8.0 * mad)
+            thr = max(14.0, med + 5.5 * mad)
             binary = ((line_resp > thr) & (resp > thr) & (mask > 0)).astype(np.uint8) * 255
             binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, join)
 
@@ -498,7 +596,7 @@ class DefectDetector:
             found: List[Dict[str, Any]] = []
             for i in range(1, n):
                 x, y, bw, bh, area = stats[i]
-                if area < 12 or math.hypot(bw, bh) < min_len:
+                if area < 20 or math.hypot(bw, bh) < min_len:
                     continue
                 comp = labels[y:y + bh, x:x + bw] == i
                 ys, xs = np.nonzero(comp)
@@ -526,7 +624,7 @@ class DefectDetector:
                     "defect_type": dtype,
                     "bbox": [float(x), float(y), float(x + bw), float(y + bh)],
                     "confidence": min(0.97, confidence),
-                    "detector": "OPENCV",
+                    "detector": "OPENCV_PROPOSAL",
                     "metrics": {
                         "method": "morphological_line_extraction",
                         "polarity": polarity,
@@ -537,9 +635,11 @@ class DefectDetector:
                         "contrast": round(contrast, 1),
                     },
                 })
-            # Dense line fields are texture or printing, not isolated defects: keep only the most salient.
+            # Dense line fields are texture or printing, not isolated defects
+            if len(found) > 5:
+                continue
             found.sort(key=lambda d: d["metrics"]["length_px"] * d["metrics"]["contrast"], reverse=True)
-            candidates.extend(found[:12])
+            candidates.extend(found[:3])
         return candidates
 
     def _reference_colour(self, ref: Optional[np.ndarray]) -> Optional[np.ndarray]:
@@ -560,7 +660,7 @@ class DefectDetector:
         return lab
 
     def _detect_discolouration(
-        self, img: np.ndarray, mask: np.ndarray, edges: np.ndarray, ref: Optional[np.ndarray]
+        self, img: np.ndarray, mask: np.ndarray, edges: np.ndarray, ref: Optional[np.ndarray], mask_used: bool = False
     ) -> Tuple[List[Dict[str, Any]], np.ndarray]:
         h, w = img.shape[:2]
         lab = self._lab(img)
@@ -590,8 +690,13 @@ class DefectDetector:
         empty = np.zeros((h, w), dtype=np.uint8)
 
         mask_area = float(np.count_nonzero(inside))
-        # A multi-coloured surface (printed artwork) has no single "normal" colour to compare against.
-        if ref_colour is None and np.count_nonzero(binary) > 0.35 * mask_area:
+        # A multi-coloured surface (printed artwork on packaged commodity) has no single "normal" colour
+        if ref_colour is None and mask_used:
+            c_std = float(np.std(lab[inside][::7], axis=0).mean())
+            if c_std > 10.0:
+                return [], empty
+        n_comps, _, _, _ = cv2.connectedComponentsWithStats(binary, connectivity=8)
+        if ref_colour is None and (np.count_nonzero(binary) > 0.35 * mask_area or n_comps > 8):
             return [], empty
 
         k = _odd(int(0.01 * min(h, w)))
@@ -620,7 +725,7 @@ class DefectDetector:
                 "defect_type": "DISCOLOURATION",
                 "bbox": [float(x), float(y), float(x + bw), float(y + bh)],
                 "confidence": min(0.95, 0.4 + mean_de / 60.0 + min(0.2, area_frac * 4)),
-                "detector": "OPENCV",
+                "detector": "OPENCV_PROPOSAL",
                 "metrics": {
                     "method": "cielab_colour_deviation",
                     "reference": reference_kind,
@@ -670,7 +775,7 @@ class DefectDetector:
                 "defect_type": "DENT",
                 "bbox": [float(x), float(y), float(x + bw), float(y + bh)],
                 "confidence": min(0.93, 0.4 + 0.25 * min(1.0, depth / thr - 1.0) + min(0.2, area_frac * 5)),
-                "detector": "OPENCV",
+                "detector": "OPENCV_PROPOSAL",
                 "metrics": {
                     "method": "shading_anomaly",
                     "shading_depth": round(depth, 1),
@@ -707,7 +812,7 @@ class DefectDetector:
                         "defect_type": "DIMENSIONAL_ANOMALY",
                         "bbox": [float(bx), float(by), float(bx + bw), float(by + bh)],
                         "confidence": min(0.95, 0.55 + worst),
-                        "detector": "OPENCV",
+                        "detector": "OPENCV_PROPOSAL",
                         "metrics": {
                             "method": "golden_contour_comparison",
                             "aspect_ratio": round(aspect, 3),
@@ -749,7 +854,7 @@ class DefectDetector:
                 "defect_type": "DIMENSIONAL_ANOMALY",
                 "bbox": [float(max(0, x1)), float(max(0, y1)), float(min(w, x2)), float(min(h, y2))],
                 "confidence": min(0.9, 0.5 + depth_ratio * 3),
-                "detector": "OPENCV",
+                "detector": "OPENCV_PROPOSAL",
                 "metrics": {
                     "method": "contour_convexity_defect",
                     "notch_depth_px": round(depth, 1),
@@ -790,7 +895,7 @@ class DefectDetector:
             scores = scores[:, 1:] * scores[:, :1]  # YOLOv5 layout with objectness
         class_ids = scores.argmax(axis=1)
         confs = scores.max(axis=1)
-        keep = confs >= max(0.55, settings.DEFECT_MODEL_CONF_THRESHOLD)
+        keep = confs >= max(0.65, settings.DEFECT_MODEL_CONF_THRESHOLD)
         boxes, class_ids, confs = boxes[keep], class_ids[keep], confs[keep]
         if len(confs) == 0:
             return []
@@ -798,7 +903,7 @@ class DefectDetector:
         xywh = []
         for cx, cy, bw, bh in boxes:
             xywh.append([float((cx - bw / 2) / r), float((cy - bh / 2) / r), float(bw / r), float(bh / r)])
-        idxs = cv2.dnn.NMSBoxes(xywh, confs.astype(float).tolist(), settings.DEFECT_MODEL_CONF_THRESHOLD, 0.45)
+        idxs = cv2.dnn.NMSBoxes(xywh, confs.astype(float).tolist(), max(0.65, settings.DEFECT_MODEL_CONF_THRESHOLD), 0.45)
 
         dets = []
         for i in np.array(idxs).flatten():
@@ -874,12 +979,21 @@ def grade_severity(det: Dict[str, Any]) -> str:
 
 
 def compute_outcome(detections: List[Dict[str, Any]], quality_issue: bool = False) -> str:
-    """PASS / REVIEW / DEFECTIVE from detections, ignoring ones an inspector rejected."""
+    """PASS / REVIEW / DEFECTIVE from detections, ignoring rejected items."""
     active = [d for d in detections if d.get("reviewer_status") != "REJECTED"]
     for d in active:
         confirmed = d.get("reviewer_status") in ("CONFIRMED", "RELABELED")
-        if d.get("severity") in ("CRITICAL", "HIGH") and (confirmed or d.get("confidence", 0) >= 0.5):
-            return "DEFECTIVE"
+        is_model = d.get("detector") in ("ONNX", "PATCHCORE", "PATCHCORE_MEMORY_BANK")
+        if confirmed:
+            if d.get("severity") in ("CRITICAL", "HIGH"):
+                return "DEFECTIVE"
+        elif is_model:
+            if d.get("severity") in ("CRITICAL", "HIGH") and d.get("confidence", 0) >= 0.5:
+                return "DEFECTIVE"
+        elif d.get("detector") == "OPENCV":
+            if d.get("severity") in ("CRITICAL", "HIGH") and d.get("confidence", 0) >= 0.85:
+                return "DEFECTIVE"
+        # OPENCV_PROPOSAL is an unconfirmed proposal: it triggers REVIEW, never automated DEFECTIVE.
     if any(d.get("severity") in ("MEDIUM", "HIGH", "CRITICAL") for d in active) or quality_issue:
         return "REVIEW"
     return "PASS"
