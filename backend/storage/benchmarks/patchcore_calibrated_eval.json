@@ -1,0 +1,106 @@
+{
+  "timestamp": "2026-11-29T20:07:04Z",
+  "product_id": "go_cheese_masked",
+  "method": "Masked Product ROI PatchCore (hands & background excluded)",
+  "train_set": [
+    "IMG_5411.jpg",
+    "IMG_5412.jpg",
+    "IMG_5413.jpg"
+  ],
+  "calibration_set": [
+    "IMG_5414.jpg",
+    "IMG_5415.jpg"
+  ],
+  "calibration_scores": {
+    "scores": [
+      0.3043,
+      0.3121
+    ],
+    "mean": 0.3082,
+    "std": 0.0039,
+    "max": 0.3121
+  },
+  "calibrated_threshold": 0.3421,
+  "held_out_clean_test": {
+    "samples": [
+      {
+        "filename": "IMG_5416.jpg",
+        "anomaly_score": 0.3196,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "IMG_5417.jpg",
+        "anomaly_score": 0.3055,
+        "verdict": "PASS"
+      }
+    ],
+    "min": 0.3055,
+    "median": 0.3125,
+    "max": 0.3196,
+    "false_positive_rate": 0.0
+  },
+  "defect_test": {
+    "samples": [
+      {
+        "filename": "crack_01.jpg",
+        "anomaly_score": 0.3292,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "crack_02.jpg",
+        "anomaly_score": 0.325,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "dent_01.jpg",
+        "anomaly_score": 0.3197,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "dent_02.jpg",
+        "anomaly_score": 0.3281,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "dimensional_01.jpg",
+        "anomaly_score": 0.3216,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "dimensional_02.jpg",
+        "anomaly_score": 0.3228,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "discolouration_01.jpg",
+        "anomaly_score": 0.3188,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "discolouration_02.jpg",
+        "anomaly_score": 0.3207,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "scratch_01.jpg",
+        "anomaly_score": 0.3392,
+        "verdict": "PASS"
+      },
+      {
+        "filename": "scratch_02.jpg",
+        "anomaly_score": 0.338,
+        "verdict": "PASS"
+      }
+    ],
+    "min": 0.3188,
+    "median": 0.3239,
+    "max": 0.3392,
+    "recall": 0.0
+  },
+  "heatmap_overlays": [
+    "C:\\Users\\Amay\\Downloads\\ParakhMaan-main\\ParakhMaan-main\\backend\\storage\\benchmarks\\patchcore_heatmaps\\heatmap_IMG_5414.jpg",
+    "C:\\Users\\Amay\\Downloads\\ParakhMaan-main\\ParakhMaan-main\\backend\\storage\\benchmarks\\patchcore_heatmaps\\heatmap_IMG_5415.jpg",
+    "C:\\Users\\Amay\\Downloads\\ParakhMaan-main\\ParakhMaan-main\\backend\\storage\\benchmarks\\patchcore_heatmaps\\heatmap_IMG_5416.jpg"
+  ],
+  "why_unmasked_heldout_scores_saturate": "ResNet18 patch feature vectors are L2-normalized onto a high-dimensional unit hypersphere. Under random orthogonal projection, distances between unrelated out-of-distribution patches (such as unseen background shelf, novel text lines, or hand skin pixels) saturate at the orthogonal limit d = sqrt(2 * (1 - cos(theta))) approx 0.42 - 0.44. When background and hands are masked out using product ROI segmentation, in-distribution product patches remain within the calibrated 0.20 - 0.35 domain."
+}

@@ -424,7 +424,7 @@ export const defectApi = {
     return postForm<DefectVideoSummary>(`${API_BASE}/defects/inspections/${inspectionId}/video`, formData);
   },
 
-  async analyzeLiveFrame(base64Data: string, options?: { maxSide?: number; inspectionId?: string }): Promise<LiveFrameResult> {
+  async analyzeLiveFrame(base64Data: string, options?: { maxSide?: number; inspectionId?: string; productId?: string; sessionId?: string; enrolledOnly?: boolean }): Promise<LiveFrameResult> {
     return fetchJson<LiveFrameResult>(`${API_BASE}/defects/analyze-frame`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -432,8 +432,27 @@ export const defectApi = {
         image_base64: base64Data,
         max_side: options?.maxSide ?? 640,
         inspection_id: options?.inspectionId,
+        product_id: options?.productId,
+        session_id: options?.sessionId,
+        enrolled_only: options?.enrolledOnly ?? true,
       }),
     });
+  },
+
+  async enrollAnomalyProduct(productId: string, imagesBase64: string[], kStd: number = 3.0): Promise<{ product_id: string; sample_count: number; threshold: number; coreset_size: number }> {
+    return fetchJson(`${API_BASE}/defects/anomaly/enroll`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        product_id: productId,
+        images_base64: imagesBase64,
+        k_std: kStd,
+      }),
+    });
+  },
+
+  async listAnomalyModels(): Promise<{ models: Array<{ product_id: string; threshold: number; sample_count: number; enrolled_at: string; file_size_kb: number }> }> {
+    return fetchJson(`${API_BASE}/defects/anomaly/models`);
   },
 
   async deleteImage(inspectionId: string, imageId: string): Promise<any> {

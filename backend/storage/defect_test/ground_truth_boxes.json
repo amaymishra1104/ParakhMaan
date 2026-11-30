@@ -1,0 +1,249 @@
+{
+  "dataset_description": "Magnetic Tile Surface Defect Benchmark Ground Truth Annotations (Converted from Real Binary Masks)",
+  "source": "Charmve/Surface-Defect-Detection (Magnetic-Tile-Defect)",
+  "class_mapping": {
+    "MT_Blowhole": "DENT",
+    "MT_Break": "DIMENSIONAL_ANOMALY",
+    "MT_Crack": "CRACK",
+    "MT_Fray": "SCRATCH",
+    "MT_Uneven": "DISCOLOURATION"
+  },
+  "split": {
+    "tune": [
+      "crack_01.jpg",
+      "dent_01.jpg",
+      "discolouration_01.jpg",
+      "scratch_01.jpg"
+    ],
+    "test": [
+      "crack_02.jpg",
+      "dent_02.jpg",
+      "dimensional_01.jpg",
+      "dimensional_02.jpg",
+      "discolouration_02.jpg",
+      "scratch_02.jpg"
+    ]
+  },
+  "images": {
+    "crack_01.jpg": {
+      "image_size": [
+        264,
+        219
+      ],
+      "split": "tune",
+      "magnetic_tile_source_file": "exp1_num_249594.jpg",
+      "magnetic_tile_class": "MT_Crack",
+      "defects": [
+        {
+          "type": "CRACK",
+          "bbox": [
+            93.0,
+            0.0,
+            107.0,
+            254.0
+          ],
+          "area_px": 807
+        }
+      ]
+    },
+    "crack_02.jpg": {
+      "image_size": [
+        389,
+        236
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_276355.jpg",
+      "magnetic_tile_class": "MT_Crack",
+      "defects": [
+        {
+          "type": "CRACK",
+          "bbox": [
+            114.0,
+            0.0,
+            126.0,
+            12.0
+          ],
+          "area_px": 90
+        },
+        {
+          "type": "CRACK",
+          "bbox": [
+            85.0,
+            0.0,
+            95.0,
+            5.0
+          ],
+          "area_px": 29
+        }
+      ]
+    },
+    "scratch_01.jpg": {
+      "image_size": [
+        354,
+        488
+      ],
+      "split": "tune",
+      "magnetic_tile_source_file": "exp0_num_797.jpg",
+      "magnetic_tile_class": "MT_Fray",
+      "defects": [
+        {
+          "type": "SCRATCH",
+          "bbox": [
+            459.0,
+            335.0,
+            474.0,
+            354.0
+          ],
+          "area_px": 142
+        }
+      ]
+    },
+    "scratch_02.jpg": {
+      "image_size": [
+        233,
+        568
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_136254.jpg",
+      "magnetic_tile_class": "MT_Fray",
+      "defects": [
+        {
+          "type": "SCRATCH",
+          "bbox": [
+            197.0,
+            25.0,
+            395.0,
+            183.0
+          ],
+          "area_px": 22512
+        }
+      ]
+    },
+    "dent_01.jpg": {
+      "image_size": [
+        373,
+        248
+      ],
+      "split": "tune",
+      "magnetic_tile_source_file": "exp1_num_108719.jpg",
+      "magnetic_tile_class": "MT_Blowhole",
+      "defects": [
+        {
+          "type": "DENT",
+          "bbox": [
+            122.0,
+            213.0,
+            129.0,
+            236.0
+          ],
+          "area_px": 84
+        }
+      ]
+    },
+    "dent_02.jpg": {
+      "image_size": [
+        246,
+        196
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_262480.jpg",
+      "magnetic_tile_class": "MT_Blowhole",
+      "defects": [
+        {
+          "type": "DENT",
+          "bbox": [
+            108.0,
+            161.0,
+            114.0,
+            167.0
+          ],
+          "area_px": 23
+        }
+      ]
+    },
+    "discolouration_01.jpg": {
+      "image_size": [
+        289,
+        121
+      ],
+      "split": "tune",
+      "magnetic_tile_source_file": "exp0_num_461.jpg",
+      "magnetic_tile_class": "MT_Uneven",
+      "defects": [
+        {
+          "type": "DISCOLOURATION",
+          "bbox": [
+            0.0,
+            0.0,
+            121.0,
+            74.0
+          ],
+          "area_px": 8525
+        }
+      ]
+    },
+    "discolouration_02.jpg": {
+      "image_size": [
+        238,
+        594
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_124236.jpg",
+      "magnetic_tile_class": "MT_Uneven",
+      "defects": [
+        {
+          "type": "DISCOLOURATION",
+          "bbox": [
+            0.0,
+            0.0,
+            594.0,
+            90.0
+          ],
+          "area_px": 48410
+        }
+      ]
+    },
+    "dimensional_01.jpg": {
+      "image_size": [
+        247,
+        592
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_116934.jpg",
+      "magnetic_tile_class": "MT_Break",
+      "defects": [
+        {
+          "type": "DIMENSIONAL_ANOMALY",
+          "bbox": [
+            0.0,
+            49.0,
+            29.0,
+            191.0
+          ],
+          "area_px": 2997
+        }
+      ]
+    },
+    "dimensional_02.jpg": {
+      "image_size": [
+        268,
+        189
+      ],
+      "split": "test",
+      "magnetic_tile_source_file": "exp1_num_241889.jpg",
+      "magnetic_tile_class": "MT_Break",
+      "defects": [
+        {
+          "type": "DIMENSIONAL_ANOMALY",
+          "bbox": [
+            1.0,
+            0.0,
+            20.0,
+            17.0
+          ],
+          "area_px": 74
+        }
+      ]
+    }
+  }
+}

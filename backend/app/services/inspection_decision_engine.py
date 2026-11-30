@@ -93,15 +93,28 @@ class DefectDecisionEngine:
                 )
 
         # 4. Critical & High Severity Automated Defects
+        def is_confirmed_or_model(d):
+            if d.get("reviewer_status") in ("CONFIRMED", "RELABELED"):
+                return True
+            det_type = d.get("detector")
+            if det_type in ("ONNX", "PATCHCORE", "PATCHCORE_MEMORY_BANK"):
+                return True
+            if det_type == "OPENCV" and d.get("confidence", 0) >= 0.85:
+                return True
+            if not det_type and d.get("confidence", 0) >= 0.85:
+                return True
+            # OPENCV_PROPOSAL is never auto-confirmed as disqualifying defect without reviewer
+            return False
+
         critical_defects = [
             d for d in active_dets
             if (d.get("severity") == "CRITICAL" or d.get("is_critical"))
-            and (d.get("confidence", 0) >= 0.40 or d.get("reviewer_status") in ("CONFIRMED", "RELABELED"))
+            and (d.get("confidence", 0) >= 0.40 and is_confirmed_or_model(d))
         ]
         high_defects = [
             d for d in active_dets
             if d.get("severity") == "HIGH"
-            and (d.get("confidence", 0) >= 0.45 or d.get("reviewer_status") in ("CONFIRMED", "RELABELED"))
+            and (d.get("confidence", 0) >= 0.45 and is_confirmed_or_model(d))
         ]
         medium_defects = [
             d for d in active_dets
@@ -141,27 +154,28 @@ class DefectDecisionEngine:
             }
 
         # 5. Multiple Medium Defects or Borderline Cases
-        if len(medium_defects) > self.medium_defect_limit:
+        model_or_confirmed_medium = [d for d in medium_defects if is_confirmed_or_model(d)]
+        if len(model_or_confirmed_medium) > self.medium_defect_limit:
             rule_violations.append("EXCESSIVE_MEDIUM_DEFECTS")
-            reasons.append(f"Product exhibits {len(medium_defects)} medium defects, exceeding batch allowance of {self.medium_defect_limit}.")
+            reasons.append(f"Product exhibits {len(model_or_confirmed_medium)} confirmed medium defects, exceeding batch allowance of {self.medium_defect_limit}.")
             return {
                 "outcome": "DEFECTIVE",
                 "decision_code": "MULTIPLE_MEDIUM_DEFECTS",
                 "policy_version": self.POLICY_VERSION,
-                "primary_reason": f"Cumulative defect density exceeded threshold ({len(medium_defects)} defects observed).",
+                "primary_reason": f"Cumulative defect density exceeded threshold ({len(model_or_confirmed_medium)} defects observed).",
                 "reasons": reasons,
                 "rule_violations": rule_violations,
                 "confidence_band": "MEDIUM",
                 "human_review_required": False,
             }
 
-        if len(medium_defects) > 0:
-            reasons.append(f"{len(medium_defects)} minor/medium defects observed requiring inspector sign-off.")
+        if len(medium_defects) > 0 or any(d.get("detector") == "OPENCV_PROPOSAL" for d in active_dets):
+            reasons.append(f"{len(active_dets)} heuristic proposal(s) or minor defects observed requiring inspector sign-off.")
             return {
                 "outcome": "REVIEW",
                 "decision_code": "BORDERLINE_DEFECTS_OR_QUALITY_WARNING",
                 "policy_version": self.POLICY_VERSION,
-                "primary_reason": "Low-severity or borderline defects observed; human verification recommended before release.",
+                "primary_reason": "Heuristic proposals or borderline defects observed; human verification recommended before release.",
                 "reasons": reasons,
                 "rule_violations": rule_violations,
                 "confidence_band": "MEDIUM",

@@ -1,0 +1,61 @@
+{
+  "go_cheese_split": {
+    "train_images": [
+      "IMG_5411.jpg",
+      "IMG_5412.jpg",
+      "IMG_5413.jpg",
+      "IMG_5414.jpg"
+    ],
+    "held_out_images": [
+      "IMG_5415.jpg",
+      "IMG_5416.jpg",
+      "IMG_5417.jpg"
+    ],
+    "calibrated_threshold": 0.1883,
+    "held_out_scores": {
+      "min": 0.4258,
+      "median": 0.4282,
+      "max": 0.4326
+    },
+    "held_out_results": [
+      {
+        "filename": "IMG_5415.jpg",
+        "score": 0.4258,
+        "threshold": 0.25,
+        "verdict": "DEFECTIVE"
+      },
+      {
+        "filename": "IMG_5416.jpg",
+        "score": 0.4326,
+        "threshold": 0.25,
+        "verdict": "DEFECTIVE"
+      },
+      {
+        "filename": "IMG_5417.jpg",
+        "score": 0.4282,
+        "threshold": 0.25,
+        "verdict": "DEFECTIVE"
+      }
+    ],
+    "milky_mist_cross_check_scores": {
+      "min": 0.4134,
+      "median": 0.4217,
+      "max": 0.427
+    }
+  },
+  "multiview_enrollment": {
+    "train_views_count": 25,
+    "test_views_count": 10,
+    "calibrated_threshold": 0.2543,
+    "held_out_scores": {
+      "min": 0.4202,
+      "median": 0.427,
+      "max": 0.4321
+    },
+    "held_out_verdicts": {
+      "PASS": 0,
+      "DEFECTIVE": 10,
+      "pass_rate": 0.0
+    }
+  }
+}

@@ -1,6 +1,8 @@
 {
   "model_name": "ParakhMaan Defect Detector v1.0",
   "architecture": "MultiScale-FPN (Anchor-Free Edge ConvNet)",
+  "trained_on": "synthetic",
+  "notes": "Audited baseline: Trained on synthetic noise textures only (generate_sample in train_defect_detector.py). 0 true positives on real products or packaging.",
   "input_resolution": [
     640,
     640

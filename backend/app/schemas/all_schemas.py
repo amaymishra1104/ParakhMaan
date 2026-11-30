@@ -302,6 +302,14 @@ class DefectFrameRequest(BaseModel):
     max_side: int = Field(640, ge=160, le=1920)
     inspection_id: Optional[str] = None  # uses that inspection's golden reference, if any
     product_profile: Optional[str] = "METAL_SHEET"
+    session_id: Optional[str] = "default"
+    product_id: Optional[str] = None
+    enrolled_only: bool = False
+
+class DefectEnrollRequest(BaseModel):
+    product_id: str
+    images_base64: List[str]
+    k_std: float = 3.2
 
 class GoldenReferenceCompareRequest(BaseModel):
     inspected_image_base64: str

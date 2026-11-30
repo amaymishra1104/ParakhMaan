@@ -126,3 +126,88 @@ def test_declaration_manufacturing_date_proximity_and_lookahead():
     decl_map_month = {d["field_name"]: d for d in decls_month}
     assert "manufacturing_date" in decl_map_month
     assert decl_map_month["manufacturing_date"]["normalized_value"] == "JAN 2026"
+
+
+def test_composite_mrp_usp_and_fssai_and_pincode():
+    extractor = DeclarationExtractor()
+    spans = [
+        {"text": "170.00(Rs.0.85/g)", "confidence": 0.95, "bbox": [10, 10, 50, 20], "image_id": "img_front"},
+        {"text": "[inclusive of all taxes]", "confidence": 0.94, "bbox": [10, 22, 50, 30], "image_id": "img_front"},
+        {"text": "fssai Lic. No. 10017042003191", "confidence": 0.96, "bbox": [10, 40, 50, 50], "image_id": "img_back"},
+        {"text": "Perundurai, Erode - 638052, Tamil Nadu", "confidence": 0.93, "bbox": [10, 60, 50, 70], "image_id": "img_back"},
+        {"text": "100% Vegetarian Product", "confidence": 0.97, "bbox": [10, 80, 50, 90], "image_id": "img_front"}
+    ]
+    decls = extractor.extract_from_spans(spans)
+    decl_map = {d["field_name"]: d for d in decls}
+
+    assert "mrp" in decl_map
+    assert decl_map["mrp"]["numeric_value"] == 170.0
+    assert decl_map["mrp"]["has_tax_inclusive"] is True
+
+    assert "unit_sale_price" in decl_map
+    assert decl_map["unit_sale_price"]["price"] == 0.85
+    assert decl_map["unit_sale_price"]["unit"] == "g"
+
+    assert "fssai_license" in decl_map
+    assert decl_map["fssai_license"]["license_number"] == "10017042003191"
+
+    assert "pin_code" in decl_map
+    assert decl_map["pin_code"]["normalized_value"] == "638052"
+
+    assert "veg_status" in decl_map
+    assert decl_map["veg_status"]["normalized_value"] == "VEGETARIAN"
+
+
+def test_merge_multi_view_declarations():
+    extractor = DeclarationExtractor()
+    # Front view declarations
+    front_decls = [
+        {"field_name": "net_quantity", "normalized_value": "200 g", "confidence": 0.98, "image_id": "img_1"},
+        {"field_name": "generic_name", "normalized_value": "Pizza Cheese", "confidence": 0.91, "image_id": "img_1"}
+    ]
+    # Back view declarations
+    back_decls = [
+        {"field_name": "mrp", "normalized_value": "₹ 170.00", "confidence": 0.95, "image_id": "img_2"},
+        {"field_name": "fssai_license", "normalized_value": "FSSAI Lic. No. 10017042003191", "confidence": 0.96, "image_id": "img_2"},
+        {"field_name": "net_quantity", "normalized_value": "200 g", "confidence": 0.90, "image_id": "img_2"}  # Lower confidence duplicate
+    ]
+
+    images_meta = [
+        {"id": "img_1", "surface_type": "FRONT"},
+        {"id": "img_2", "surface_type": "BACK"}
+    ]
+
+    merged = extractor.merge_multi_view_declarations([front_decls, back_decls], images_meta)
+    merged_map = {d["field_name"]: d for d in merged}
+
+    assert len(merged) == 4
+    assert merged_map["net_quantity"]["image_id"] == "img_1"  # Picked higher confidence front view
+    assert merged_map["net_quantity"]["confidence"] == 0.98
+    assert len(merged_map["net_quantity"]["all_sources"]) == 2
+    assert merged_map["mrp"]["image_id"] == "img_2"
+    assert merged_map["fssai_license"]["image_id"] == "img_2"
+
+
+def test_font_size_compliance_rule7():
+    extractor = DeclarationExtractor()
+    # 200g pack -> minimum numeral height is 2.0 mm
+    comp_ok = extractor.evaluate_font_size_compliance(
+        net_quantity_g=200.0,
+        numeral_height_px=40.0,
+        img_height_px=2400,
+        pack_height_mm=180.0
+    )
+    # 40 * (180 / 2400) = 3.0 mm >= 2.0 mm -> Compliant
+    assert comp_ok["is_compliant"] is True
+    assert comp_ok["statutory_min_height_mm"] == 2.0
+    assert comp_ok["approx_numeral_height_mm"] == 3.0
+
+    # Small 10px height -> 0.75 mm < 2.0 mm -> Non-compliant
+    comp_violation = extractor.evaluate_font_size_compliance(
+        net_quantity_g=200.0,
+        numeral_height_px=10.0,
+        img_height_px=2400,
+        pack_height_mm=180.0
+    )
+    assert comp_violation["is_compliant"] is False
+    assert comp_violation["approx_numeral_height_mm"] == 0.75

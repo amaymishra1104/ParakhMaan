@@ -59,6 +59,8 @@ backend/storage/reports/*
 backend/storage/defect_samples/
 backend/storage/demo_defects/
 backend/storage/reports/defect_overlays/
+backend/storage/negatives_user/
+storage/negatives_user/
 *.db.bak-*
 dataset_gdrive/
 

@@ -71,6 +71,23 @@ class DeclarationExtractor:
         re.compile(r"(?:generic\s*name|common\s*name|product\s*name|commodity|ingredients?)\s*[:.-]?\s*([^\n\r]+)", re.IGNORECASE),
     ]
 
+    FSSAI_PATTERNS = [
+        re.compile(r"(?:fssai|lic\.?\s*no\.?|licence\s*no\.?)\s*[:.-]?\s*([0-9]{14})", re.IGNORECASE),
+        re.compile(r"\b(1[0-9]{13})\b"),
+    ]
+
+    PIN_CODE_PATTERN = re.compile(r"\b([1-9][0-9]{5})\b")
+
+    VEG_STATUS_PATTERNS = [
+        ("VEGETARIAN", re.compile(r"\b(?:100%\s*)?veg(?:etarian)?\b", re.IGNORECASE)),
+        ("NON_VEGETARIAN", re.compile(r"\bnon[\s-]*veg(?:etarian)?\b", re.IGNORECASE)),
+    ]
+
+    COMPOSITE_MRP_USP_PATTERN = re.compile(
+        r"([0-9]+(?:\.[0-9]{1,2})?)\s*[\(\[]?\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:\.[0-9]{1,4})?)\s*(?:per|/)\s*([a-zA-Z]+|g|kg|ml|l)",
+        re.IGNORECASE
+    )
+
     HEADER_BARRIERS = [
         "batch", "b.no", "b. no", "lot", "mfd", "mfg", "pkd", "packed", "net", 
         "content", "quantity", "weight", "manufactured", "marketed", "consumer", 
@@ -110,6 +127,41 @@ class DeclarationExtractor:
                 continue
 
             text = self._clean_inkjet_text(raw_text)
+
+            # Check Composite MRP + USP pattern (e.g. 170.00(Rs.0.85/g))
+            comp_match = self.COMPOSITE_MRP_USP_PATTERN.search(text)
+            if comp_match:
+                mrp_amt = comp_match.group(1)
+                usp_amt = comp_match.group(2)
+                usp_unit = comp_match.group(3).lower()
+                has_taxes = bool(self.TAXES_INCL_PATTERN.search(text)) or doc_has_taxes_inclusive
+                if "mrp" not in found_fields or not has_explicit_mrp:
+                    extracted_declarations.append({
+                        "field_name": "mrp",
+                        "detected_value": raw_text,
+                        "normalized_value": f"₹ {float(mrp_amt):.2f}" + (" (Incl. of all taxes)" if has_taxes else " (Taxes note missing)"),
+                        "confidence": confidence,
+                        "bbox": bbox,
+                        "image_id": image_id,
+                        "extraction_method": "REGEX_COMPOSITE",
+                        "has_tax_inclusive": has_taxes,
+                        "numeric_value": float(mrp_amt)
+                    })
+                    found_fields["mrp"] = confidence
+                    has_explicit_mrp = True
+                if "unit_sale_price" not in found_fields:
+                    extracted_declarations.append({
+                        "field_name": "unit_sale_price",
+                        "detected_value": raw_text,
+                        "normalized_value": f"₹ {usp_amt} / {usp_unit}",
+                        "confidence": confidence,
+                        "bbox": bbox,
+                        "image_id": image_id,
+                        "extraction_method": "REGEX_COMPOSITE",
+                        "price": float(usp_amt),
+                        "unit": usp_unit
+                    })
+                    found_fields["unit_sale_price"] = confidence
 
             # Check if this span is a Unit Sale Price (USP) line (e.g. Unit Sale Price: Rs. 0.15 / g)
             is_usp_line = bool(
@@ -375,6 +427,65 @@ class DeclarationExtractor:
                         })
                         found_fields["generic_name"] = confidence
 
+            # -----------------------------------------------------------------
+            # 9. Check FSSAI 14-Digit Licence Number
+            # -----------------------------------------------------------------
+            if "fssai_license" not in found_fields:
+                compact_t = text.replace(" ", "")
+                for f_pat in self.FSSAI_PATTERNS:
+                    f_match = f_pat.search(compact_t)
+                    if f_match:
+                        lic_no = f_match.group(1)
+                        if len(lic_no) == 14:
+                            extracted_declarations.append({
+                                "field_name": "fssai_license",
+                                "detected_value": raw_text,
+                                "normalized_value": f"FSSAI Lic. No. {lic_no}",
+                                "confidence": confidence,
+                                "bbox": bbox,
+                                "image_id": image_id,
+                                "extraction_method": "REGEX",
+                                "license_number": lic_no
+                            })
+                            found_fields["fssai_license"] = confidence
+                            break
+
+            # -----------------------------------------------------------------
+            # 10. Check Indian 6-Digit PIN Code
+            # -----------------------------------------------------------------
+            if "pin_code" not in found_fields:
+                pin_match = self.PIN_CODE_PATTERN.search(text)
+                if pin_match:
+                    pin_val = pin_match.group(1)
+                    extracted_declarations.append({
+                        "field_name": "pin_code",
+                        "detected_value": raw_text,
+                        "normalized_value": pin_val,
+                        "confidence": confidence,
+                        "bbox": bbox,
+                        "image_id": image_id,
+                        "extraction_method": "REGEX"
+                    })
+                    found_fields["pin_code"] = confidence
+
+            # -----------------------------------------------------------------
+            # 11. Check Vegetarian / Non-Vegetarian Mark
+            # -----------------------------------------------------------------
+            if "veg_status" not in found_fields:
+                for v_status, v_pat in self.VEG_STATUS_PATTERNS:
+                    if v_pat.search(text):
+                        extracted_declarations.append({
+                            "field_name": "veg_status",
+                            "detected_value": raw_text,
+                            "normalized_value": v_status,
+                            "confidence": confidence,
+                            "bbox": bbox,
+                            "image_id": image_id,
+                            "extraction_method": "REGEX"
+                        })
+                        found_fields["veg_status"] = confidence
+                        break
+
         # ---------------------------------------------------------------------
         # Post-Pass 1: Date Search Across All Spans (with Ligature & Dot-Matrix Normalization)
         # ---------------------------------------------------------------------
@@ -464,5 +575,99 @@ class DeclarationExtractor:
         if u in ["n", "u", "unit", "units", "pc", "pcs", "piece", "pieces", "nos", "no"]:
             return "N"
         return u
+
+    def merge_multi_view_declarations(
+        self,
+        declarations_by_image: List[Any],
+        images_metadata: Optional[List[Dict[str, Any]]] = None
+    ) -> List[Dict[str, Any]]:
+        """
+        Merges statutory declarations extracted across multiple views/images of the same product.
+        - Preserves provenance (source image_id, surface_type, bbox).
+        - Resolves conflicting duplicates by picking the highest confidence and most complete declaration.
+        - Surfaces complementary details (e.g. manufacturer name from one image, PIN from another).
+        """
+        all_decls: List[Dict[str, Any]] = []
+        for item in declarations_by_image:
+            if isinstance(item, list):
+                all_decls.extend(item)
+            elif isinstance(item, dict):
+                all_decls.append(item)
+
+        meta_map: Dict[str, str] = {}
+        if images_metadata:
+            for m in images_metadata:
+                mid = m.get("id") or m.get("image_id")
+                if mid:
+                    meta_map[str(mid)] = m.get("surface_type", "UNKNOWN")
+
+        by_field: Dict[str, List[Dict[str, Any]]] = {}
+        for d in all_decls:
+            fn = d.get("field_name")
+            if fn:
+                img_id = d.get("image_id")
+                if img_id and str(img_id) in meta_map and "surface_type" not in d:
+                    d["surface_type"] = meta_map[str(img_id)]
+                by_field.setdefault(fn, []).append(d)
+
+        merged: List[Dict[str, Any]] = []
+        for fn, candidates in by_field.items():
+            candidates.sort(
+                key=lambda c: (
+                    float(c.get("confidence", 0.0)),
+                    len(str(c.get("normalized_value", ""))),
+                    1 if c.get("surface_type") == "FRONT" else 0
+                ),
+                reverse=True
+            )
+            best = dict(candidates[0])
+            best["all_sources"] = [
+                {
+                    "image_id": c.get("image_id"),
+                    "surface_type": c.get("surface_type"),
+                    "detected_value": c.get("detected_value"),
+                    "confidence": c.get("confidence")
+                }
+                for c in candidates
+            ]
+            merged.append(best)
+
+        return merged
+
+    @staticmethod
+    def evaluate_font_size_compliance(
+        net_quantity_g: float,
+        numeral_height_px: float,
+        img_height_px: int,
+        pack_height_mm: float = 180.0
+    ) -> Dict[str, Any]:
+        """
+        Rule 7 Table Font-Size Readability Evaluation.
+        Approximates numeral height in mm based on image resolution and known or standard pack height.
+        Statutory minimum numeral height:
+          <= 50g: 1.0 mm
+          50g - 200g: 2.0 mm
+          200g - 1000g: 4.0 mm
+          > 1000g: 6.0 mm
+        """
+        if net_quantity_g <= 50.0:
+            statutory_min_mm = 1.0
+        elif net_quantity_g <= 200.0:
+            statutory_min_mm = 2.0
+        elif net_quantity_g <= 1000.0:
+            statutory_min_mm = 4.0
+        else:
+            statutory_min_mm = 6.0
+
+        mm_per_px = pack_height_mm / max(float(img_height_px), 1.0)
+        approx_height_mm = round(numeral_height_px * mm_per_px, 2)
+        is_compliant = approx_height_mm >= statutory_min_mm
+
+        return {
+            "statutory_min_height_mm": statutory_min_mm,
+            "approx_numeral_height_mm": approx_height_mm,
+            "is_compliant": is_compliant,
+            "legal_reference": "Rule 7 Table 1, Legal Metrology (Packaged Commodities) Rules, 2011"
+        }
 
 declaration_extractor = DeclarationExtractor()

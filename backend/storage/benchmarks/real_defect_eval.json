@@ -1,0 +1,301 @@
+{
+  "benchmark_name": "Magnetic Tile Surface Defect Benchmark & Packaged Commodity Evaluation",
+  "benchmark_timestamp": "2026-11-30T05:53:02Z",
+  "splits": {
+    "tune": {
+      "count": 4,
+      "files": [
+        "crack_01.jpg",
+        "dent_01.jpg",
+        "discolouration_01.jpg",
+        "scratch_01.jpg"
+      ]
+    },
+    "held_out_test": {
+      "count": 6,
+      "files": [
+        "crack_02.jpg",
+        "dent_02.jpg",
+        "dimensional_01.jpg",
+        "dimensional_02.jpg",
+        "discolouration_02.jpg",
+        "scratch_02.jpg"
+      ]
+    }
+  },
+  "golden_reference_training": {
+    "count": 8,
+    "description": "8 distinct real photos with varied dimensions and natural lighting",
+    "baseline_explanation": "Nearest-neighbor patch distance of 0.114 measures greedy k-center coreset quantization radius on training patches; out-of-sample variation extends to 0.18-0.25",
+    "calibrated_threshold": 0.185,
+    "memory_bank_coreset_size": 1500
+  },
+  "path_a_opencv_model": {
+    "tune_set_recall": 0.75,
+    "held_out_test_recall": 0.6667,
+    "held_out_test_box_precision_iou03": 0.0,
+    "held_out_test_box_recall_iou03": 0.0,
+    "tune_details": [
+      {
+        "file": "crack_01.jpg",
+        "split": "tune",
+        "is_defective": false,
+        "defect_count": 0,
+        "types": [],
+        "confidences": [],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 1677.9
+      },
+      {
+        "file": "dent_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "defect_count": 3,
+        "types": [
+          "SCRATCH",
+          "SCRATCH",
+          "SCRATCH"
+        ],
+        "confidences": [
+          0.84,
+          0.839,
+          0.756
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 735.0
+      },
+      {
+        "file": "discolouration_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "defect_count": 1,
+        "types": [
+          "DENT"
+        ],
+        "confidences": [
+          0.666
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 460.1
+      },
+      {
+        "file": "scratch_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "defect_count": 4,
+        "types": [
+          "CRACK",
+          "SCRATCH",
+          "SCRATCH",
+          "DENT"
+        ],
+        "confidences": [
+          0.806,
+          0.873,
+          0.803,
+          0.541
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 553.2
+      }
+    ],
+    "test_details": [
+      {
+        "file": "crack_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "defect_count": 3,
+        "types": [
+          "SCRATCH",
+          "SCRATCH",
+          "DENT"
+        ],
+        "confidences": [
+          0.878,
+          0.753,
+          0.672
+        ],
+        "gt_defects_count": 2,
+        "matched_boxes": 0,
+        "latency_ms": 980.9
+      },
+      {
+        "file": "dent_02.jpg",
+        "split": "test",
+        "is_defective": false,
+        "defect_count": 0,
+        "types": [],
+        "confidences": [],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 561.8
+      },
+      {
+        "file": "dimensional_01.jpg",
+        "split": "test",
+        "is_defective": false,
+        "defect_count": 0,
+        "types": [],
+        "confidences": [],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 735.4
+      },
+      {
+        "file": "dimensional_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "defect_count": 2,
+        "types": [
+          "SCRATCH",
+          "SCRATCH"
+        ],
+        "confidences": [
+          0.832,
+          0.753
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 595.5
+      },
+      {
+        "file": "discolouration_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "defect_count": 2,
+        "types": [
+          "SCRATCH",
+          "DENT"
+        ],
+        "confidences": [
+          0.841,
+          0.653
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 522.9
+      },
+      {
+        "file": "scratch_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "defect_count": 1,
+        "types": [
+          "SCRATCH"
+        ],
+        "confidences": [
+          0.81
+        ],
+        "gt_defects_count": 1,
+        "matched_boxes": 0,
+        "latency_ms": 580.3
+      }
+    ]
+  },
+  "path_b_enrolled_patchcore": {
+    "product_id": "magnetic_tile",
+    "calibrated_threshold": 0.185,
+    "tune_set_recall": 1.0,
+    "held_out_test_recall": 1.0,
+    "tune_details": [
+      {
+        "file": "crack_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "anomaly_score": 0.2561,
+        "threshold": 0.185,
+        "regions_count": 6,
+        "latency_ms": 0
+      },
+      {
+        "file": "dent_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "anomaly_score": 0.2423,
+        "threshold": 0.185,
+        "regions_count": 5,
+        "latency_ms": 0
+      },
+      {
+        "file": "discolouration_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "anomaly_score": 0.2366,
+        "threshold": 0.185,
+        "regions_count": 6,
+        "latency_ms": 0
+      },
+      {
+        "file": "scratch_01.jpg",
+        "split": "tune",
+        "is_defective": true,
+        "anomaly_score": 0.2022,
+        "threshold": 0.185,
+        "regions_count": 8,
+        "latency_ms": 0
+      }
+    ],
+    "test_details": [
+      {
+        "file": "crack_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.26,
+        "threshold": 0.185,
+        "regions_count": 9,
+        "latency_ms": 0
+      },
+      {
+        "file": "dent_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.2197,
+        "threshold": 0.185,
+        "regions_count": 9,
+        "latency_ms": 0
+      },
+      {
+        "file": "dimensional_01.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.2499,
+        "threshold": 0.185,
+        "regions_count": 4,
+        "latency_ms": 0
+      },
+      {
+        "file": "dimensional_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.2239,
+        "threshold": 0.185,
+        "regions_count": 9,
+        "latency_ms": 0
+      },
+      {
+        "file": "discolouration_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.2301,
+        "threshold": 0.185,
+        "regions_count": 8,
+        "latency_ms": 0
+      },
+      {
+        "file": "scratch_02.jpg",
+        "split": "test",
+        "is_defective": true,
+        "anomaly_score": 0.2984,
+        "threshold": 0.185,
+        "regions_count": 7,
+        "latency_ms": 0
+      }
+    ]
+  },
+  "clean_pack_false_defective_rate": 0.0,
+  "user_custom_dataset": null
+}

@@ -1,0 +1,571 @@
+[
+  {
+    "filename": "IMG_5405.jpg",
+    "status": "POOR_QUALITY",
+    "reason": "BLUR_DETECTED",
+    "sharpness": 25.8,
+    "product_roi": [
+      499,
+      923,
+      1143,
+      2105
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5406.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 47.5,
+    "product_roi": [
+      0,
+      0,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5407.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 93.1,
+    "product_roi": [
+      0,
+      923,
+      1800,
+      2370
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5408.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 936.5,
+    "product_roi": [
+      443,
+      831,
+      1183,
+      2185
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5409.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 72.8,
+    "product_roi": [
+      14,
+      558,
+      1238,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5410.jpg",
+    "status": "NO_PRODUCT",
+    "reason": "FACE_DETECTED",
+    "sharpness": null,
+    "product_roi": null,
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5411.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 470.1,
+    "product_roi": [
+      692,
+      564,
+      1277,
+      2316
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5412.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 133.6,
+    "product_roi": [
+      73,
+      543,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5413.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 193.5,
+    "product_roi": [
+      577,
+      603,
+      1274,
+      2122
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5414.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 37.5,
+    "product_roi": [
+      0,
+      0,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5415.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 389.4,
+    "product_roi": [
+      347,
+      712,
+      1310,
+      2037
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5416.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 113.7,
+    "product_roi": [
+      0,
+      1204,
+      1279,
+      2136
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5417.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 95.9,
+    "product_roi": [
+      418,
+      537,
+      1323,
+      2259
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5418.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 715.6,
+    "product_roi": [
+      27,
+      871,
+      1767,
+      2360
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5419.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 114.6,
+    "product_roi": [
+      100,
+      932,
+      1800,
+      2392
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5420.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 128.5,
+    "product_roi": [
+      0,
+      145,
+      1800,
+      2237
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5421.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 153.2,
+    "product_roi": [
+      0,
+      559,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5422.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 91.8,
+    "product_roi": [
+      0,
+      619,
+      1482,
+      2292
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5423.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 167.9,
+    "product_roi": [
+      3,
+      825,
+      1393,
+      2395
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5424.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 85.7,
+    "product_roi": [
+      611,
+      709,
+      1483,
+      2372
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5425.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 62.1,
+    "product_roi": [
+      0,
+      943,
+      1164,
+      1990
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5426.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 130.8,
+    "product_roi": [
+      200,
+      334,
+      1800,
+      1944
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5427.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 56.9,
+    "product_roi": [
+      0,
+      295,
+      1800,
+      1672
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5428.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 274.4,
+    "product_roi": [
+      0,
+      253,
+      1800,
+      2134
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5429.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 154.2,
+    "product_roi": [
+      0,
+      583,
+      1800,
+      2266
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5430.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 785.9,
+    "product_roi": [
+      0,
+      89,
+      1800,
+      2320
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5431.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 70.5,
+    "product_roi": [
+      0,
+      483,
+      1030,
+      2332
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5432.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 56.3,
+    "product_roi": [
+      0,
+      0,
+      1800,
+      1481
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5433.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 126.6,
+    "product_roi": [
+      0,
+      993,
+      1679,
+      1664
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5434.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 1186.2,
+    "product_roi": [
+      96,
+      735,
+      1614,
+      1745
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5435.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 834.8,
+    "product_roi": [
+      198,
+      852,
+      1509,
+      2163
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5436.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 447.6,
+    "product_roi": [
+      62,
+      1199,
+      1781,
+      2219
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5437.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 247.2,
+    "product_roi": [
+      146,
+      404,
+      1621,
+      2113
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5438.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 910.8,
+    "product_roi": [
+      36,
+      618,
+      1706,
+      2136
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5439.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 182.5,
+    "product_roi": [
+      542,
+      0,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5440.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 153.1,
+    "product_roi": [
+      79,
+      611,
+      1735,
+      1979
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5441.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 243.8,
+    "product_roi": [
+      537,
+      0,
+      1800,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5442.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 872.8,
+    "product_roi": [
+      613,
+      226,
+      2240,
+      1713
+    ],
+    "width": 2400,
+    "height": 1800
+  },
+  {
+    "filename": "IMG_5443.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 238.7,
+    "product_roi": [
+      326,
+      848,
+      1235,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5444.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 602.1,
+    "product_roi": [
+      256,
+      369,
+      1538,
+      2400
+    ],
+    "width": 1800,
+    "height": 2400
+  },
+  {
+    "filename": "IMG_5445.jpg",
+    "status": "READY",
+    "reason": "PRODUCT_ALIGNED_AND_CLEAR",
+    "sharpness": 242.3,
+    "product_roi": [
+      326,
+      1280,
+      1339,
+      2167
+    ],
+    "width": 1800,
+    "height": 2400
+  }
+]

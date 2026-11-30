@@ -60,7 +60,7 @@ def health_check():
     detector = defects.defect_detector.status()
     return {
         "status": "healthy",
-        "service": "ParakhMaan AI Compliance & Inspection Platform",
+        "service": "ParakhMaan AI Legal Metrology & Compliance Platform",
         "version": settings.VERSION,
         "rule_engine": "ACTIVE (40+ Statutory Rules)",
         "defect_detector": f"ACTIVE ({detector['backend']}, model {'loaded' if detector['model_loaded'] else 'not loaded'})",

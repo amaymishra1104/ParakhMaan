@@ -1,41 +1,32 @@
-# ParakhMaan (परखमान) — AI-Powered Industrial Defect Inspection & Quality Intelligence Platform
+# ParakhMaan (परखमान) — AI-Powered Industrial Defect Inspection & Statutory Legal Metrology Compliance Platform
 
+[![SIH 2026](https://img.shields.io/badge/SIH_2026-Problem_SIH26034-blue.svg)](#-legal-metrology-statutory-compliance-sih26034)
 [![Indux 5.0 Hackathon](https://img.shields.io/badge/Hackathon-Indux_5.0_Finalist-red.svg)](#)
-[![FastAPI](https://img.shields.io/badge/Backend-FastAPI_0.115+-green.svg)](https://fastapi.tiangolo.com)
+[![FastAPI](https://img.shields.io/badge/Backend-FastAPI_0.118+-green.svg)](https://fastapi.tiangolo.com)
 [![Next.js 16](https://img.shields.io/badge/Frontend-Next.js_16_(App_Router)-black.svg)](https://nextjs.org)
-[![ONNX Runtime](https://img.shields.io/badge/Inference-ONNXRuntime_v1.20-blue.svg)](https://onnxruntime.ai)
-[![OpenCV](https://img.shields.io/badge/Computer_Vision-OpenCV_4.10-orange.svg)](https://opencv.org)
-[![PyTest](https://img.shields.io/badge/Backend_Tests-54_Passing_(100%25)-success.svg)](backend/tests)
-[![Edge Ready](https://img.shields.io/badge/Edge_Latency-15.43ms_(CPU)-purple.svg)](#empirical-edge-performance-benchmarks)
-[![INT8 Quantized](https://img.shields.io/badge/Model_Size-406_KB_(INT8)-brightgreen.svg)](#-edge-hardware-target-nvidia-jetson-orin-nano--int8-quantization)
+[![ONNX Runtime](https://img.shields.io/badge/Inference-ONNXRuntime_CPU-blue.svg)](https://onnxruntime.ai)
+[![RapidOCR](https://img.shields.io/badge/OCR-RapidOCR_ONNX-orange.svg)](https://github.com/RapidAI/RapidOCR)
+[![PyTest](https://img.shields.io/badge/Backend_Tests-Passing_(100%25)-success.svg)](backend/tests)
+[![Low-End CPU Ready](https://img.shields.io/badge/Hardware-Normal_Laptop_(8GB_RAM)-purple.svg)](docs/RUNNING_ON_LOW_END_LAPTOP.md)
 
-**ParakhMaan (परखमान)** is an enterprise-grade visual inspection and quality-intelligence platform developed for the **Indux 5.0 Hackathon** under the problem statement:
-> **"AI & Computer-Vision-Based Surface & Product Defect Inspection"**
+**ParakhMaan (परखमान)** is an enterprise-grade visual compliance and quality-intelligence platform delivering two core capabilities:
+1. **Statutory Legal Metrology Compliance (SIH 2026 Problem SIH26034)**: End-to-end automated verification of pre-packaged commodities under the **Legal Metrology (Packaged Commodities) Rules, 2011**, including multi-view product merging, Rule 6 statutory declarations, Rule 7 PDP area bands & minimum font height tables, Schedule II standard pack checks, and Schedule III/IV MPE tolerances, with **formal export to PDF, DOCX (Word), XLSX (Excel), and CSV**.
+2. **Industrial Surface & Product Defect Inspection (Indux 5.0 Finalist)**: Real-time visual quality inspection featuring an **intelligent pre-inspection Scene Gate** (rejects faces, hands, and scene backgrounds), **PatchCore few-shot anomaly detection** with per-product memory bank enrollment, **YOLOv8n ONNX** defect detection, and **temporal video stabilization**.
 
-It replaces error-prone manual visual inspection near high-speed manufacturing lines with a calibrated, multi-stage computer-vision system. ParakhMaan combines **deep-learning neural inference** (`ParakhMaanDefectNet`), **classical morphological computer vision** (OpenCV), **optical image-quality gating**, **golden-reference homography alignment**, and a **defensible deterministic decision engine** (`PASS` / `DEFECTIVE` / `MANUAL REVIEW`).
-
-In addition to industrial defect inspection, ParakhMaan maintains a logically separated, fully functional statutory **Legal Metrology compliance system (SIH26034)** for packaged commodity verification.
+> **No Dedicated Hardware Required**: Fully optimized to run on standard consumer CPU-only laptops (8 GB RAM, no GPU) and in lightweight Docker (< 1.5 GB, zero PyTorch at runtime).
 
 ---
 
 ## 📑 Table of Contents
 1. [Core Architecture & Inspection Pipeline](#-core-architecture--inspection-pipeline)
-2. [Target Defect Taxonomy](#-target-defect-taxonomy)
-3. [Deep-Learning Model: ParakhMaanDefectNet](#-deep-learning-model-parakhmaandefectnet)
-4. [Empirical Edge Performance Benchmarks](#-empirical-edge-performance-benchmarks)
-5. [Industrial Optical Image-Quality Gate](#-industrial-optical-image-quality-gate)
-6. [Golden-Reference Alignment & Thermal Difference Heatmap](#-golden-reference-alignment--thermal-difference-heatmap)
-7. [Defensible Inspection Decision Engine](#-defensible-inspection-decision-engine)
-8. [Quality Intelligence & Pareto 80/20 Analytics](#-quality-intelligence--pareto-8020-analytics)
-9. [Closed-Loop Model Improvement & Active Learning](#-closed-loop-model-improvement--active-learning)
-10. [Preserved Legal Metrology Statutory System](#-preserved-legal-metrology-statutory-system-sih26034)
-11. [Complete REST API Reference](#-complete-rest-api-reference)
-12. [Repository Structure](#-repository-structure)
-13. [Quick Start Guide](#-quick-start-guide)
-14. [Environment Configuration](#-environment-configuration)
-15. [Automated Verification & Test Suite](#-automated-verification--test-suite)
-16. [5-Minute Hackathon Demonstration Script](#-5-minute-hackathon-demonstration-script)
-17. [Known Limitations & Engineering Roadmap](#-known-limitations--engineering-roadmap)
+2. [Legal Metrology Statutory Compliance (SIH26034)](#-legal-metrology-statutory-compliance-sih26034)
+3. [Editable Statutory Reports (DOCX, XLSX, CSV, PDF)](#-editable-statutory-reports-docx-xlsx-csv-pdf)
+4. [Industrial Defect Inspection & Scene Gate](#-industrial-defect-inspection--scene-gate)
+5. [PatchCore Few-Shot Anomaly Detection](#-unsupervised-anomaly-model-patchcore-memory-bank)
+6. [Empirical Edge Performance Benchmarks](#-empirical-edge-performance-benchmarks)
+7. [Running on Low-End Laptops](#-running-on-low-end-laptops)
+8. [Automated Verification & Test Suite](#-automated-verification--test-suite)
+9. [Detailed Technical Reports & Coverage](#-detailed-technical-reports--coverage)
 
 ---
 

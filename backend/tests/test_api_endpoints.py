@@ -50,3 +50,21 @@ def test_inspection_crud_and_demo():
     assert report_res.status_code == 200
     assert report_res.headers["content-type"] == "application/pdf"
     assert len(report_res.content) > 1000  # valid PDF generated
+
+    # 6. Test DOCX Report Generation
+    docx_res = client.get(f"/api/v1/inspections/{insp_id}/docx")
+    assert docx_res.status_code == 200
+    assert "wordprocessingml" in docx_res.headers["content-type"]
+    assert len(docx_res.content) > 500
+
+    # 7. Test XLSX Report Generation
+    xlsx_res = client.get(f"/api/v1/inspections/{insp_id}/xlsx")
+    assert xlsx_res.status_code == 200
+    assert "spreadsheetml" in xlsx_res.headers["content-type"]
+    assert len(xlsx_res.content) > 500
+
+    # 8. Test CSV Report Generation
+    csv_res = client.get(f"/api/v1/inspections/{insp_id}/csv")
+    assert csv_res.status_code == 200
+    assert "text/csv" in csv_res.headers["content-type"]
+    assert b"LEGAL METROLOGY" in csv_res.content

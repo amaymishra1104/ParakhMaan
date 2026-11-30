@@ -325,8 +325,9 @@ def process_inspection_pipeline(
     cat_result = product_classifier.classify(text_corpus, user_selected_category=insp.category)
     insp.category = cat_result["category"]
 
-    # 3. Extract Statutory Declarations
-    extracted_decls = declaration_extractor.extract_from_spans(all_spans)
+    # 3. Extract Statutory Declarations and Merge across all uploaded surfaces
+    raw_decls = declaration_extractor.extract_from_spans(all_spans)
+    extracted_decls = declaration_extractor.merge_multi_view_declarations(raw_decls, images_meta)
 
     # Clean existing declarations and store new ones
     db.query(Declaration).filter(Declaration.inspection_id == id).delete()
