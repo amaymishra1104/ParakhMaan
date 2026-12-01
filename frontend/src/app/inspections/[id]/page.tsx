@@ -22,8 +22,20 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
 
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ocrMode, setOcrMode] = useState<'quick' | 'accurate'>('accurate');
   const [reprocessing, setReprocessing] = useState(false);
+  const [reprocessElapsedSec, setReprocessElapsedSec] = useState(0);
   const [selectedResult, setSelectedResult] = useState<ComplianceResult | null>(null);
+
+  useEffect(() => {
+    if (!reprocessing) return;
+    const t0 = Date.now();
+    setReprocessElapsedSec(0);
+    const timer = setInterval(() => {
+      setReprocessElapsedSec((Date.now() - t0) / 1000);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [reprocessing]);
   
   // AI Deep Analysis State
   const [aiAnalysis, setAiAnalysis] = useState<any | null>(null);
@@ -79,7 +91,7 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
     if (!inspection) return;
     setReprocessing(true);
     try {
-      const updated = await api.reprocessInspection(inspection.id);
+      const updated = await api.reprocessInspection(inspection.id, ocrMode);
       setInspection(updated);
       if (updated.compliance_results && updated.compliance_results.length > 0) {
         setSelectedResult(updated.compliance_results[0]);
@@ -207,15 +219,41 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
         </Link>
 
         <div className="flex items-center flex-wrap gap-2">
-          {/* Reprocess Button */}
+          {/* Quick / Accurate OCR Mode + Reprocess Button */}
+          <div className="inline-flex items-center bg-[#f6f5f4] p-0.5 rounded-full border border-[#e6e6e6] text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setOcrMode('quick')}
+              className={`px-2 py-1 rounded-full transition-all ${
+                ocrMode === 'quick' ? 'bg-white text-[#0075de] shadow-2xs' : 'text-[#615d59]'
+              }`}
+              title="1280px fast scan without inkjet ROI pass"
+            >
+              Quick
+            </button>
+            <button
+              type="button"
+              onClick={() => setOcrMode('accurate')}
+              className={`px-2 py-1 rounded-full transition-all ${
+                ocrMode === 'accurate' ? 'bg-white text-[#0075de] shadow-2xs' : 'text-[#615d59]'
+              }`}
+              title="1800px scan with gated inkjet dot-matrix ROI pass"
+            >
+              Accurate
+            </button>
+          </div>
           <button
             onClick={handleReprocess}
             disabled={reprocessing}
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#0075de] border border-[#0075de]/30 hover:bg-[#f0f7ff] transition-all shadow-xs disabled:opacity-50"
-            title="Re-run WinOCR text localization and Rule Engine evaluation on uploaded package surfaces"
+            title="Re-run OCR text localization and Rule Engine evaluation on uploaded package surfaces"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${reprocessing ? 'animate-spin' : ''}`} />
-            <span>{reprocessing ? 'Reprocessing OCR...' : 'Reprocess with AI / OCR'}</span>
+            <span>
+              {reprocessing
+                ? `Scanning (${ocrMode.toUpperCase()}) • ${reprocessElapsedSec.toFixed(1)}s`
+                : 'Reprocess with AI / OCR'}
+            </span>
           </button>
 
           {/* Download Official PDF & Editable Reports */}
@@ -272,6 +310,22 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
           )}
         </div>
       </div>
+
+      {/* Live Progress Bar during Reprocess */}
+      {reprocessing && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#1E3A8A]">
+            <span className="flex items-center gap-2">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#0075de]" />
+              Re-scanning {(inspection.images || []).length} package surface(s) in {ocrMode.toUpperCase()} OCR mode and evaluating compliance rules...
+            </span>
+            <span className="font-mono">{reprocessElapsedSec.toFixed(1)}s</span>
+          </div>
+          <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+            <div className="h-full bg-[#0075de] animate-pulse w-3/4 rounded-full" />
+          </div>
+        </div>
+      )}
 
       {/* Outcome Banner */}
       <div

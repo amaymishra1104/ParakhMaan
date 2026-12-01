@@ -2199,35 +2199,13 @@
       "image_id": "IMG_5415.jpg"
     },
     {
-      "text": "For customer complaints/feedback/suggestions, retain the package a",
-      "confidence": 0.9818,
+      "text": "qustomercare@parag.com",
+      "confidence": 0.9759,
       "bbox": [
-        873.0,
-        1375.5,
-        911.0,
-        2035.0
-      ],
-      "image_id": "IMG_5415.jpg"
-    },
-    {
-      "text": "customer care at above manchar address or contact customer care nun",
-      "confidence": 0.9886,
-      "bbox": [
-        900.0,
-        1373.0,
-        936.0,
-        2035.0
-      ],
-      "image_id": "IMG_5415.jpg"
-    },
-    {
-      "text": "customercare@parag.com",
-      "confidence": 0.9819,
-      "bbox": [
-        928.5,
-        1774.5,
-        962.0,
-        2036.0
+        929.0,
+        1776.0,
+        961.0,
+        2035.5
       ],
       "image_id": "IMG_5415.jpg"
     },
@@ -2243,32 +2221,32 @@
       "image_id": "IMG_5415.jpg"
     },
     {
-      "text": "02043",
-      "confidence": 0.9997,
+      "text": "'02043",
+      "confidence": 0.9101,
       "bbox": [
-        1021.0,
+        1020.0,
         1858.0,
-        1115.0,
+        1120.5,
         1880.0
       ],
       "image_id": "IMG_5415.jpg"
     },
     {
       "text": "0090",
-      "confidence": 0.9875,
+      "confidence": 0.9969,
       "bbox": [
-        1151.5,
-        1861.0,
-        1215.5,
-        1876.5
+        1139.5,
+        1859.0,
+        1220.5,
+        1878.0
       ],
       "image_id": "IMG_5415.jpg"
     },
     {
       "text": "USE BY:",
-      "confidence": 0.9977,
+      "confidence": 0.9482,
       "bbox": [
-        1155.5,
+        1155.0,
         1722.5,
         1188.5,
         1819.5
@@ -2276,19 +2254,19 @@
       "image_id": "IMG_5415.jpg"
     },
     {
-      "text": "MRRAUSPE/g:",
-      "confidence": 0.6928,
+      "text": "MRREAUSP/g:",
+      "confidence": 0.7315,
       "bbox": [
         1199.0,
         1622.0,
         1240.0,
-        1820.0
+        1820.5
       ],
       "image_id": "IMG_5415.jpg"
     },
     {
-      "text": "(ndifaltaxes)",
-      "confidence": 0.8365,
+      "text": "(naif all taxes)",
+      "confidence": 0.8281,
       "bbox": [
         1233.5,
         1643.5,
@@ -3347,83 +3325,6 @@
         2069.33
       ],
       "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "01-C",
-      "confidence": 0.8635,
-      "bbox": [
-        276.0,
-        1845.5,
-        303.0,
-        1902.0
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "15-1",
-      "confidence": 0.857,
-      "bbox": [
-        304.5,
-        1845.5,
-        330.0,
-        1897.5
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "Batch No.",
-      "confidence": 0.973,
-      "bbox": [
-        377.0,
-        2022.0,
-        428.0,
-        2160.0
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "result use non stick",
-      "confidence": 0.9969,
-      "bbox": [
-        471.0,
-        1844.0,
-        732.0,
-        1907.5
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "to.become ambient tempera",
-      "confidence": 0.9661,
-      "bbox": [
-        576.5,
-        1989.5,
-        911.5,
-        2044.0
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "Datter'in",
-      "confidence": 0.9043,
-      "bbox": [
-        635.0,
-        1966.0,
-        745.5,
-        1997.0
-      ],
-      "image_id": "IMG_5418.jpg"
-    },
-    {
-      "text": "poucn,pour",
-      "confidence": 0.9463,
-      "bbox": [
-        747.0,
-        1939.5,
-        907.5,
-        1987.0
-      ],
-      "image_id": "IMG_5418.jpg"
     }
   ],
   "IMG_5419.jpg": [
@@ -4079,118 +3980,85 @@
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "\u4e2d",
-      "confidence": 0.5411,
+      "text": "119060691196111",
+      "confidence": 0.9541,
       "bbox": [
-        1086.0,
-        1422.0,
-        1091.5,
-        1433.5
+        770.5,
+        1348.0,
+        1053.0,
+        1384.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "!",
-      "confidence": 0.6102,
+      "text": "NEFR",
+      "confidence": 0.8825,
       "bbox": [
         1084.5,
-        1441.5,
-        1095.5,
-        1459.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "ANEFR",
-      "confidence": 0.9251,
-      "bbox": [
-        1083.0,
-        1457.5,
-        1113.0,
-        1558.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "1A,EN",
-      "confidence": 0.5088,
-      "bbox": [
-        921.0,
-        1474.5,
-        1046.5,
-        1509.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "318U6",
-      "confidence": 0.6917,
-      "bbox": [
-        919.0,
-        1506.5,
-        1042.5,
-        1541.0
+        1461.5,
+        1110.5,
+        1540.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
       "text": "Mfg. On",
-      "confidence": 0.9856,
+      "confidence": 0.929,
       "bbox": [
         713.0,
-        1512.5,
-        792.5,
-        1549.0
+        1513.5,
+        791.5,
+        1547.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "142E",
-      "confidence": 0.6174,
+      "text": "31",
+      "confidence": 0.7006,
       "bbox": [
-        919.5,
-        1537.0,
-        1028.5,
-        1570.5
+        922.5,
+        1509.5,
+        975.5,
+        1535.5
+      ],
+      "image_id": "IMG_5420.jpg"
+    },
+    {
+      "text": "101113",
+      "confidence": 0.8715,
+      "bbox": [
+        978.5,
+        1514.5,
+        1038.5,
+        1537.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
       "text": "USE BY",
-      "confidence": 0.9325,
+      "confidence": 0.9951,
       "bbox": [
-        710.5,
-        1547.0,
+        711.0,
+        1547.5,
         791.0,
-        1581.5
+        1580.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "m.9",
-      "confidence": 0.5312,
+      "text": "lantity of",
+      "confidence": 0.9012,
       "bbox": [
-        903.5,
-        1568.0,
-        991.5,
-        1596.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "uantity of",
-      "confidence": 0.9282,
-      "bbox": [
-        524.0,
-        1599.5,
-        615.5,
-        1634.0
+        528.0,
+        1600.5,
+        615.0,
+        1633.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
       "text": "(Inrlusive of all tares)",
-      "confidence": 0.9693,
+      "confidence": 0.9319,
       "bbox": [
         707.0,
         1607.5,
@@ -4201,43 +4069,43 @@
     },
     {
       "text": "SANCI",
-      "confidence": 0.9389,
+      "confidence": 0.915,
       "bbox": [
-        1104.0,
-        1603.0,
-        1135.0,
-        1692.0
+        1105.0,
+        1602.5,
+        1134.5,
+        1691.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
       "text": "keep it in",
-      "confidence": 0.9447,
+      "confidence": 0.9607,
       "bbox": [
-        524.0,
-        1626.5,
-        619.0,
-        1666.0
+        528.0,
+        1628.5,
+        618.5,
+        1665.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "before cooking.",
-      "confidence": 0.9822,
+      "text": "efore cooking.",
+      "confidence": 0.9821,
       "bbox": [
-        524.0,
+        528.0,
         1658.0,
-        666.5,
+        667.0,
         1701.0
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
       "text": "it back",
-      "confidence": 0.9338,
+      "confidence": 0.9155,
       "bbox": [
-        524.0,
-        1688.0,
+        528.5,
+        1689.0,
         600.0,
         1723.5
       ],
@@ -4245,89 +4113,45 @@
     },
     {
       "text": "Marketed By :",
-      "confidence": 0.9958,
+      "confidence": 0.9951,
       "bbox": [
-        862.0,
-        1726.0,
+        860.0,
+        1725.5,
         1008.0,
         1766.5
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
+      "text": "..",
+      "confidence": 0.7631,
+      "bbox": [
+        851.0,
+        1733.5,
+        869.5,
+        1744.5
+      ],
+      "image_id": "IMG_5420.jpg"
+    },
+    {
       "text": "eer",
-      "confidence": 0.9933,
+      "confidence": 0.9834,
       "bbox": [
-        524.0,
-        1753.0,
-        558.5,
-        1780.5
+        528.0,
+        1755.0,
+        557.0,
+        1780.0
       ],
       "image_id": "IMG_5420.jpg"
     },
     {
-      "text": "e",
-      "confidence": 0.9055,
-      "bbox": [
-        524.0,
-        1783.5,
-        542.5,
-        1805.0
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "Gmdo marketing.ids@sanchidairy.ce",
-      "confidence": 0.8843,
-      "bbox": [
-        758.5,
-        1819.0,
-        1053.5,
-        1865.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": ", see first",
-      "confidence": 0.8705,
-      "bbox": [
-        524.0,
-        1838.0,
-        614.0,
-        1871.0
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "iuo yuo",
-      "confidence": 0.5393,
-      "bbox": [
-        739.0,
-        1833.5,
-        821.0,
-        1854.0
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "wor cpmplaint : Piens!",
-      "confidence": 0.8252,
-      "bbox": [
-        878.5,
-        1852.0,
-        1063.0,
-        1875.5
-      ],
-      "image_id": "IMG_5420.jpg"
-    },
-    {
-      "text": "do.",
-      "confidence": 0.8137,
+      "text": "C",
+      "confidence": 0.5488,
       "bbox": [
         529.0,
-        1863.0,
-        560.5,
-        1875.0
+        1786.0,
+        541.0,
+        1802.5
       ],
       "image_id": "IMG_5420.jpg"
     }
@@ -4675,242 +4499,220 @@
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "SANCHI PANEER // SANCHI",
-      "confidence": 0.9568,
+      "text": "SANCHI PANEERI/",
+      "confidence": 0.9598,
       "bbox": [
-        1050.0,
-        1158.0,
-        1101.0,
-        1553.5
+        1054.5,
+        1275.5,
+        1097.5,
+        1547.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "811906069119611 031",
-      "confidence": 0.9424,
-      "bbox": [
-        651.0,
-        1182.0,
-        964.0,
-        1214.0
-      ],
-      "image_id": "IMG_5421.jpg"
-    },
-    {
-      "text": "1N.6.140.01",
-      "confidence": 0.8195,
+      "text": "11.6.1N0.01",
+      "confidence": 0.7901,
       "bbox": [
         810.5,
         1313.0,
-        963.5,
+        964.0,
         1347.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
       "text": "Batch No",
-      "confidence": 0.9982,
+      "confidence": 0.9951,
       "bbox": [
-        628.0,
-        1323.5,
-        696.5,
-        1350.5
+        628.5,
+        1324.5,
+        695.5,
+        1349.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "31 803 2026",
-      "confidence": 0.8832,
+      "text": "31803 2026",
+      "confidence": 0.8735,
       "bbox": [
-        809.5,
-        1345.5,
-        982.0,
+        809.0,
+        1345.0,
+        983.0,
         1380.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "Mfg. On",
-      "confidence": 0.9155,
+      "text": "Mig. On",
+      "confidence": 0.8396,
       "bbox": [
-        626.0,
-        1355.0,
-        685.5,
-        1388.0
+        626.5,
+        1355.5,
+        684.5,
+        1387.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "14 SEP 2026",
-      "confidence": 0.8862,
+      "text": "14 8EF 2026",
+      "confidence": 0.8502,
       "bbox": [
         807.0,
-        1374.5,
-        985.0,
+        1375.0,
+        985.5,
         1413.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "STRUCTIOVE",
-      "confidence": 0.8637,
+      "text": "RUCTIOVE",
+      "confidence": 0.8651,
       "bbox": [
-        422.0,
-        1390.5,
-        512.0,
-        1435.5
+        441.0,
+        1391.0,
+        514.0,
+        1436.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
       "text": "USE BY",
-      "confidence": 0.9331,
+      "confidence": 0.9589,
       "bbox": [
-        625.0,
+        626.0,
         1388.5,
-        685.5,
-        1420.5
+        685.0,
+        1420.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "RS.90.80.",
-      "confidence": 0.8291,
+      "text": "RS.90/%0.",
+      "confidence": 0.8222,
       "bbox": [
-        795.5,
-        1406.0,
-        988.5,
-        1443.5
+        794.5,
+        1405.5,
+        999.5,
+        1444.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "d,take out bqgantity of",
-      "confidence": 0.7403,
+      "text": "takeout byguanty of",
+      "confidence": 0.6747,
       "bbox": [
-        422.0,
+        441.0,
         1417.0,
-        565.5,
-        1477.0
+        567.5,
+        1480.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "cookediromhd keep itin",
-      "confidence": 0.8048,
+      "text": "M.R.P.Z",
+      "confidence": 0.8654,
       "bbox": [
-        422.0,
-        1442.0,
-        568.0,
-        1504.5
+        624.5,
+        1419.5,
+        688.0,
+        1451.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "[orhsthe of all taxes).",
-      "confidence": 0.8257,
+      "text": "kedironadkeepit in",
+      "confidence": 0.8116,
       "bbox": [
-        625.0,
+        441.0,
+        1444.0,
+        569.0,
+        1506.0
+      ],
+      "image_id": "IMG_5421.jpg"
+    },
+    {
+      "text": "(orkstre of all taxes)",
+      "confidence": 0.904,
+      "bbox": [
+        624.0,
         1446.5,
-        743.0,
+        741.5,
         1475.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "waterfo2hs beforecoking.",
-      "confidence": 0.815,
+      "text": "aterfor2s beforecoking.",
+      "confidence": 0.7959,
       "bbox": [
-        422.0,
-        1466.5,
-        601.5,
-        1542.0
+        441.0,
+        1469.0,
+        602.5,
+        1543.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "remaining Fec i back",
-      "confidence": 0.7181,
+      "text": "inpPeceit back",
+      "confidence": 0.7254,
       "bbox": [
-        422.0,
-        1494.0,
-        556.0,
-        1561.0
-      ],
-      "image_id": "IMG_5421.jpg"
-    },
-    {
-      "text": "the trzer in,",
-      "confidence": 0.8201,
-      "bbox": [
-        422.0,
-        1522.5,
-        492.5,
-        1562.0
-      ],
-      "image_id": "IMG_5421.jpg"
-    },
-    {
-      "text": "ea the cs",
-      "confidence": 0.7707,
-      "bbox": [
-        423.5,
-        1552.5,
-        487.0,
-        1586.0
+        458.0,
+        1507.0,
+        555.5,
+        1559.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
       "text": "Marketed By :",
-      "confidence": 0.9541,
+      "confidence": 0.9921,
       "bbox": [
-        753.0,
-        1566.5,
-        874.0,
-        1613.0
+        761.0,
+        1569.0,
+        874.5,
+        1612.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "RtloA",
-      "confidence": 0.5684,
+      "text": "R",
+      "confidence": 0.953,
       "bbox": [
-        422.0,
-        1578.0,
-        480.0,
-        1609.0
+        1083.5,
+        1567.5,
+        1101.5,
+        1590.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
       "text": "paneer",
-      "confidence": 0.9873,
+      "confidence": 0.9881,
       "bbox": [
-        478.0,
-        1580.0,
-        524.0,
-        1603.5
+        480.5,
+        1581.0,
+        522.5,
+        1603.0
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
-      "text": "ad:marketing.ids@sanchidairy.c om",
-      "confidence": 0.8876,
+      "text": "d:marketing.lds@sanchidairy.c om",
+      "confidence": 0.904,
       "bbox": [
-        683.0,
+        680.5,
         1658.5,
-        937.0,
+        936.0,
         1715.5
       ],
       "image_id": "IMG_5421.jpg"
     },
     {
       "text": "ode.",
-      "confidence": 0.7455,
+      "confidence": 0.6738,
       "bbox": [
-        586.0,
-        1687.0,
+        587.0,
+        1687.5,
         630.5,
         1708.0
       ],
@@ -5456,281 +5258,6 @@
         1957.33,
         948.0,
         1984.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Weighit:",
-      "confidence": 0.9321,
-      "bbox": [
-        335.0,
-        1441.5,
-        424.5,
-        1482.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Ingredicnts: Chcese, milk solids. cmulsitying sahts (452. 339, 341, 331), lodlicd salL",
-      "confidence": 0.9297,
-      "bbox": [
-        288.0,
-        1462.5,
-        765.0,
-        1631.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "200 g (10 Pieces x 20 g)",
-      "confidence": 0.9633,
-      "bbox": [
-        443.0,
-        1468.5,
-        685.0,
-        1568.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "prcscrv3 ures (200, 234).",
-      "confidence": 0.8762,
-      "bbox": [
-        281.0,
-        1481.0,
-        424.5,
-        1542.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Aicrgen Intomaton: Contains milk.",
-      "confidence": 0.9577,
-      "bbox": [
-        274.0,
-        1500.5,
-        487.0,
-        1585.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "IATO AY LIR TIGHT CONTANER REFRIGERATE AND USE WITHIN 1 MOHTH OR EXPIRY DATE.",
-      "confidence": 0.8878,
-      "bbox": [
-        260.5,
-        1534.5,
-        769.5,
-        1716.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "WH:CHEVEI IS EARUER INSIDE COTENTS NOT TO BE SOLD LOOSE",
-      "confidence": 0.8936,
-      "bbox": [
-        255.0,
-        1554.0,
-        635.0,
-        1693.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "DO NOI SUY THE PACK IF FOUND OPENED OR DAMAGED",
-      "confidence": 0.9154,
-      "bbox": [
-        248.5,
-        1569.0,
-        566.5,
-        1691.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "For l:RP (ncl. ot all taxes), Date of Packaging (Pkd.) & Expiry (Exp.),",
-      "confidence": 0.9535,
-      "bbox": [
-        238.5,
-        1584.5,
-        721.0,
-        1764.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Batch No. (BN), sce below.",
-      "confidence": 0.9498,
-      "bbox": [
-        232.5,
-        1604.0,
-        418.5,
-        1685.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "NRr. : 145.00,USP F 0.73/9",
-      "confidence": 0.9175,
-      "bbox": [
-        218.5,
-        1663.5,
-        644.0,
-        1840.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "PKD. :13/RUS/26,EXP",
-      "confidence": 0.9824,
-      "bbox": [
-        206.5,
-        1701.5,
-        512.5,
-        1834.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "E",
-      "confidence": 0.8756,
-      "bbox": [
-        832.0,
-        1704.0,
-        842.5,
-        1716.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Tot",
-      "confidence": 0.9568,
-      "bbox": [
-        823.5,
-        1725.0,
-        843.5,
-        1744.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "BH.:KFF22S1",
-      "confidence": 0.9274,
-      "bbox": [
-        208.0,
-        1733.5,
-        421.0,
-        1826.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "SJtu",
-      "confidence": 0.7011,
-      "bbox": [
-        814.0,
-        1748.0,
-        843.5,
-        1774.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Trans",
-      "confidence": 0.9946,
-      "bbox": [
-        806.5,
-        1771.0,
-        843.5,
-        1802.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Choles",
-      "confidence": 0.9277,
-      "bbox": [
-        799.0,
-        1794.5,
-        843.5,
-        1826.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "07 : 13:47",
-      "confidence": 0.9001,
-      "bbox": [
-        472.0,
-        1818.0,
-        618.5,
-        1895.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Carboh",
-      "confidence": 0.9627,
-      "bbox": [
-        793.0,
-        1819.0,
-        843.5,
-        1851.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Total Sug",
-      "confidence": 0.9026,
-      "bbox": [
-        785.5,
-        1841.5,
-        843.5,
-        1878.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Added Sug",
-      "confidence": 0.9399,
-      "bbox": [
-        777.5,
-        1864.5,
-        843.5,
-        1903.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Protrin (g)",
-      "confidence": 0.9491,
-      "bbox": [
-        770.0,
-        1887.5,
-        843.5,
-        1928.0
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "Sodiurm",
-      "confidence": 0.7232,
-      "bbox": [
-        765.0,
-        1911.0,
-        820.5,
-        1940.5
-      ],
-      "image_id": "IMG_5423.jpg"
-    },
-    {
-      "text": "1 (mg",
-      "confidence": 0.9283,
-      "bbox": [
-        810.0,
-        1925.5,
-        843.5,
-        1948.5
       ],
       "image_id": "IMG_5423.jpg"
     }
@@ -7094,149 +6621,6 @@
         2085.33,
         1014.67,
         2113.33
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "Lc Na.",
-      "confidence": 0.8454,
-      "bbox": [
-        1349.5,
-        1446.5,
-        1392.5,
-        1479.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "PERI",
-      "confidence": 0.9909,
-      "bbox": [
-        758.0,
-        1477.0,
-        806.5,
-        1498.5
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "+g(1 Sachet)",
-      "confidence": 0.9807,
-      "bbox": [
-        758.0,
-        1496.5,
-        885.0,
-        1524.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "character of Batch No.",
-      "confidence": 0.9917,
-      "bbox": [
-        946.0,
-        1537.0,
-        1230.5,
-        1566.5
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "M.R.P.?:",
-      "confidence": 0.9253,
-      "bbox": [
-        944.0,
-        1607.0,
-        1053.0,
-        1635.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "(Inci. of all taxes)",
-      "confidence": 0.9532,
-      "bbox": [
-        944.5,
-        1639.0,
-        1120.5,
-        1669.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "Unit Sale Price?",
-      "confidence": 0.9401,
-      "bbox": [
-        945.0,
-        1671.5,
-        1120.0,
-        1700.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "180.0010.36/9)",
-      "confidence": 0.8345,
-      "bbox": [
-        1175.5,
-        1691.0,
-        1389.0,
-        1753.5
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "P26G236378",
-      "confidence": 0.9517,
-      "bbox": [
-        1174.5,
-        1735.5,
-        1361.0,
-        1781.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "22/07/2027 H15",
-      "confidence": 0.8739,
-      "bbox": [
-        1182.5,
-        1822.5,
-        1406.0,
-        1862.0
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "Use By Date:",
-      "confidence": 0.9911,
-      "bbox": [
-        943.5,
-        1899.0,
-        1109.5,
-        1935.5
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "NET WEG!",
-      "confidence": 0.9075,
-      "bbox": [
-        1223.5,
-        2029.5,
-        1440.5,
-        2093.5
-      ],
-      "image_id": "IMG_5428.jpg"
-    },
-    {
-      "text": "per RDA",
-      "confidence": 0.9751,
-      "bbox": [
-        759.5,
-        2068.5,
-        871.0,
-        2108.5
       ],
       "image_id": "IMG_5428.jpg"
     }
@@ -8776,28 +8160,6 @@
         2396.0
       ],
       "image_id": "IMG_5432.jpg"
-    },
-    {
-      "text": "Safal Sweet Corn-{5C",
-      "confidence": 0.9183,
-      "bbox": [
-        101.88,
-        122.73,
-        237.37,
-        183.84
-      ],
-      "image_id": "IMG_5432.jpg"
-    },
-    {
-      "text": "VRP100DYitPice",
-      "confidence": 0.766,
-      "bbox": [
-        106.01,
-        148.62,
-        239.95,
-        209.21
-      ],
-      "image_id": "IMG_5432.jpg"
     }
   ],
   "IMG_5433.jpg": [
@@ -9482,149 +8844,6 @@
         1648.0,
         1257.33,
         1690.67
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "Servng sug",
-      "confidence": 0.9205,
-      "bbox": [
-        1318.36,
-        1301.0,
-        1343.98,
-        1400.1
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "iProtein (o)",
-      "confidence": 0.8506,
-      "bbox": [
-        284.52,
-        1308.4,
-        387.0,
-        1335.02
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "18002583333\uff08Tollfree\uff09[6AM9PMl",
-      "confidence": 0.8998,
-      "bbox": [
-        812.75,
-        1309.88,
-        1233.97,
-        1345.38
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "(Sodium(mg)",
-      "confidence": 0.8929,
-      "bbox": [
-        280.75,
-        1333.54,
-        393.78,
-        1360.17
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "Qcustomercare@amul.coop",
-      "confidence": 0.9519,
-      "bbox": [
-        813.5,
-        1332.8,
-        1098.33,
-        1365.34
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "RDA standsfor Recommended Dietary Alowance per serving",
-      "confidence": 0.9512,
-      "bbox": [
-        276.23,
-        1360.17,
-        727.6,
-        1394.93
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "8GCMMFLtd.Anand388001",
-      "confidence": 0.9583,
-      "bbox": [
-        810.48,
-        1354.99,
-        1126.21,
-        1386.79
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "Averagevalues",
-      "confidence": 0.9626,
-      "bbox": [
-        276.99,
-        1382.35,
-        396.8,
-        1407.5
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "For MRP (ncl.of allftaxes), Date of Packaging (Pkd )& Expiry(Exp:), Batch No. (BN), see body/lid",
-      "confidence": 0.9245,
-      "bbox": [
-        264.18,
-        1401.58,
-        1047.09,
-        1439.3
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "9P7 215.00.Pk0:06/806/26",
-      "confidence": 0.8266,
-      "bbox": [
-        416.39,
-        1468.89,
-        1242.26,
-        1559.85
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "KP:06/80G727. BN:1NF2181",
-      "confidence": 0.8587,
-      "bbox": [
-        406.59,
-        1531.01,
-        1197.04,
-        1602.75
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "Net Content: 1L/540g",
-      "confidence": 0.9514,
-      "bbox": [
-        303.36,
-        1624.94,
-        588.19,
-        1679.67
-      ],
-      "image_id": "IMG_5434.jpg"
-    },
-    {
-      "text": "CONTENLWIHIN 2MONTHSOR EXPIRY.DATE WHICHEVER IS EARLIER",
-      "confidence": 0.9271,
-      "bbox": [
-        796.17,
-        1652.3,
-        1255.82,
-        1688.54
       ],
       "image_id": "IMG_5434.jpg"
     }
@@ -10849,107 +10068,96 @@
       "image_id": "IMG_5439.jpg"
     },
     {
-      "text": "b=DV(NHIXa60+6061)xNS",
-      "confidence": 0.5685,
+      "text": "5Nx(190g+10 gEXIRA)EACH:0kg",
+      "confidence": 0.8277,
       "bbox": [
         1106.5,
-        1832.5,
-        1194.5,
+        1833.5,
+        1195.0,
         2265.0
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
-      "text": "VEIGHT",
-      "confidence": 0.9671,
+      "text": "SHT.",
+      "confidence": 0.7457,
       "bbox": [
-        1088.5,
-        1693.0,
-        1143.0,
-        1785.0
-      ],
-      "image_id": "IMG_5439.jpg"
-    },
-    {
-      "text": "ALLTAXES)",
-      "confidence": 0.8734,
-      "bbox": [
-        998.0,
-        1859.0,
-        1056.0,
-        2006.5
+        1092.0,
+        1736.0,
+        1144.0,
+        1787.0
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
       "text": "0.15lg",
-      "confidence": 0.9776,
+      "confidence": 0.974,
       "bbox": [
         1006.5,
-        2096.5,
+        2124.5,
         1033.5,
-        2192.5
+        2191.5
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
-      "text": "(INCL, OF)",
-      "confidence": 0.8971,
+      "text": "(INCL, OFALLNTAXES)",
+      "confidence": 0.8276,
       "bbox": [
         972.5,
-        1725.5,
-        1046.5,
-        1878.5
+        1736.0,
+        1065.5,
+        2011.5
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
       "text": "PKD.",
-      "confidence": 0.8837,
+      "confidence": 0.9019,
       "bbox": [
         961.5,
         1927.5,
-        1014.0,
-        2018.5
+        1014.5,
+        2019.5
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
       "text": "22/08/26",
-      "confidence": 0.9987,
+      "confidence": 0.9996,
       "bbox": [
-        982.5,
-        2093.0,
+        982.0,
+        2094.0,
         1009.5,
-        2196.5
+        2195.0
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
-      "text": "21/05/27",
-      "confidence": 0.9984,
+      "text": "2'1/05/27",
+      "confidence": 0.9453,
       "bbox": [
         958.0,
-        2093.0,
-        985.5,
-        2199.5
+        2094.0,
+        984.5,
+        2199.0
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
       "text": "B0826C9",
-      "confidence": 0.9997,
+      "confidence": 0.9995,
       "bbox": [
-        933.5,
-        2095.0,
+        934.0,
+        2095.5,
         960.0,
-        2209.0
+        2207.5
       ],
       "image_id": "IMG_5439.jpg"
     },
     {
       "text": "57 14:26",
-      "confidence": 0.9967,
+      "confidence": 0.9974,
       "bbox": [
         910.0,
         2094.5,
@@ -10959,13 +10167,35 @@
       "image_id": "IMG_5439.jpg"
     },
     {
-      "text": "LOTNO,",
-      "confidence": 0.8592,
+      "text": "LOTNO",
+      "confidence": 0.9013,
       "bbox": [
         868.0,
-        1892.0,
-        923.0,
-        2015.5
+        1891.0,
+        923.5,
+        2009.0
+      ],
+      "image_id": "IMG_5439.jpg"
+    },
+    {
+      "text": "ER",
+      "confidence": 0.9988,
+      "bbox": [
+        867.0,
+        1758.0,
+        883.0,
+        1782.5
+      ],
+      "image_id": "IMG_5439.jpg"
+    },
+    {
+      "text": "MACHINE CODE",
+      "confidence": 0.9706,
+      "bbox": [
+        803.0,
+        1782.5,
+        888.5,
+        2017.0
       ],
       "image_id": "IMG_5439.jpg"
     }
@@ -11581,39 +10811,6 @@
         2142.67
       ],
       "image_id": "IMG_5443.jpg"
-    },
-    {
-      "text": "?",
-      "confidence": 0.5193,
-      "bbox": [
-        1030.0,
-        551.5,
-        1058.0,
-        570.5
-      ],
-      "image_id": "IMG_5443.jpg"
-    },
-    {
-      "text": "AS",
-      "confidence": 0.8473,
-      "bbox": [
-        860.0,
-        576.5,
-        1013.0,
-        658.0
-      ],
-      "image_id": "IMG_5443.jpg"
-    },
-    {
-      "text": "AR\u5e97",
-      "confidence": 0.8996,
-      "bbox": [
-        868.0,
-        700.5,
-        1006.0,
-        728.5
-      ],
-      "image_id": "IMG_5443.jpg"
     }
   ],
   "IMG_5444.jpg": [
@@ -12175,215 +11372,6 @@
         2293.33,
         780.0,
         2350.67
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "STELLA ASSORTED CASSEROLE 2200",
-      "confidence": 0.9351,
-      "bbox": [
-        779.35,
-        1361.51,
-        1180.43,
-        1385.45
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": ": Insulated Casserole",
-      "confidence": 0.9812,
-      "bbox": [
-        953.27,
-        1397.73,
-        1183.52,
-        1423.51
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": ": N1 as per is 15997",
-      "confidence": 0.9083,
-      "bbox": [
-        956.99,
-        1437.63,
-        1168.05,
-        1460.96
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "8119061391569475",
-      "confidence": 0.9914,
-      "bbox": [
-        419.12,
-        1470.17,
-        713.12,
-        1496.57
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Type of Insulation: TYPE 2",
-      "confidence": 0.9708,
-      "bbox": [
-        778.11,
-        1474.47,
-        1065.92,
-        1499.64
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Mfg. Month & Year :",
-      "confidence": 0.9977,
-      "bbox": [
-        437.07,
-        1510.69,
-        708.79,
-        1543.22
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Nominal Capacity: 2200",
-      "confidence": 0.9996,
-      "bbox": [
-        776.87,
-        1512.53,
-        1035.59,
-        1538.31
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Actual Capacity : 1.6 L",
-      "confidence": 0.9635,
-      "bbox": [
-        775.01,
-        1549.98,
-        1038.69,
-        1578.22
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "June, 2026",
-      "confidence": 0.9782,
-      "bbox": [
-        457.49,
-        1560.41,
-        704.45,
-        1608.91
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Microwave Safe : No",
-      "confidence": 0.9782,
-      "bbox": [
-        776.87,
-        1589.27,
-        1012.07,
-        1613.21
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "IS 17569",
-      "confidence": 0.9979,
-      "bbox": [
-        532.39,
-        1621.8,
-        606.66,
-        1643.29
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Net Quantity : 1 N",
-      "confidence": 0.9957,
-      "bbox": [
-        774.4,
-        1628.56,
-        965.65,
-        1654.96
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "MRP: 950.00 (Incl. of all taxes)",
-      "confidence": 0.9634,
-      "bbox": [
-        775.01,
-        1668.46,
-        1056.02,
-        1692.4
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "CM/L No.7100117589",
-      "confidence": 0.9785,
-      "bbox": [
-        477.3,
-        1768.53,
-        663.6,
-        1788.79
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "For More Details Regarding BiS Visit",
-      "confidence": 0.9771,
-      "bbox": [
-        435.83,
-        1791.24,
-        695.17,
-        1812.12
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "n",
-      "confidence": 0.8624,
-      "bbox": [
-        641.32,
-        1874.74,
-        660.51,
-        1890.7
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "1",
-      "confidence": 0.9987,
-      "bbox": [
-        794.2,
-        1868.6,
-        819.58,
-        1905.43
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "Temn",
-      "confidence": 0.9987,
-      "bbox": [
-        425.31,
-        1928.15,
-        523.1,
-        1956.39
-      ],
-      "image_id": "IMG_5444.jpg"
-    },
-    {
-      "text": "54\u00b0C",
-      "confidence": 0.9597,
-      "bbox": [
-        1060.97,
-        1921.39,
-        1151.96,
-        1955.16
       ],
       "image_id": "IMG_5444.jpg"
     }

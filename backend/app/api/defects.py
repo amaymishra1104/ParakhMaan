@@ -1212,10 +1212,15 @@ def export_reviewed_dataset(db: Session = Depends(get_db)):
 @router.get("/models/jetson-profile")
 def get_jetson_profile():
     """Retrieve NVIDIA Jetson Orin Nano edge gateway deployment specifications & benchmarks."""
-    profile_path = os.path.join(os.path.dirname(settings.DEFECT_MODEL_PATH), "jetson_orin_nano_profile.json")
-    if os.path.exists(profile_path):
-        with open(profile_path, "r", encoding="utf-8") as f:
-            return json.load(f)
+    import tempfile
+    tmp_dir = os.getenv("PARAKHMAAN_QUANT_DIR") or os.path.join(tempfile.gettempdir(), "parakhmaan_quantized")
+    for profile_path in (
+        os.path.join(tmp_dir, "jetson_orin_nano_profile.json"),
+        os.path.join(os.path.dirname(settings.DEFECT_MODEL_PATH), "jetson_orin_nano_profile.json"),
+    ):
+        if os.path.exists(profile_path):
+            with open(profile_path, "r", encoding="utf-8") as f:
+                return json.load(f)
     return {
         "status": "NOT_GENERATED",
         "message": "Run POST /api/v1/defects/models/quantize to export INT8 model and profile.",
@@ -1225,10 +1230,12 @@ def get_jetson_profile():
 
 @router.post("/models/quantize")
 def quantize_model():
-    """Quantize FP32 ONNX model dynamically to INT8 precision for Jetson Orin Nano edge execution."""
+    """Quantize FP32 ONNX model dynamically to INT8 precision in a temp cache directory."""
+    import tempfile
     from scripts.quantize_model_int8 import quantize_fp32_to_int8
-    base_dir = os.path.dirname(settings.DEFECT_MODEL_PATH)
-    int8_path = os.path.join(base_dir, "parakhmaan_defect_v1_int8.onnx")
+    tmp_dir = os.getenv("PARAKHMAAN_QUANT_DIR") or os.path.join(tempfile.gettempdir(), "parakhmaan_quantized")
+    os.makedirs(tmp_dir, exist_ok=True)
+    int8_path = os.path.join(tmp_dir, "parakhmaan_defect_v1_int8.onnx")
     profile = quantize_fp32_to_int8(settings.DEFECT_MODEL_PATH, int8_path)
     return {
         "status": "SUCCESS",

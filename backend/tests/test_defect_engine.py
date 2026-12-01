@@ -123,16 +123,16 @@ def test_api_dataset_export_endpoint():
     assert "manifest_path" in data
 
 
-def test_int8_quantization_and_precision_switching():
-    # Test precision switching between FP32 and INT8
+def test_int8_quantization_and_precision_switching(tmp_path):
+    # Quantize & switch inside pytest tmp_path so app/models_cv stays untouched
     status_fp32 = defect_detector.switch_precision("FP32")
     assert status_fp32["precision"] == "FP32"
     assert status_fp32["model_loaded"] is True
 
-    status_int8 = defect_detector.switch_precision("INT8")
+    status_int8 = defect_detector.switch_precision("INT8", cache_dir=str(tmp_path))
     assert status_int8["precision"] == "INT8"
     assert status_int8["model_loaded"] is True
-    assert status_int8["int8_available"] is True
+    assert (tmp_path / "parakhmaan_defect_v1_int8.onnx").exists()
 
     # Revert to FP32 for default test consistency
     defect_detector.switch_precision("FP32")

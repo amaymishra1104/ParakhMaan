@@ -45,6 +45,8 @@ class OCRService:
         self._rapid_ocr = None
         self._easyocr_reader = None
         self.last_best_angle = 0
+        self.last_mode = "accurate"
+        self.last_inkjet_ran = False
         self._init_primary_engine()
 
     def _init_primary_engine(self):
@@ -159,26 +161,54 @@ class OCRService:
         return 0
 
     _INKJET_ANCHOR_RE = re.compile(
-        r"(?:\bm\.?r\.?p\b|\bpkd\b|\bmfd\b|\bmfg\b|\buse[\s-]*by\b|\buseby\b|\bexp(?:iry)?\b|\bdate\s*of\b|\bbest\s*before\b|\blot\s*no\b|\bbatch\s*no)",
+        r"(?:\bm\.?r\.?p\b|\bpkd\b|\bmfd\b|\bmfg\b|\buse[\s-]*by\b|\buseby\b|\bexp(?:iry)?\b|\bdate\s*of\s*(?:packaging|pkg|manufacture|mfg|expiry)?\b|\bbest\s*before\b|\blot\s*no\b|\bbatch\s*no|\bbatch\b)",
         re.IGNORECASE,
     )
+    _ANCHOR_FIELD_CHECKS = (
+        (re.compile(r"\bm\.?r\.?p\b", re.I), "mrp"),
+        (re.compile(r"\b(?:batch(?:\s*no\.?)?|lot\s*no\.?)\b", re.I), "batch_number"),
+        (re.compile(r"\b(?:pkd|mfd|mfg|date\s*of\s*(?:packaging|pkg|manufacture|mfg))\b", re.I), "manufacturing_date"),
+        (re.compile(r"\b(?:exp(?:iry)?|use[\s-]*by|useby|best\s*before|date\s*of\s*expiry)\b", re.I), "expiry_date"),
+    )
+
+    def _find_missing_inkjet_anchors(self, existing_spans: List[OCRSpan]) -> List[OCRSpan]:
+        """Return only anchor spans whose corresponding statutory value is still missing."""
+        if not existing_spans:
+            return []
+        from app.services.declaration_service import declaration_extractor
+
+        extracted = declaration_extractor.extract_from_spans([s.to_dict() for s in existing_spans])
+        found_fields = {d.get("field_name") for d in extracted if d.get("field_name")}
+
+        anchors: List[OCRSpan] = []
+        for s in existing_spans:
+            if len(s.text) > 45 or not self._INKJET_ANCHOR_RE.search(s.text):
+                continue
+            needs_roi = False
+            for pat, target_field in self._ANCHOR_FIELD_CHECKS:
+                if pat.search(s.text) and target_field not in found_fields:
+                    needs_roi = True
+                    break
+            if needs_roi:
+                anchors.append(s)
+        return anchors
 
     def _extract_inkjet_roi_spans(
         self, orig_img: np.ndarray, existing_spans: List[OCRSpan], image_id: Optional[str]
     ) -> List[OCRSpan]:
         """
         Targets dot-matrix / inkjet batch, MRP, and PKD/EXP/USEBY panels with
-        2x cubic upscale and adaptive thresholding to recover faint stippled print.
+        2x cubic upscale and adaptive thresholding ONLY when an anchor word is
+        found and its value is missing.
         """
+        self.last_inkjet_ran = False
         if self._rapid_ocr is None or not existing_spans:
             return []
 
-        anchors = [
-            s for s in existing_spans
-            if len(s.text) <= 45 and self._INKJET_ANCHOR_RE.search(s.text)
-        ]
+        anchors = self._find_missing_inkjet_anchors(existing_spans)
         if not anchors:
             return []
+        self.last_inkjet_ran = True
 
         orig_h, orig_w = orig_img.shape[:2]
         # Cluster anchors spatially (within 650px) so unrelated mentions don't stretch crop across whole image
@@ -262,6 +292,22 @@ class OCRService:
 
         return extra_spans
 
+    @staticmethod
+    def resolve_mode_params(
+        mode: Optional[str],
+        max_dim_limit: Optional[int],
+        enable_rotation_fallback: bool,
+        enable_inkjet_roi: bool,
+    ) -> tuple[str, Optional[int], bool, bool]:
+        """Resolve 'quick' vs 'accurate' preset while preserving explicit caller flags when mode is None."""
+        if mode:
+            m = mode.strip().lower()
+            if m == "quick":
+                return "quick", 1280, True, False
+            if m == "accurate":
+                return "accurate", 1800, True, True
+        return ("quick" if (max_dim_limit == 1280 and not enable_inkjet_roi) else "accurate"), max_dim_limit, enable_rotation_fallback, enable_inkjet_roi
+
     def extract_text(
         self,
         image_path: str,
@@ -269,8 +315,14 @@ class OCRService:
         surface_type: str = "FRONT",
         max_dim_limit: Optional[int] = 1800,
         enable_rotation_fallback: bool = True,
-        enable_inkjet_roi: bool = True
+        enable_inkjet_roi: bool = True,
+        mode: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
+        resolved_mode, max_dim_limit, enable_rotation_fallback, enable_inkjet_roi = self.resolve_mode_params(
+            mode, max_dim_limit, enable_rotation_fallback, enable_inkjet_roi
+        )
+        self.last_mode = resolved_mode
+        self.last_inkjet_ran = False
         if not os.path.exists(image_path):
             return []
 

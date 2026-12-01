@@ -264,10 +264,16 @@ export const api = {
     }
   },
 
-  async uploadImage(inspectionId: string, file: File, surfaceType: string): Promise<PackageImage> {
+  async uploadImage(
+    inspectionId: string,
+    file: File,
+    surfaceType: string,
+    ocrMode: 'quick' | 'accurate' = 'accurate'
+  ): Promise<PackageImage> {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('surface_type', surfaceType);
+    formData.append('ocr_mode', ocrMode);
     return postForm<PackageImage>(`${API_BASE}/inspections/${inspectionId}/images`, formData);
   },
 
@@ -292,8 +298,8 @@ export const api = {
     });
   },
 
-  async reprocessInspection(id: string): Promise<Inspection> {
-    return fetchJson<Inspection>(`${API_BASE}/inspections/${id}/reprocess`, {
+  async reprocessInspection(id: string, ocrMode: 'quick' | 'accurate' = 'accurate'): Promise<Inspection> {
+    return fetchJson<Inspection>(`${API_BASE}/inspections/${id}/reprocess?ocr_mode=${encodeURIComponent(ocrMode)}`, {
       method: 'POST',
     });
   },

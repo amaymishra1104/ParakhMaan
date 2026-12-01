@@ -13,6 +13,7 @@ import os
 import sys
 import argparse
 import json
+import tempfile
 import time
 from pathlib import Path
 import numpy as np
@@ -38,7 +39,9 @@ def train_and_export(
         return
 
     if output_onnx is None:
-        output_onnx = str(BACKEND_DIR / "app" / "models_cv" / "parakhmaan_defect_v2.onnx")
+        tmp_stage = Path(tempfile.gettempdir()) / "parakhmaan_trained_models"
+        tmp_stage.mkdir(parents=True, exist_ok=True)
+        output_onnx = str(tmp_stage / "parakhmaan_defect_v2.onnx")
 
     print(f"=== ParakhMaan Defect Detector Training ===")
     print(f"Data config: {data_yaml}")
@@ -115,8 +118,8 @@ def train_and_export(
         shutil.copyfile(exported_path, output_onnx)
         print(f"Exported ONNX saved to: {output_onnx}")
 
-    # Update metadata.json
-    metadata_path = BACKEND_DIR / "app" / "models_cv" / "metadata.json"
+    # Update metadata.json alongside output_onnx (never into protected models_cv by default)
+    metadata_path = Path(output_onnx).resolve().parent / "metadata.json"
     meta = {
         "model_name": "ParakhMaan Defect Detector v2.0 (YOLOv8n)",
         "architecture": "YOLOv8n-Defect (Anchor-Free Feature Pyramid)",

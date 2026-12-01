@@ -4,7 +4,7 @@ import os
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Body
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Body, Query
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
@@ -188,6 +188,7 @@ async def upload_inspection_image(
     id: str,
     file: UploadFile = File(...),
     surface_type: str = Form("FRONT"),
+    ocr_mode: str = Form("accurate"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
@@ -205,7 +206,9 @@ async def upload_inspection_image(
     if quality_meta.get("retake_required"):
         ocr_spans = []
     else:
-        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+        ocr_spans = ocr_service.extract_text(
+            file_path, image_id=None, surface_type=surface_type, mode=ocr_mode
+        )
 
     image = ImageModel(
         inspection_id=id,
@@ -605,6 +608,7 @@ def get_image_heatmap(id: str, image_id: str, db: Session = Depends(get_db)):
 @router.post("/{id}/reprocess", response_model=InspectionDetailResponse)
 def reprocess_inspection(
     id: str,
+    ocr_mode: str = Query("accurate"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
@@ -626,7 +630,9 @@ def reprocess_inspection(
             if quality_meta.get("retake_required"):
                 img.ocr_raw_data = []
             else:
-                spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
+                spans = ocr_service.extract_text(
+                    img.file_path, image_id=img.id, surface_type=img.surface_type, mode=ocr_mode
+                )
                 img.ocr_raw_data = spans
     db.commit()
 

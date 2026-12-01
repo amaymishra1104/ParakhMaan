@@ -1,6 +1,7 @@
 import base64
 import math
 import os
+import tempfile
 import time
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -198,13 +199,30 @@ class DefectDetector:
             except Exception:
                 pass
 
-    def switch_precision(self, precision: str) -> Dict[str, Any]:
+    def _quant_cache_dir(self, cache_dir: Optional[str] = None) -> str:
+        target = cache_dir or os.getenv("PARAKHMAAN_QUANT_DIR") or os.path.join(tempfile.gettempdir(), "parakhmaan_quantized")
+        os.makedirs(target, exist_ok=True)
+        return target
+
+    def switch_precision(self, precision: str, cache_dir: Optional[str] = None) -> Dict[str, Any]:
         """Dynamically switches detector between FP32 and INT8 quantization modes."""
         prec = precision.upper()
         base_dir = os.path.dirname(settings.DEFECT_MODEL_PATH)
         if prec == "INT8":
-            int8_path = os.path.join(base_dir, "parakhmaan_defect_v1_int8.onnx")
-            if not os.path.exists(int8_path):
+            tmp_dir = self._quant_cache_dir(cache_dir)
+            tmp_int8 = os.path.join(tmp_dir, "parakhmaan_defect_v1_int8.onnx")
+            ro_int8 = os.path.join(base_dir, "parakhmaan_defect_v1_int8.onnx") if base_dir else ""
+            if cache_dir is not None:
+                int8_path = tmp_int8
+                if not os.path.exists(int8_path):
+                    from scripts.quantize_model_int8 import quantize_fp32_to_int8
+                    quantize_fp32_to_int8(settings.DEFECT_MODEL_PATH, int8_path)
+            elif os.path.exists(tmp_int8):
+                int8_path = tmp_int8
+            elif ro_int8 and os.path.exists(ro_int8):
+                int8_path = ro_int8
+            else:
+                int8_path = tmp_int8
                 from scripts.quantize_model_int8 import quantize_fp32_to_int8
                 quantize_fp32_to_int8(settings.DEFECT_MODEL_PATH, int8_path)
             self._load_model(int8_path)
@@ -216,8 +234,11 @@ class DefectDetector:
 
     def status(self) -> Dict[str, Any]:
         base_dir = os.path.dirname(settings.DEFECT_MODEL_PATH) if settings.DEFECT_MODEL_PATH else ""
-        int8_file = os.path.join(base_dir, "parakhmaan_defect_v1_int8.onnx") if base_dir else ""
-        jetson_profile = os.path.join(base_dir, "jetson_orin_nano_profile.json") if base_dir else ""
+        tmp_dir = os.getenv("PARAKHMAAN_QUANT_DIR") or os.path.join(tempfile.gettempdir(), "parakhmaan_quantized")
+        tmp_int8 = os.path.join(tmp_dir, "parakhmaan_defect_v1_int8.onnx")
+        ro_int8 = os.path.join(base_dir, "parakhmaan_defect_v1_int8.onnx") if base_dir else ""
+        tmp_profile = os.path.join(tmp_dir, "jetson_orin_nano_profile.json")
+        ro_profile = os.path.join(base_dir, "jetson_orin_nano_profile.json") if base_dir else ""
         return {
             "backend": self.backend,
             "precision": self.precision,
@@ -225,8 +246,8 @@ class DefectDetector:
             "model_loaded": (self._session is not None) or (self._net is not None),
             "inference_engine": "ONNXRuntime" if self._session is not None else ("OpenCV_DNN" if self._net is not None else "None"),
             "model_path": self._active_model_path,
-            "int8_available": os.path.exists(int8_file),
-            "jetson_profile_available": os.path.exists(jetson_profile),
+            "int8_available": os.path.exists(tmp_int8) or os.path.exists(ro_int8),
+            "jetson_profile_available": os.path.exists(tmp_profile) or os.path.exists(ro_profile),
             "model_classes": self._classes,
             "model_error": self._model_error,
             "use_heuristics_default": settings.DEFECT_USE_HEURISTICS,

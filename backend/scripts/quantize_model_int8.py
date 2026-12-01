@@ -8,8 +8,10 @@ targeting embedded edge gateways such as NVIDIA Jetson Orin Nano, AGX Orin, and 
 import os
 import sys
 import json
+import tempfile
 import time
 from pathlib import Path
+from typing import Optional
 
 # Add backend directory to sys.path
 backend_dir = Path(__file__).resolve().parent.parent
@@ -26,12 +28,20 @@ def quantize_fp32_to_int8(
     input_model_path: str,
     output_model_path: str,
     weight_type: QuantType = QuantType.QInt8,
+    profile_output_path: Optional[str] = None,
 ) -> dict:
     """
     Quantizes an ONNX model dynamically to INT8 precision.
     """
     input_p = Path(input_model_path)
     output_p = Path(output_model_path)
+    models_cv_dir = (backend_dir / "app" / "models_cv").resolve()
+    try:
+        output_in_models_cv = output_p.resolve().parent == models_cv_dir
+    except Exception:
+        output_in_models_cv = False
+    if output_in_models_cv:
+        raise ValueError(f"Refusing to write quantized model into protected directory: {models_cv_dir}")
     output_p.parent.mkdir(parents=True, exist_ok=True)
 
     if not input_p.exists():
@@ -116,7 +126,8 @@ def quantize_fp32_to_int8(
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
     }
 
-    profile_path = output_p.parent / "jetson_orin_nano_profile.json"
+    profile_path = Path(profile_output_path) if profile_output_path else (output_p.parent / "jetson_orin_nano_profile.json")
+    profile_path.parent.mkdir(parents=True, exist_ok=True)
     with open(profile_path, "w", encoding="utf-8") as f:
         json.dump(profile, f, indent=2)
 
@@ -126,5 +137,7 @@ def quantize_fp32_to_int8(
 
 if __name__ == "__main__":
     fp32_path = backend_dir / "app" / "models_cv" / "parakhmaan_defect_v1.onnx"
-    int8_path = backend_dir / "app" / "models_cv" / "parakhmaan_defect_v1_int8.onnx"
+    tmp_out = Path(os.getenv("PARAKHMAAN_QUANT_DIR") or tempfile.gettempdir()) / "parakhmaan_quantized"
+    tmp_out.mkdir(parents=True, exist_ok=True)
+    int8_path = tmp_out / "parakhmaan_defect_v1_int8.onnx"
     quantize_fp32_to_int8(str(fp32_path), str(int8_path))
