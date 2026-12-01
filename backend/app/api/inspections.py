@@ -1,4 +1,5 @@
 import base64
+import io
 import os
 import uuid
 from datetime import datetime, timezone
@@ -16,6 +17,7 @@ from app.schemas.all_schemas import (
     InspectionFinalizeRequest, ImageResponse
 )
 from app.services.storage_service import storage_service
+from app.services.image_io import convert_file_to_jpeg_if_heif, decode_heif_to_pil, is_heif_data
 from app.services.image_quality import image_quality_analyzer
 from app.services.ocr_service import ocr_service
 from app.services.declaration_service import declaration_extractor
@@ -28,6 +30,27 @@ from app.services.llm_service import llm_service
 router = APIRouter(prefix="/inspections", tags=["Inspections"])
 
 LEGAL_MODE = "LEGAL_METROLOGY"
+
+
+@router.post("/preview")
+async def generate_image_preview(file: UploadFile = File(...)):
+    """Decode an uploaded image (including iPhone HEIC/HEIF) to a browser-renderable JPEG data URL."""
+    from PIL import Image as PILImage, ImageOps
+
+    content = await file.read()
+    try:
+        if is_heif_data(file.filename, content):
+            pil_im = decode_heif_to_pil(content)
+        else:
+            with PILImage.open(io.BytesIO(content)) as raw_im:
+                pil_im = ImageOps.exif_transpose(raw_im).convert("RGB")
+        pil_im.thumbnail((1024, 1024))
+        buf = io.BytesIO()
+        pil_im.save(buf, format="JPEG", quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return {"preview_data_url": f"data:image/jpeg;base64,{b64}"}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Unable to generate preview for uploaded image: {exc}")
 
 @router.post("", response_model=InspectionResponse)
 def create_inspection(
@@ -594,6 +617,9 @@ def reprocess_inspection(
 
     for img in insp.images:
         if os.path.exists(img.file_path):
+            converted_path = convert_file_to_jpeg_if_heif(img.file_path)
+            if converted_path != img.file_path:
+                img.file_path = converted_path
             quality_meta = image_quality_analyzer.analyze(img.file_path)
             img.quality_score = quality_meta["quality_score"]
             img.quality_metadata = quality_meta

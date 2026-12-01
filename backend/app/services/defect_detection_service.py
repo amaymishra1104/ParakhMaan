@@ -243,10 +243,11 @@ class DefectDetector:
 
     # ------------------------------------------------------------------ public API
     def detect_file(self, image_path: str, reference_path: Optional[str] = None, max_side: Optional[int] = None) -> Dict[str, Any]:
-        img = cv2.imread(image_path)
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
         if img is None:
             raise ValueError(f"Unable to decode image: {image_path}")
-        ref = cv2.imread(reference_path) if reference_path and os.path.exists(reference_path) else None
+        ref = load_image_bgr(reference_path) if reference_path and os.path.exists(reference_path) else None
         return self.detect(img, ref, max_side=max_side)
 
     def detect(

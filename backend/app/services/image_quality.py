@@ -37,20 +37,9 @@ class ImageQualityAnalyzer:
                 "issues": ["Image file not found on server"]
             }
 
-        # Load image via OpenCV with PIL / HEIF fallback
-        img = cv2.imread(image_path)
-        if img is None:
-            try:
-                from PIL import Image as PILImage
-                try:
-                    import pillow_heif
-                    pillow_heif.register_heif_opener()
-                except Exception:
-                    pass
-                pil_img = PILImage.open(image_path).convert('RGB')
-                img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-            except Exception:
-                img = None
+        # Load image via OpenCV with shared PIL / HEIF fallback
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
 
         if img is None:
             return {

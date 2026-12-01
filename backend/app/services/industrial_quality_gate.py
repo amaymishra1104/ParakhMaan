@@ -165,7 +165,8 @@ class IndustrialQualityGate:
                 "warnings": [],
                 "recommended_actions": ["Verify file path and server storage permissions."],
             }
-        img = cv2.imread(file_path)
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(file_path)
         if img is None:
             return {
                 "quality_status": "UNSUITABLE",

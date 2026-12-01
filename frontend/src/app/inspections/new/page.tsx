@@ -41,24 +41,30 @@ export default function NewInspectionPage() {
 
   // Submission / Processing
   const [processing, setProcessing] = useState(false);
+  const [loadingPreview, setLoadingPreview] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // File Input Handler
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return;
     const file = e.target.files[0];
-    const previewUrl = URL.createObjectURL(file);
-
-    // Remove existing surface of this type if any, or add
-    setSurfaces((prev) => [
-      ...prev.filter((s) => s.surfaceType !== activeSurfaceTab),
-      {
-        file,
-        previewUrl,
-        surfaceType: activeSurfaceTab,
-        isBase64: false
-      }
-    ]);
+    setLoadingPreview(true);
+    setError(null);
+    try {
+      const previewUrl = await api.getImagePreviewUrl(file);
+      // Remove existing surface of this type if any, or add
+      setSurfaces((prev) => [
+        ...prev.filter((s) => s.surfaceType !== activeSurfaceTab),
+        {
+          file,
+          previewUrl,
+          surfaceType: activeSurfaceTab,
+          isBase64: false
+        }
+      ]);
+    } finally {
+      setLoadingPreview(false);
+    }
   };
 
   // Camera Capture Handler
@@ -357,10 +363,10 @@ export default function NewInspectionPage() {
                 <div className="flex items-center justify-center gap-3 pt-2">
                   <label className="cursor-pointer px-4 py-2 bg-white text-[#31302e] border border-[#e6e6e6] rounded-full text-xs font-semibold hover:bg-[#f6f5f4] transition-all shadow-xs inline-flex items-center gap-1.5">
                     <Upload className="w-3.5 h-3.5 text-[#0075de]" />
-                    <span>Upload File</span>
+                    <span>{loadingPreview ? 'Preparing Preview...' : 'Upload File'}</span>
                     <input
                       type="file"
-                      accept="image/*"
+                      accept="image/*,.heic,.heif"
                       onChange={handleFileSelect}
                       className="hidden"
                     />

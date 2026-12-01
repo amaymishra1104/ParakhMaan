@@ -1,8 +1,12 @@
+import logging
 import os
 import uuid
 import shutil
 from fastapi import UploadFile
 from app.core.config import settings
+from app.services.image_io import convert_heif_bytes_to_jpeg, is_heif_data
+
+logger = logging.getLogger(__name__)
 
 class StorageService:
     """
@@ -26,19 +30,12 @@ class StorageService:
 
         content = await file.read()
 
-        # Auto-convert iPhone HEIC/HEIF to JPEG so browser preview and canvas viewer render natively
-        if ext.lower() in [".heic", ".heif"]:
+        # Auto-convert iPhone HEIC/HEIF to JPEG so browser preview, OpenCV, OCR, and PDF render natively
+        if is_heif_data(file.filename, content):
             try:
-                import io
-                from PIL import Image as PILImage
-                import pillow_heif
-                pillow_heif.register_heif_opener()
-                pil_im = PILImage.open(io.BytesIO(content)).convert("RGB")
-                target_path = os.path.join(insp_dir, f"{uuid.uuid4()}.jpg")
-                pil_im.save(target_path, "JPEG", quality=92)
-                return target_path
+                return convert_heif_bytes_to_jpeg(content, insp_dir, quality=92)
             except Exception:
-                pass
+                logger.exception("Failed to convert HEIC/HEIF upload %s to JPEG", file.filename)
 
         with open(target_path, "wb") as out_file:
             out_file.write(content)

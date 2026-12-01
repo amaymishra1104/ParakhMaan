@@ -24,7 +24,8 @@ class HeatmapService:
         if not os.path.exists(image_path):
             return None
 
-        img = cv2.imread(image_path)
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
         if img is None:
             return None
 
@@ -108,7 +109,8 @@ class HeatmapService:
         """
         if not os.path.exists(image_path):
             return None
-        img = cv2.imread(image_path)
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
         if img is None:
             return None
 

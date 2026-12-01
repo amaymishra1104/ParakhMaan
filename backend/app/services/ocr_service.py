@@ -274,18 +274,8 @@ class OCRService:
         if not os.path.exists(image_path):
             return []
 
-        img = cv2.imread(image_path)
-        if img is None:
-            try:
-                import pillow_heif
-                pillow_heif.register_heif_opener()
-            except Exception:
-                pass
-            try:
-                pil_img = PILImage.open(image_path).convert('RGB')
-                img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-            except Exception:
-                img = None
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
 
         if img is None:
             return []

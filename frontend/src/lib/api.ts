@@ -249,6 +249,21 @@ export const api = {
     return fetchJson<Inspection>(`${API_BASE}/inspections/${id}`);
   },
 
+  async getImagePreviewUrl(file: File): Promise<string> {
+    const isHeif = /\.(heic|heif)$/i.test(file.name) || /image\/hei[cf]/i.test(file.type);
+    if (!isHeif) {
+      return URL.createObjectURL(file);
+    }
+    try {
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await postForm<{ preview_data_url: string }>(`${API_BASE}/inspections/preview`, formData);
+      return res.preview_data_url || URL.createObjectURL(file);
+    } catch {
+      return URL.createObjectURL(file);
+    }
+  },
+
   async uploadImage(inspectionId: string, file: File, surfaceType: string): Promise<PackageImage> {
     const formData = new FormData();
     formData.append('file', file);
