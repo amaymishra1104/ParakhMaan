@@ -43,6 +43,7 @@ class OCRService:
         self.engine_name = "RAPID_OCR_ONNX"
         self._rapid_ocr = None
         self._easyocr_reader = None
+        self.last_best_angle = 0
         self._init_primary_engine()
 
     def _init_primary_engine(self):
@@ -70,17 +71,17 @@ class OCRService:
 
         self.engine_name = "FALLBACK_OCR"
 
-    def preprocess_image_for_ocr(self, img: np.ndarray) -> np.ndarray:
+    def preprocess_image_for_ocr(self, img: np.ndarray, max_dim_limit: Optional[int] = 1280) -> np.ndarray:
         """
         Enhances packaging text, dot-matrix inkjet markings, and contrast.
-        Clamps dimensions for CPU performance.
+        Clamps dimensions for CPU performance when max_dim_limit is set.
         """
         h, w = img.shape[:2]
         max_dim = max(h, w)
         
-        # Clamp large photos to 1280px max side for low-end CPU efficiency (<= 5s scan)
-        if max_dim > 1280:
-            scale = 1280.0 / float(max_dim)
+        # Clamp large photos to max_dim_limit (default 1280px) for CPU efficiency
+        if max_dim_limit is not None and max_dim > max_dim_limit:
+            scale = float(max_dim_limit) / float(max_dim)
             img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         elif max_dim < 700:
             scale = 1.4
@@ -101,18 +102,18 @@ class OCRService:
 
     @staticmethod
     def _unrotate_box(bbox: List[float], angle: int, orig_w: int, orig_h: int) -> List[float]:
-        """Maps bounding box in rotated coordinate space back to original image coordinates."""
+        """Maps bounding box from rotated image coordinates back to pre-rotation (orig_w, orig_h) coordinates."""
         if angle == 0:
             return bbox
         x1, y1, x2, y2 = bbox
         corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
         unrot = []
         for xr, yr in corners:
-            if angle == 90:  # ROTATE_90_CLOCKWISE
+            if angle == 90:  # ROTATE_90_CLOCKWISE: (xr, yr) = (orig_h - 1 - y, x)
                 unrot.append((yr, orig_h - 1 - xr))
             elif angle == 180:  # ROTATE_180
                 unrot.append((orig_w - 1 - xr, orig_h - 1 - yr))
-            elif angle == 270:  # ROTATE_90_COUNTERCLOCKWISE
+            elif angle == 270:  # ROTATE_90_COUNTERCLOCKWISE: (xr, yr) = (y, orig_w - 1 - x)
                 unrot.append((orig_w - 1 - yr, xr))
             else:
                 unrot.append((xr, yr))
@@ -156,7 +157,14 @@ class OCRService:
             return best_angle
         return 0
 
-    def extract_text(self, image_path: str, image_id: Optional[str] = None, surface_type: str = "FRONT") -> List[Dict[str, Any]]:
+    def extract_text(
+        self,
+        image_path: str,
+        image_id: Optional[str] = None,
+        surface_type: str = "FRONT",
+        max_dim_limit: Optional[int] = 1280,
+        enable_rotation_fallback: bool = True
+    ) -> List[Dict[str, Any]]:
         if not os.path.exists(image_path):
             return []
 
@@ -192,21 +200,21 @@ class OCRService:
                 return [span.to_dict() for span in sidecar_meta]
 
         # Apply adaptive preprocessing
-        enhanced_img = self.preprocess_image_for_ocr(img)
+        enhanced_img = self.preprocess_image_for_ocr(img, max_dim_limit=max_dim_limit)
 
         # -------------------------------------------------------------
         # 1. Primary Engine: RapidOCR (ONNX Runtime)
         # -------------------------------------------------------------
         if self._rapid_ocr is not None:
             try:
-                target_h, target_w = enhanced_img.shape[:2]
+                enh_h, enh_w = enhanced_img.shape[:2]
                 # Fast direct pass with internal angle classifier (cls) enabled
                 results, _ = self._rapid_ocr(enhanced_img, use_cls=True)
                 best_angle = 0
                 ocr_target = enhanced_img
 
                 # If low confidence or sparse text lines (< 4 lines), conditionally check thumbnail orientation
-                if not results or len(results) < 4:
+                if enable_rotation_fallback and (not results or len(results) < 4):
                     best_angle = self._determine_best_orientation(enhanced_img)
                     if best_angle != 0:
                         if best_angle == 90:
@@ -215,19 +223,11 @@ class OCRService:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_180)
                         elif best_angle == 270:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_90_COUNTERCLOCKWISE)
-                        target_h, target_w = ocr_target.shape[:2]
                         results, _ = self._rapid_ocr(ocr_target, use_cls=True)
+                self.last_best_angle = best_angle
 
                 if results:
                     spans: List[OCRSpan] = []
-                    # Compute scale between ocr_target and original dimensions
-                    if best_angle in (90, 270):
-                        scale_x = orig_w / float(target_h)
-                        scale_y = orig_h / float(target_w)
-                    else:
-                        scale_x = orig_w / float(target_w)
-                        scale_y = orig_h / float(target_h)
-
                     for item in results:
                         pts = item[0]
                         txt = self._clean_ocr_text(item[1])
@@ -240,13 +240,13 @@ class OCRService:
                         bx1, by1 = min(xs), min(ys)
                         bx2, by2 = max(xs), max(ys)
 
-                        # Unrotate box back to original coordinates
-                        unrot_box = self._unrotate_box([bx1, by1, bx2, by2], best_angle, target_w, target_h)
+                        # Unrotate box back to pre-rotation enhanced_img coordinates
+                        unrot_box = self._unrotate_box([bx1, by1, bx2, by2], best_angle, enh_w, enh_h)
                         # Scale to original image coordinates
-                        fx1 = unrot_box[0] * (orig_w / float(enhanced_img.shape[1]))
-                        fy1 = unrot_box[1] * (orig_h / float(enhanced_img.shape[0]))
-                        fx2 = unrot_box[2] * (orig_w / float(enhanced_img.shape[1]))
-                        fy2 = unrot_box[3] * (orig_h / float(enhanced_img.shape[0]))
+                        fx1 = unrot_box[0] * (orig_w / float(enh_w))
+                        fy1 = unrot_box[1] * (orig_h / float(enh_h))
+                        fx2 = unrot_box[2] * (orig_w / float(enh_w))
+                        fy2 = unrot_box[3] * (orig_h / float(enh_h))
 
                         spans.append(OCRSpan(
                             text=txt,
@@ -255,8 +255,8 @@ class OCRService:
                             image_id=image_id
                         ))
 
-                    if spans:
-                        return [s.to_dict() for s in spans]
+                    return [s.to_dict() for s in spans]
+                return []
             except Exception as e_rapid:
                 pass
 

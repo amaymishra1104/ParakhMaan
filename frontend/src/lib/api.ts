@@ -22,6 +22,12 @@ import {
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
 export const BACKEND_BASE = API_BASE.replace('/api/v1', '');
 
+function getAuthHeaders(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  const token = localStorage.getItem('token');
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export function getStorageUrl(filePath?: string): string {
   if (!filePath) return '';
   if (filePath.startsWith('http') || filePath.startsWith('data:')) return filePath;
@@ -42,7 +48,7 @@ async function postForm<T>(url: string, formData: FormData): Promise<T> {
   }
 
   if (!isApiCall) {
-    const res = await fetch(url, { method: 'POST', body: formData });
+    const res = await fetch(url, { method: 'POST', headers: getAuthHeaders(), body: formData });
     if (!res.ok) throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
     return res.json() as Promise<T>;
   }
@@ -58,7 +64,7 @@ async function postForm<T>(url: string, formData: FormData): Promise<T> {
   for (const base of uniqueBases) {
     const targetUrl = `${base}${endpoint}`;
     try {
-      const res = await fetch(targetUrl, { method: 'POST', body: formData });
+      const res = await fetch(targetUrl, { method: 'POST', headers: getAuthHeaders(), body: formData });
       if (!res.ok) {
         let errorDetail = `HTTP Error ${res.status}: ${res.statusText}`;
         try {
@@ -84,6 +90,7 @@ async function postForm<T>(url: string, formData: FormData): Promise<T> {
 async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   const headers = {
     Accept: 'application/json',
+    ...getAuthHeaders(),
     ...init?.headers,
   };
 
@@ -201,9 +208,34 @@ export const api = {
     category?: string;
     location?: string;
     notes?: string;
+    pack_height_mm?: number;
+    pack_width_mm?: number;
+    pack_depth_mm?: number;
+    package_shape?: string;
   }): Promise<Inspection> {
     return fetchJson<Inspection>(`${API_BASE}/inspections`, {
       method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async updateInspection(
+    id: string,
+    data: {
+      product_name?: string;
+      brand_name?: string;
+      category?: string;
+      location?: string;
+      notes?: string;
+      pack_height_mm?: number | null;
+      pack_width_mm?: number | null;
+      pack_depth_mm?: number | null;
+      package_shape?: string;
+    }
+  ): Promise<Inspection> {
+    return fetchJson<Inspection>(`${API_BASE}/inspections/${id}`, {
+      method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(data),
     });
@@ -217,18 +249,7 @@ export const api = {
     const formData = new FormData();
     formData.append('file', file);
     formData.append('surface_type', surfaceType);
-
-    const res = await fetch(`${API_BASE}/inspections/${inspectionId}/images`, {
-      method: 'POST',
-      body: formData,
-    });
-
-    if (!res.ok) {
-      const err = await res.text();
-      throw new Error(`Upload failed: ${err}`);
-    }
-
-    return res.json();
+    return postForm<PackageImage>(`${API_BASE}/inspections/${inspectionId}/images`, formData);
   },
 
   async captureCameraImage(
@@ -308,9 +329,21 @@ export const api = {
     });
   },
 
-  // PDF Report URL helper
+  // Report URL helpers (PDF & Editable formats)
   getReportUrl(id: string): string {
     return `${API_BASE}/reports/${id}/report`;
+  },
+
+  getDocxUrl(id: string): string {
+    return `${API_BASE}/reports/${id}/docx`;
+  },
+
+  getXlsxUrl(id: string): string {
+    return `${API_BASE}/reports/${id}/xlsx`;
+  },
+
+  getCsvUrl(id: string): string {
+    return `${API_BASE}/reports/${id}/csv`;
   },
 
   // Inspector Statutory Tools

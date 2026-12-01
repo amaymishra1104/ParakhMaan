@@ -256,6 +256,33 @@ class PDFReportService:
             elements.append(action_table)
             elements.append(Spacer(1, 10))
 
+        # 5b. Photographic Package Evidence
+        photo_items = [
+            im for im in inspection_data.get("images", [])
+            if im.get("file_path") and os.path.exists(im["file_path"])
+        ]
+        if photo_items:
+            from reportlab.platypus import Image as RLImage
+            from reportlab.lib.utils import ImageReader
+            elements.append(Paragraph("PHOTOGRAPHIC PACKAGE EVIDENCE", section_style))
+            for im in photo_items[:6]:
+                path = im["file_path"]
+                try:
+                    iw, ih = ImageReader(path).getSize()
+                    width = 260.0
+                    height = width * ih / float(max(iw, 1))
+                    if height > 190.0:
+                        height = 190.0
+                        width = height * iw / float(max(ih, 1))
+                    surf = self._sanitize_pdf_text(im.get("surface_type", "UNKNOWN"))
+                    fname = self._sanitize_pdf_text(im.get("original_filename", os.path.basename(path)))
+                    qscore = float(im.get("quality_score", 0.0)) * 100.0
+                    elements.append(Paragraph(f"<b>Surface: {surf}</b> &bull; {fname} (Quality: {qscore:.0f}%)", body_style))
+                    elements.append(RLImage(path, width=width, height=height))
+                    elements.append(Spacer(1, 6))
+                except Exception:
+                    continue
+
         # 6. Statutory Declaration & Signature Seal
         elements.append(Paragraph("OFFICIAL DETERMINATION & SIGN-OFF", section_style))
         remarks = inspection_data.get("final_remarks") or "Inspection verified according to the deterministic rule engine of the Legal Metrology (Packaged Commodities) Rules, 2011."

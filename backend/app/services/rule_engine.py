@@ -39,7 +39,11 @@ class RuleEngine:
         images_metadata: List[Dict[str, Any]],
         category: str = "PACKAGED_COMMODITY",
         is_imported: bool = False,
-        is_industrial_or_institutional: bool = False
+        is_industrial_or_institutional: bool = False,
+        pack_height_mm: Optional[float] = None,
+        pack_width_mm: Optional[float] = None,
+        pack_depth_mm: Optional[float] = None,
+        package_shape: str = "RECTANGULAR"
     ) -> List[Dict[str, Any]]:
         """
         Runs deterministic compliance checks for all applicable statutory rules.
@@ -56,10 +60,15 @@ class RuleEngine:
 
         # Check overall image quality issues across uploaded surfaces
         has_severe_blur = any(img.get("blur", False) for img in images_metadata)
+        has_low_resolution = any(not img.get("resolution_ok", True) for img in images_metadata)
         has_severe_glare = any(img.get("glare", False) for img in images_metadata)
         low_quality_score = any(img.get("quality_score", 1.0) < 0.6 for img in images_metadata)
         all_empty_images = bool(images_metadata and all(img.get("is_empty", False) or img.get("quality_score", 1.0) == 0.0 for img in images_metadata))
         any_empty_image = any(img.get("is_empty", False) or img.get("quality_score", 1.0) == 0.0 for img in images_metadata)
+        retake_required = bool(
+            all_empty_images or any_empty_image or has_severe_blur or has_low_resolution
+            or any(img.get("retake_required", False) for img in images_metadata)
+        )
         
         # Check surfaces coverage
         surfaces_present = {img.get("surface_type") for img in images_metadata if img.get("surface_type")}
@@ -72,17 +81,26 @@ class RuleEngine:
         # 1. Applicability Gate: PC-APP-001 & PC-APP-002
         # -------------------------------------------------------------
         if all_empty_images or has_no_declarations:
+            app_detected = (
+                "Retake required: image too blurry or low-resolution for OCR"
+                if (retake_required and not all_empty_images)
+                else "Blank / Unprinted Package (No text detected)"
+            )
             results.append({
                 "rule_id": "PC-APP-001",
                 "field": "applicability",
-                "detected_value": "Blank / Unprinted Package (No text detected)",
-                "normalized_value": "UNVERIFIED_PACKAGE",
+                "detected_value": app_detected,
+                "normalized_value": "RETAKE_PHOTO_REQUIRED" if (retake_required and not all_empty_images) else "UNVERIFIED_PACKAGE",
                 "confidence": 0.0,
                 "outcome": "REVIEW",
                 "severity": "HIGH",
-                "evidence": {},
+                "evidence": {"retake_required": retake_required},
                 "legal_reference": "Rule 3 & Rule 6, Legal Metrology (Packaged Commodities) Rules, 2011",
-                "explanation": "Cannot verify retail commodity applicability without printed declarations or brand information.",
+                "explanation": (
+                    "Retake photo required (blurry or low-resolution image): declarations were not fabricated and applicability cannot be confirmed."
+                    if (retake_required and not all_empty_images)
+                    else "Cannot verify retail commodity applicability without printed declarations or brand information."
+                ),
                 "reviewer_status": "PENDING"
             })
         elif is_industrial_or_institutional:
@@ -118,7 +136,49 @@ class RuleEngine:
         # -------------------------------------------------------------
         # 2. Image Legibility & Prominence: PC-VIS-001
         # -------------------------------------------------------------
-        if all_empty_images or any_empty_image or has_no_declarations:
+        if all_empty_images or any_empty_image:
+            results.append({
+                "rule_id": "PC-VIS-001",
+                "field": "image_visibility",
+                "detected_value": "Blank or unreadable image — retake required",
+                "normalized_value": "RETAKE_PHOTO_REQUIRED" if has_no_declarations else "NO_TEXT_DETECTED",
+                "confidence": 0.0,
+                "outcome": "REVIEW",
+                "severity": "HIGH",
+                "evidence": {"is_empty": True, "retake_required": True},
+                "legal_reference": "Rule 9(1), Legal Metrology (Packaged Commodities) Rules, 2011",
+                "explanation": "Retake photo required: package surface has no visible printed text or mandatory declarations. Legibility cannot be confirmed.",
+                "reviewer_status": "PENDING"
+            })
+        elif has_severe_blur or has_low_resolution or has_severe_glare or low_quality_score:
+            issue_desc = []
+            if has_severe_blur:
+                issue_desc.append("Blurry package text detected")
+            if has_low_resolution:
+                issue_desc.append("Low resolution (<400px)")
+            if has_severe_glare:
+                issue_desc.append("High glare obscuring declarations")
+            if not issue_desc and low_quality_score:
+                issue_desc.append("Suboptimal image quality")
+            must_retake = has_severe_blur or has_low_resolution
+            results.append({
+                "rule_id": "PC-VIS-001",
+                "field": "image_visibility",
+                "detected_value": ", ".join(issue_desc),
+                "normalized_value": "RETAKE_PHOTO_REQUIRED" if must_retake else "QUALITY_DEGRADED",
+                "confidence": 0.0 if must_retake else 0.50,
+                "outcome": "REVIEW",
+                "severity": "HIGH",
+                "evidence": {"image_issues": issue_desc, "retake_required": must_retake},
+                "legal_reference": "Rule 9(1), Legal Metrology (Packaged Commodities) Rules, 2011",
+                "explanation": (
+                    f"RETAKE PHOTO REQUIRED: {', '.join(issue_desc)}. OCR extraction was suppressed so no values were fabricated."
+                    if must_retake
+                    else "Image quality is suboptimal. Legal Metrology rules require legibility; inspector review or re-capture is recommended."
+                ),
+                "reviewer_status": "PENDING"
+            })
+        elif has_no_declarations:
             results.append({
                 "rule_id": "PC-VIS-001",
                 "field": "image_visibility",
@@ -127,28 +187,9 @@ class RuleEngine:
                 "confidence": 0.0,
                 "outcome": "REVIEW",
                 "severity": "HIGH",
-                "evidence": {"is_empty": True} if (all_empty_images or any_empty_image) else {"no_declarations": True},
+                "evidence": {"no_declarations": True},
                 "legal_reference": "Rule 9(1), Legal Metrology (Packaged Commodities) Rules, 2011",
                 "explanation": "Package surface has no visible printed text or mandatory declarations. Legibility cannot be confirmed. Inspector review required.",
-                "reviewer_status": "PENDING"
-            })
-        elif has_severe_blur or has_severe_glare or low_quality_score:
-            issue_desc = []
-            if has_severe_blur:
-                issue_desc.append("Blurry package text detected")
-            if has_severe_glare:
-                issue_desc.append("High glare obscuring declarations")
-            results.append({
-                "rule_id": "PC-VIS-001",
-                "field": "image_visibility",
-                "detected_value": ", ".join(issue_desc),
-                "normalized_value": "QUALITY_DEGRADED",
-                "confidence": 0.50,
-                "outcome": "REVIEW",
-                "severity": "HIGH",
-                "evidence": {"image_issues": issue_desc},
-                "legal_reference": "Rule 9(1), Legal Metrology (Packaged Commodities) Rules, 2011",
-                "explanation": "Image quality is suboptimal. Legal Metrology rules require legibility; inspector review or re-capture is recommended.",
                 "reviewer_status": "PENDING"
             })
         else:
@@ -203,10 +244,10 @@ class RuleEngine:
                 "reviewer_status": "PENDING"
             })
         else:
-            if all_empty_images:
+            if all_empty_images or retake_required:
                 missing_outcome = "REVIEW"
                 missing_conf = 0.0
-                missing_expl = "Mandatory Maximum Retail Price (MRP) declaration could not be detected on empty photo."
+                missing_expl = "Mandatory Maximum Retail Price (MRP) declaration could not be verified; retake clearer photo."
             elif has_front and has_back:
                 missing_outcome = "POSSIBLE_NON_COMPLIANCE"
                 missing_conf = 0.95
@@ -272,10 +313,10 @@ class RuleEngine:
                 "reviewer_status": "PENDING"
             })
         else:
-            if all_empty_images:
+            if all_empty_images or retake_required:
                 missing_outcome = "REVIEW"
                 missing_conf = 0.0
-                missing_expl = "Mandatory Net Quantity declaration could not be detected on empty photo."
+                missing_expl = "Mandatory Net Quantity declaration could not be verified; retake clearer photo."
             elif has_front and has_back:
                 missing_outcome = "POSSIBLE_NON_COMPLIANCE"
                 missing_conf = 0.95
@@ -359,10 +400,10 @@ class RuleEngine:
                 "reviewer_status": "PENDING"
             })
         else:
-            if all_empty_images:
+            if all_empty_images or retake_required:
                 missing_outcome = "REVIEW"
                 missing_conf = 0.0
-                missing_expl = "Manufacturer/packer details could not be detected on empty photo."
+                missing_expl = "Manufacturer/packer details could not be verified; retake clearer photo."
             elif has_front and has_back:
                 missing_outcome = "POSSIBLE_NON_COMPLIANCE"
                 missing_conf = 0.95
@@ -409,10 +450,10 @@ class RuleEngine:
                 "reviewer_status": "PENDING"
             })
         else:
-            if all_empty_images:
+            if all_empty_images or retake_required:
                 missing_outcome = "REVIEW"
                 missing_conf = 0.0
-                missing_expl = "Manufacturing/packaging date could not be detected on empty photo."
+                missing_expl = "Manufacturing/packaging date could not be verified; retake clearer photo."
             elif has_front and has_back:
                 missing_outcome = "POSSIBLE_NON_COMPLIANCE"
                 missing_conf = 0.95
@@ -459,10 +500,10 @@ class RuleEngine:
                 "reviewer_status": "PENDING"
             })
         else:
-            if all_empty_images:
+            if all_empty_images or retake_required:
                 missing_outcome = "REVIEW"
                 missing_conf = 0.0
-                missing_expl = "Consumer care contact information could not be detected on empty photo."
+                missing_expl = "Consumer care contact information could not be verified; retake clearer photo."
             elif has_front and has_back:
                 missing_outcome = "POSSIBLE_NON_COMPLIANCE"
                 missing_conf = 0.95
@@ -540,26 +581,61 @@ class RuleEngine:
         # -------------------------------------------------------------
         # 10. Multi-Image Contradiction Detection: PC-CON-001
         # -------------------------------------------------------------
-        # Check if multiple values were extracted for net_quantity with discrepancy
-        if len(net_qty_items) > 1:
-            quantities = [d.get("normalized_value") for d in net_qty_items if d.get("normalized_value")]
+        # Check across multiple declarations OR multi-view all_sources candidates
+        qty_candidates = list(net_qty_items)
+        if len(qty_candidates) == 1 and qty_candidates[0].get("all_sources"):
+            qty_candidates = qty_candidates[0]["all_sources"]
+        if len(qty_candidates) > 1:
+            quantities = [c.get("normalized_value") for c in qty_candidates if c.get("normalized_value")]
             if len(set(quantities)) > 1:
+                distinct_vals = list(dict.fromkeys(quantities))
                 results.append({
                     "rule_id": "PC-CON-001",
                     "field": "cross_surface_consistency",
-                    "detected_value": f"Front: {quantities[0]} vs Back/Side: {quantities[1]}",
+                    "detected_value": f"Surface conflict: {distinct_vals[0]} vs {distinct_vals[1]}",
                     "normalized_value": "CONTRADICTORY_DECLARATIONS",
                     "confidence": 0.95,
                     "outcome": "REVIEW",
                     "severity": "CRITICAL",
                     "evidence": {
                         "conflicts": [
-                            {"surface": "Surface 1", "value": quantities[0], "bbox": net_qty_items[0].get("bbox")},
-                            {"surface": "Surface 2", "value": quantities[1], "bbox": net_qty_items[1].get("bbox")}
+                            {"surface": c.get("surface_type") or f"Surface {i+1}", "value": c.get("normalized_value"), "bbox": c.get("bbox")}
+                            for i, c in enumerate(qty_candidates)
                         ]
                     },
-                    "legal_reference": "Rule 6, Legal Metrology (Packaged Commodities) Rules, 2011",
+                    "legal_reference": "Rule 6 & Rule 9, Legal Metrology (Packaged Commodities) Rules, 2011",
                     "explanation": "Contradictory Net Quantity declarations detected on different package surfaces. Needs manual review.",
+                    "reviewer_status": "PENDING"
+                })
+
+        # -------------------------------------------------------------
+        # 11. Declaration Placement Check (PDP vs Back Panel): PC-PLACE-001
+        # -------------------------------------------------------------
+        if not all_empty_images and not has_no_declarations and net_qty_items:
+            qty_item = net_qty_items[0]
+            qty_sources = qty_item.get("all_sources") or [qty_item]
+            known_surfaces = [
+                (s.get("surface_type") or "").upper()
+                for s in qty_sources
+                if s.get("surface_type") and s.get("surface_type") != "UNKNOWN"
+            ]
+            if known_surfaces:
+                on_front = "FRONT" in known_surfaces
+                results.append({
+                    "rule_id": "PC-PLACE-001",
+                    "field": "declaration_placement",
+                    "detected_value": f"Net Quantity located on {', '.join(sorted(set(known_surfaces)))}",
+                    "normalized_value": "PDP_FRONT_VERIFIED" if on_front else "NON_PDP_PLACEMENT",
+                    "confidence": 0.92,
+                    "outcome": "PASS" if on_front else "REVIEW",
+                    "severity": "MEDIUM",
+                    "evidence": {"net_quantity_surfaces": sorted(set(known_surfaces)), "has_front_image": has_front},
+                    "legal_reference": "Rule 2(h) & Rule 7, Legal Metrology (Packaged Commodities) Rules, 2011",
+                    "explanation": (
+                        "Net Quantity declaration is placed on the Principal Display Panel (FRONT)."
+                        if on_front
+                        else f"Net Quantity was only detected on {', '.join(sorted(set(known_surfaces)))}. Verify conspicuous placement on Principal Display Panel (FRONT)."
+                    ),
                     "reviewer_status": "PENDING"
                 })
 
@@ -603,29 +679,58 @@ class RuleEngine:
         # 13. Principal Display Panel (PDP) & Font Size Check: PC-FONT-001
         # -------------------------------------------------------------
         if not all_empty_images and not has_no_declarations:
-            # Estimate PDP area & required minimum numeral height based on standard packaging
-            pdp_data = pdp_calculator.calculate_pdp_area_and_font_standards(
-                package_shape="RECTANGULAR",
-                height_cm=15.0,
-                width_cm=10.0
+            has_dims = (
+                pack_height_mm is not None and pack_height_mm > 0
+                and pack_width_mm is not None and pack_width_mm > 0
             )
-            results.append({
-                "rule_id": "PC-FONT-001",
-                "field": "principal_display_panel_font",
-                "detected_value": f"PDP Area ~{pdp_data['pdp_area_cm2']} cm² ({pdp_data['area_band']})",
-                "normalized_value": f"MIN_NUMERAL_HEIGHT_{pdp_data['min_numeral_height_mm']}MM",
-                "confidence": 0.90,
-                "outcome": "PASS",
-                "severity": "HIGH",
-                "evidence": {
-                    "pdp_area_cm2": pdp_data["pdp_area_cm2"],
-                    "area_band": pdp_data["area_band"],
-                    "required_min_numeral_mm": pdp_data["min_numeral_height_mm"]
-                },
-                "legal_reference": "Rule 7 & Table 1 (Area of Principal Display Panel), Legal Metrology (Packaged Commodities) Rules, 2011",
-                "explanation": f"Principal display panel area meets statutory layout. Prescribed minimum numeral height is {pdp_data['min_numeral_height_mm']} mm.",
-                "reviewer_status": "PENDING"
-            })
+            if not has_dims:
+                results.append({
+                    "rule_id": "PC-FONT-001",
+                    "field": "principal_display_panel_font",
+                    "detected_value": "Cannot verify without pack dimensions in mm",
+                    "normalized_value": "CANNOT_VERIFY",
+                    "confidence": 0.0,
+                    "outcome": "REVIEW",
+                    "severity": "HIGH",
+                    "evidence": {
+                        "dimensions_provided": False,
+                        "required_inputs_mm": ["pack_height_mm", "pack_width_mm"]
+                    },
+                    "legal_reference": "Rule 7 & Table 1 (Area of Principal Display Panel), Legal Metrology (Packaged Commodities) Rules, 2011",
+                    "explanation": "Cannot verify font size and numeral readability under Rule 7 without physical pack dimensions in mm (height and width).",
+                    "reviewer_status": "PENDING"
+                })
+            else:
+                pdp_data = pdp_calculator.calculate_pdp_area_and_font_standards(
+                    package_shape=package_shape or "RECTANGULAR",
+                    height_cm=float(pack_height_mm) / 10.0,
+                    width_cm=float(pack_width_mm) / 10.0,
+                    depth_or_diameter_cm=(float(pack_depth_mm) / 10.0) if pack_depth_mm else 0.0
+                )
+                results.append({
+                    "rule_id": "PC-FONT-001",
+                    "field": "principal_display_panel_font",
+                    "detected_value": f"PDP Area {pdp_data['pdp_area_cm2']} cm² ({pack_height_mm:.0f}x{pack_width_mm:.0f} mm, {pdp_data['area_band']})",
+                    "normalized_value": f"MIN_NUMERAL_HEIGHT_{pdp_data['min_numeral_height_mm']}MM",
+                    "confidence": 0.90,
+                    "outcome": "PASS",
+                    "severity": "HIGH",
+                    "evidence": {
+                        "dimensions_provided": True,
+                        "pack_dimensions_mm": {
+                            "height_mm": pack_height_mm,
+                            "width_mm": pack_width_mm,
+                            "depth_mm": pack_depth_mm,
+                            "shape": package_shape or "RECTANGULAR"
+                        },
+                        "pdp_area_cm2": pdp_data["pdp_area_cm2"],
+                        "area_band": pdp_data["area_band"],
+                        "required_min_numeral_mm": pdp_data["min_numeral_height_mm"]
+                    },
+                    "legal_reference": "Rule 7 & Table 1 (Area of Principal Display Panel), Legal Metrology (Packaged Commodities) Rules, 2011",
+                    "explanation": f"PDP area computed from measured pack dimensions ({pack_height_mm:.0f}x{pack_width_mm:.0f} mm = {pdp_data['pdp_area_cm2']} cm²). Prescribed minimum numeral height is {pdp_data['min_numeral_height_mm']} mm.",
+                    "reviewer_status": "PENDING"
+                })
 
         # -------------------------------------------------------------
         # 14. 2025/2026 Special Amendment Overlays (Pan Masala / Medical Devices)

@@ -21,8 +21,9 @@ export default function ImageQualityCard({ image }: ImageQualityCardProps) {
   };
 
   const scorePct = Math.round((meta.quality_score || image.quality_score || 1.0) * 100);
-  const isHealthy = scorePct >= 75 && !meta.blur && !meta.glare;
-  const isCritical = scorePct < 50 || meta.blur;
+  const retakeRequired = Boolean(meta.retake_required || meta.blur || meta.resolution_ok === false || meta.is_empty);
+  const isHealthy = scorePct >= 75 && !meta.blur && !meta.glare && !retakeRequired;
+  const isCritical = scorePct < 50 || retakeRequired;
 
   return (
     <div className="bg-white rounded-xl border border-[#e6e6e6] p-4 elevation-0">
@@ -78,6 +79,12 @@ export default function ImageQualityCard({ image }: ImageQualityCardProps) {
       </div>
 
       {/* Issues / Advisory Alert */}
+      {retakeRequired && (
+        <div className="mt-2 mb-1 p-2 rounded-lg bg-amber-100 border border-amber-300 text-[#92400e] text-[11px] font-bold flex items-center gap-1.5">
+          <ShieldAlert className="w-4 h-4 shrink-0 text-[#dd5b00]" />
+          <span>RETAKE PHOTO REQUIRED — OCR skipped to prevent fabricated declarations.</span>
+        </div>
+      )}
       {meta.issues && meta.issues.length > 0 ? (
         <div className="mt-2 p-2.5 rounded-lg bg-[#f6f5f4] border border-[#dd5b00]/30 flex items-start gap-2">
           <AlertTriangle className="w-4 h-4 text-[#dd5b00] shrink-0 mt-0.5" />

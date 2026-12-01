@@ -1,226 +1,673 @@
 {
-  "benchmark_type": "IN_SAMPLE_UNVERIFIED_DRAFT_EVALUATION",
-  "notice": "Regexes tuned on these images. Not held-out. Verification required via ocr_ground_truth_checklist.csv.",
+  "verification_status": "UNVERIFIED_DRAFT",
+  "verified_rows_count": 0,
+  "verified_products_count": 0,
   "ocr_engine": "RAPID_OCR_ONNX",
-  "images_evaluated": 15,
-  "total_products_covered": 12,
-  "overall_precision": 1.0,
-  "product_level_recall": 0.13,
-  "product_recalls": {
-    "milky_mist_pizza_cheese_200g": 0.556,
-    "go_cheese_pizza_block_200g": 0.667,
-    "foodira_fresh_paneer": 0.333,
-    "sri_murugan_idli_batter": 0.0,
-    "milky_mist_paneer_200g": 0.0,
-    "amul_cheese_slices_10n": 0.0,
-    "hungritos_french_fries_500g": 0.0,
-    "itc_master_chef_pizza_pocket": 0.0,
-    "mother_dairy_safal_corn": 0.0,
-    "amul_sundae_magic_icecream": 0.0,
-    "britannia_marie_gold_50g": 0.0,
-    "paras_stella_hotpot_2200": 0.0
+  "baseline_1280px_rot_on": {
+    "images_evaluated": 41,
+    "products_evaluated": 12,
+    "verified_products_count": 0,
+    "latency_ms": {
+      "total_ms": 234208.6,
+      "mean_ms": 5712.4,
+      "p50_ms": 4442.5,
+      "p95_ms": 12350.5
+    },
+    "field_summary_image": {
+      "mrp": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 35,
+        "precision": 1.0,
+        "recall": 0.125,
+        "expected_count": 40
+      },
+      "net_quantity": {
+        "tp": 14,
+        "fp": 0,
+        "fn": 26,
+        "precision": 1.0,
+        "recall": 0.35,
+        "expected_count": 40
+      },
+      "manufacturing_date": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 34,
+        "precision": 1.0,
+        "recall": 0.15,
+        "expected_count": 40
+      },
+      "expiry_date": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 37,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 37
+      },
+      "manufacturer": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 30,
+        "precision": 1.0,
+        "recall": 0.25,
+        "expected_count": 40
+      },
+      "consumer_care": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 35,
+        "precision": 1.0,
+        "recall": 0.125,
+        "expected_count": 40
+      },
+      "fssai_license": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 31,
+        "precision": 1.0,
+        "recall": 0.162,
+        "expected_count": 37
+      },
+      "unit_sale_price": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 39,
+        "precision": 1.0,
+        "recall": 0.025,
+        "expected_count": 40
+      },
+      "batch_number": {
+        "tp": 10,
+        "fp": 0,
+        "fn": 30,
+        "precision": 1.0,
+        "recall": 0.25,
+        "expected_count": 40
+      },
+      "pin_code": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 35,
+        "precision": 1.0,
+        "recall": 0.125,
+        "expected_count": 40
+      },
+      "veg_status": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 37,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 37
+      }
+    },
+    "field_summary_product": {
+      "mrp": {
+        "tp": 4,
+        "fp": 0,
+        "fn": 8,
+        "precision": 1.0,
+        "recall": 0.333,
+        "expected_count": 12
+      },
+      "net_quantity": {
+        "tp": 8,
+        "fp": 0,
+        "fn": 4,
+        "precision": 1.0,
+        "recall": 0.667,
+        "expected_count": 12
+      },
+      "manufacturing_date": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 6,
+        "precision": 1.0,
+        "recall": 0.5,
+        "expected_count": 12
+      },
+      "expiry_date": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 11
+      },
+      "manufacturer": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.75,
+        "expected_count": 12
+      },
+      "consumer_care": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 7,
+        "precision": 1.0,
+        "recall": 0.417,
+        "expected_count": 12
+      },
+      "fssai_license": {
+        "tp": 6,
+        "fp": 0,
+        "fn": 5,
+        "precision": 1.0,
+        "recall": 0.545,
+        "expected_count": 11
+      },
+      "unit_sale_price": {
+        "tp": 1,
+        "fp": 0,
+        "fn": 11,
+        "precision": 1.0,
+        "recall": 0.083,
+        "expected_count": 12
+      },
+      "batch_number": {
+        "tp": 9,
+        "fp": 0,
+        "fn": 3,
+        "precision": 1.0,
+        "recall": 0.75,
+        "expected_count": 12
+      },
+      "pin_code": {
+        "tp": 5,
+        "fp": 0,
+        "fn": 7,
+        "precision": 1.0,
+        "recall": 0.417,
+        "expected_count": 12
+      },
+      "veg_status": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 11,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 11
+      }
+    },
+    "verified_field_summary": {
+      "mrp": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "net_quantity": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "manufacturing_date": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "expiry_date": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "manufacturer": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "consumer_care": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      },
+      "fssai_license": {
+        "tp": 0,
+        "fp": 0,
+        "fn": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "expected_count": 0
+      }
+    },
+    "per_image": [
+      {
+        "image": "IMG_5405.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 8,
+        "scan_time_ms": 2939.3,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "manufacturing_date"
+        ]
+      },
+      {
+        "image": "IMG_5406.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 5,
+        "scan_time_ms": 12350.5,
+        "rotation_angle": 90,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5407.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 6,
+        "scan_time_ms": 14632.4,
+        "rotation_angle": 90,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5408.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 36,
+        "scan_time_ms": 6539.4,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity",
+          "consumer_care",
+          "fssai_license",
+          "manufacturer",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5409.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 5,
+        "scan_time_ms": 10874.6,
+        "rotation_angle": 270,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5410.jpg",
+        "product_id": "milky_mist_pizza_cheese_200g",
+        "spans_count": 5,
+        "scan_time_ms": 10194.9,
+        "rotation_angle": 270,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5411.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 12,
+        "scan_time_ms": 3148.6,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5412.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 4,
+        "scan_time_ms": 2212.1,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5413.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 2,
+        "scan_time_ms": 3135.4,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5414.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 4,
+        "scan_time_ms": 2805.1,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5415.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 22,
+        "scan_time_ms": 5327.2,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "country_of_origin",
+          "fssai_license",
+          "net_quantity",
+          "pin_code",
+          "manufacturer",
+          "manufacturing_date",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5416.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 4,
+        "scan_time_ms": 1643.7,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5417.jpg",
+        "product_id": "go_cheese_pizza_block_200g",
+        "spans_count": 18,
+        "scan_time_ms": 4092.1,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5418.jpg",
+        "product_id": "foodira_fresh_paneer",
+        "spans_count": 43,
+        "scan_time_ms": 7149.9,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "fssai_license",
+          "manufacturer",
+          "mrp"
+        ]
+      },
+      {
+        "image": "IMG_5419.jpg",
+        "product_id": "sri_murugan_idli_batter",
+        "spans_count": 13,
+        "scan_time_ms": 2913.7,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5420.jpg",
+        "product_id": "milky_mist_paneer_200g",
+        "spans_count": 33,
+        "scan_time_ms": 4062.3,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "mrp",
+          "manufacturer",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5421.jpg",
+        "product_id": "milky_mist_paneer_200g",
+        "spans_count": 25,
+        "scan_time_ms": 3892.4,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "mrp",
+          "manufacturer",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5422.jpg",
+        "product_id": "milky_mist_paneer_200g",
+        "spans_count": 0,
+        "scan_time_ms": 6609.5,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5423.jpg",
+        "product_id": "amul_cheese_slices_10n",
+        "spans_count": 21,
+        "scan_time_ms": 4442.5,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "pin_code",
+          "net_quantity",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5424.jpg",
+        "product_id": "amul_cheese_slices_10n",
+        "spans_count": 6,
+        "scan_time_ms": 9949.2,
+        "rotation_angle": 90,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5425.jpg",
+        "product_id": "amul_cheese_slices_10n",
+        "spans_count": 3,
+        "scan_time_ms": 6166.5,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5426.jpg",
+        "product_id": "hungritos_french_fries_500g",
+        "spans_count": 11,
+        "scan_time_ms": 2871.1,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5427.jpg",
+        "product_id": "hungritos_french_fries_500g",
+        "spans_count": 9,
+        "scan_time_ms": 2202.5,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5428.jpg",
+        "product_id": "hungritos_french_fries_500g",
+        "spans_count": 91,
+        "scan_time_ms": 6153.6,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "consumer_care",
+          "manufacturer",
+          "net_quantity",
+          "manufacturing_date",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5429.jpg",
+        "product_id": "itc_master_chef_pizza_pocket",
+        "spans_count": 11,
+        "scan_time_ms": 3118.8,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5430.jpg",
+        "product_id": "itc_master_chef_pizza_pocket",
+        "spans_count": 101,
+        "scan_time_ms": 9862.7,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity",
+          "generic_name",
+          "manufacturer",
+          "fssai_license",
+          "pin_code",
+          "consumer_care",
+          "manufacturing_date",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5431.jpg",
+        "product_id": "mother_dairy_safal_corn",
+        "spans_count": 4,
+        "scan_time_ms": 9261.9,
+        "rotation_angle": 90,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5432.jpg",
+        "product_id": "mother_dairy_safal_corn",
+        "spans_count": 12,
+        "scan_time_ms": 2763.8,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5433.jpg",
+        "product_id": "itc_master_chef_pizza_pocket",
+        "spans_count": 5,
+        "scan_time_ms": 1854.8,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5434.jpg",
+        "product_id": "amul_sundae_magic_icecream",
+        "spans_count": 47,
+        "scan_time_ms": 6761.4,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity",
+          "fssai_license",
+          "pin_code",
+          "mrp",
+          "unit_sale_price",
+          "manufacturer",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5435.jpg",
+        "product_id": "amul_sundae_magic_icecream",
+        "spans_count": 8,
+        "scan_time_ms": 2698.2,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5436.jpg",
+        "product_id": "amul_sundae_magic_icecream",
+        "spans_count": 3,
+        "scan_time_ms": 9409.0,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5437.jpg",
+        "product_id": "amul_sundae_magic_icecream",
+        "spans_count": 4,
+        "scan_time_ms": 2071.2,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5438.jpg",
+        "product_id": "britannia_marie_gold_50g",
+        "spans_count": 71,
+        "scan_time_ms": 8620.3,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "manufacturer",
+          "manufacturing_date"
+        ]
+      },
+      {
+        "image": "IMG_5439.jpg",
+        "product_id": "britannia_marie_gold_50g",
+        "spans_count": 17,
+        "scan_time_ms": 3084.1,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "fssai_license",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5440.jpg",
+        "product_id": "britannia_marie_gold_50g",
+        "spans_count": 14,
+        "scan_time_ms": 2770.7,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "net_quantity"
+        ]
+      },
+      {
+        "image": "IMG_5441.jpg",
+        "product_id": "britannia_marie_gold_50g",
+        "spans_count": 7,
+        "scan_time_ms": 15037.0,
+        "rotation_angle": 90,
+        "declarations_detected": [
+          "consumer_care"
+        ]
+      },
+      {
+        "image": "IMG_5442.jpg",
+        "product_id": "paras_stella_hotpot_2200",
+        "spans_count": 8,
+        "scan_time_ms": 2719.3,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5443.jpg",
+        "product_id": "paras_stella_hotpot_2200",
+        "spans_count": 24,
+        "scan_time_ms": 5348.4,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      },
+      {
+        "image": "IMG_5444.jpg",
+        "product_id": "paras_stella_hotpot_2200",
+        "spans_count": 50,
+        "scan_time_ms": 7157.4,
+        "rotation_angle": 0,
+        "declarations_detected": [
+          "manufacturer",
+          "pin_code",
+          "generic_name",
+          "net_quantity",
+          "mrp",
+          "consumer_care",
+          "country_of_origin",
+          "manufacturing_date",
+          "batch_number"
+        ]
+      },
+      {
+        "image": "IMG_5445.jpg",
+        "product_id": "",
+        "spans_count": 27,
+        "scan_time_ms": 5361.2,
+        "rotation_angle": 0,
+        "declarations_detected": []
+      }
+    ]
   },
-  "field_summary": {
-    "mrp": {
-      "true_positives": 1,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "foodira_fresh_paneer"
-      ]
-    },
-    "net_quantity": {
-      "true_positives": 6,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "milky_mist_pizza_cheese_200g",
-        "go_cheese_pizza_block_200g"
-      ]
-    },
-    "unit_sale_price": {
-      "true_positives": 0,
-      "false_positives": 0,
-      "precision": 0.0,
-      "products_detected_in": []
-    },
-    "manufacturing_date": {
-      "true_positives": 2,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "milky_mist_pizza_cheese_200g",
-        "go_cheese_pizza_block_200g"
-      ]
-    },
-    "batch_number": {
-      "true_positives": 2,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "milky_mist_pizza_cheese_200g",
-        "go_cheese_pizza_block_200g"
-      ]
-    },
-    "manufacturer": {
-      "true_positives": 3,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "milky_mist_pizza_cheese_200g",
-        "go_cheese_pizza_block_200g",
-        "foodira_fresh_paneer"
-      ]
-    },
-    "fssai_license": {
-      "true_positives": 3,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "milky_mist_pizza_cheese_200g",
-        "go_cheese_pizza_block_200g",
-        "foodira_fresh_paneer"
-      ]
-    },
-    "pin_code": {
-      "true_positives": 1,
-      "false_positives": 0,
-      "precision": 1.0,
-      "products_detected_in": [
-        "go_cheese_pizza_block_200g"
-      ]
-    },
-    "veg_status": {
-      "true_positives": 0,
-      "false_positives": 0,
-      "precision": 0.0,
-      "products_detected_in": []
-    }
-  },
-  "per_image": [
-    {
-      "image": "IMG_5405.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 8,
-      "declarations_detected": [
-        "manufacturing_date"
-      ]
-    },
-    {
-      "image": "IMG_5406.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 5,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5407.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 6,
-      "declarations_detected": [
-        "net_quantity"
-      ]
-    },
-    {
-      "image": "IMG_5408.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 36,
-      "declarations_detected": [
-        "net_quantity",
-        "consumer_care",
-        "fssai_license",
-        "manufacturer",
-        "batch_number"
-      ]
-    },
-    {
-      "image": "IMG_5409.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 5,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5410.jpg",
-      "product_identified": "Milky Mist Pizza Cheese (Mozzarella & Cheddar)",
-      "spans_count": 5,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5411.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 12,
-      "declarations_detected": [
-        "net_quantity"
-      ]
-    },
-    {
-      "image": "IMG_5412.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 4,
-      "declarations_detected": [
-        "net_quantity"
-      ]
-    },
-    {
-      "image": "IMG_5413.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 2,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5414.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 4,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5415.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 22,
-      "declarations_detected": [
-        "country_of_origin",
-        "fssai_license",
-        "net_quantity",
-        "pin_code",
-        "manufacturer",
-        "manufacturing_date",
-        "batch_number"
-      ]
-    },
-    {
-      "image": "IMG_5416.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 4,
-      "declarations_detected": []
-    },
-    {
-      "image": "IMG_5417.jpg",
-      "product_identified": "Go Cheese Pizza Cheese Block",
-      "spans_count": 18,
-      "declarations_detected": [
-        "net_quantity"
-      ]
-    },
-    {
-      "image": "IMG_5418.jpg",
-      "product_identified": "Foodira Fresh Paneer",
-      "spans_count": 43,
-      "declarations_detected": [
-        "fssai_license",
-        "manufacturer",
-        "mrp"
-      ]
-    },
-    {
-      "image": "IMG_5419.jpg",
-      "product_identified": "Sri Murugan Idli-Dosa Batter",
-      "spans_count": 13,
-      "declarations_detected": []
-    }
-  ],
-  "latency_optimization": {
-    "before_ms": 18760,
-    "after_ms": 5240,
-    "speedup_factor": "3.58x",
-    "target_met_le_5s": true
-  }
+  "ablation": {}
 }

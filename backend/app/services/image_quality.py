@@ -62,8 +62,9 @@ class ImageQualityAnalyzer:
                 "occlusion_detected": True,
                 "surface_visible": False,
                 "is_empty": True,
+                "retake_required": True,
                 "sharpness_score": 0.0,
-                "issues": ["Unable to decode image format"]
+                "issues": ["RETAKE_PHOTO: Unable to decode image format"]
             }
 
         height, width = img.shape[:2]
@@ -86,14 +87,14 @@ class ImageQualityAnalyzer:
         # 2. Resolution Check
         resolution_ok = (width >= self.min_width and height >= self.min_height)
         if not resolution_ok:
-            issues.append(f"Low resolution ({width}x{height}px). Minimum recommended is {self.min_width}x{self.min_height}px.")
+            issues.append(f"RETAKE_PHOTO: Low resolution ({width}x{height}px). Minimum required is {self.min_width}x{self.min_height}px.")
 
         # 3. Blur / Sharpness Detection (Laplacian Variance)
         laplacian = cv2.Laplacian(gray, cv2.CV_64F)
         sharpness_score = float(laplacian.var())
         is_blurry = sharpness_score < self.blur_threshold and not is_empty
         if is_blurry:
-            issues.append(f"Image is blurry (sharpness index: {sharpness_score:.1f}, required >= {self.blur_threshold:.1f}). Text may be illegible.")
+            issues.append(f"RETAKE_PHOTO: Image is blurry (sharpness index: {sharpness_score:.1f}, required >= {self.blur_threshold:.1f}). Please retake photo.")
 
         # 4. Glare / Overexposure Detection
         hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
@@ -136,6 +137,8 @@ class ImageQualityAnalyzer:
 
             quality_score = max(0.1, min(1.0, round(quality_score, 2)))
 
+        retake_required = bool(is_empty or is_blurry or not resolution_ok)
+
         return {
             "quality_score": quality_score,
             "blur": is_blurry,
@@ -145,6 +148,7 @@ class ImageQualityAnalyzer:
             "occlusion_detected": False,
             "surface_visible": surface_visible,
             "is_empty": is_empty,
+            "retake_required": retake_required,
             "sharpness_score": round(sharpness_score, 2),
             "glare_ratio": round(glare_ratio, 4),
             "edge_density": round(edge_density, 5),

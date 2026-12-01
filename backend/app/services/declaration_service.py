@@ -626,6 +626,7 @@ class DeclarationExtractor:
                     "image_id": c.get("image_id"),
                     "surface_type": c.get("surface_type"),
                     "detected_value": c.get("detected_value"),
+                    "normalized_value": c.get("normalized_value"),
                     "confidence": c.get("confidence")
                 }
                 for c in candidates

@@ -34,8 +34,13 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewTargetResult, setReviewTargetResult] = useState<ComplianceResult | null>(null);
 
-  // Finalize state
+  // Finalize & Dimensions state
   const [finalizing, setFinalizing] = useState(false);
+  const [dimHeight, setDimHeight] = useState('');
+  const [dimWidth, setDimWidth] = useState('');
+  const [dimDepth, setDimDepth] = useState('');
+  const [dimShape, setDimShape] = useState('RECTANGULAR');
+  const [savingDims, setSavingDims] = useState(false);
 
   useEffect(() => {
     loadInspection();
@@ -47,6 +52,10 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
     try {
       const data = await api.getInspection(id);
       setInspection(data);
+      setDimHeight(data.pack_height_mm ? String(data.pack_height_mm) : '');
+      setDimWidth(data.pack_width_mm ? String(data.pack_width_mm) : '');
+      setDimDepth(data.pack_depth_mm ? String(data.pack_depth_mm) : '');
+      setDimShape(data.package_shape || 'RECTANGULAR');
       if (data.compliance_results && data.compliance_results.length > 0) {
         setSelectedResult(data.compliance_results[0]);
       }
@@ -125,6 +134,32 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
     }
   };
 
+  const handleSaveDimensions = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!inspection) return;
+    setSavingDims(true);
+    try {
+      const h = dimHeight.trim() ? parseFloat(dimHeight) : null;
+      const w = dimWidth.trim() ? parseFloat(dimWidth) : null;
+      const d = dimDepth.trim() ? parseFloat(dimDepth) : null;
+      await api.updateInspection(inspection.id, {
+        pack_height_mm: h,
+        pack_width_mm: w,
+        pack_depth_mm: d,
+        package_shape: dimShape,
+      });
+      const updated = await api.reprocessInspection(inspection.id);
+      setInspection(updated);
+      if (updated.compliance_results && updated.compliance_results.length > 0) {
+        setSelectedResult(updated.compliance_results[0]);
+      }
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setSavingDims(false);
+    }
+  };
+
   if (loading && !inspection) {
     return (
       <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -148,6 +183,16 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
 
   const outcome = inspection.overall_outcome || 'PENDING';
   const reportUrl = api.getReportUrl(inspection.id);
+  const docxUrl = api.getDocxUrl(inspection.id);
+  const xlsxUrl = api.getXlsxUrl(inspection.id);
+  const csvUrl = api.getCsvUrl(inspection.id);
+  const retakeImages = (inspection.images || []).filter(
+    (im) =>
+      im.quality_metadata?.retake_required ||
+      im.quality_metadata?.blur ||
+      im.quality_metadata?.resolution_ok === false ||
+      im.quality_metadata?.is_empty
+  );
 
   return (
     <div className="space-y-6">
@@ -173,15 +218,45 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
             <span>{reprocessing ? 'Reprocessing OCR...' : 'Reprocess with AI / OCR'}</span>
           </button>
 
-          {/* Download Official PDF Report */}
+          {/* Download Official PDF & Editable Reports */}
           <a
             href={reportUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#31302e] border border-[#e6e6e6] hover:bg-[#f6f5f4] transition-all shadow-xs"
+            className="flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-semibold bg-white text-[#31302e] border border-[#e6e6e6] hover:bg-[#f6f5f4] transition-all shadow-xs"
           >
             <Download className="w-4 h-4 text-[#0075de]" />
-            <span>Download Official PDF Report</span>
+            <span>PDF</span>
+          </a>
+          <a
+            href={docxUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold bg-white text-[#31302e] border border-[#e6e6e6] hover:bg-[#f6f5f4] transition-all shadow-xs"
+            title="Download Editable Word (.docx) Report"
+          >
+            <Download className="w-3.5 h-3.5 text-[#1E3A8A]" />
+            <span>DOCX</span>
+          </a>
+          <a
+            href={xlsxUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold bg-white text-[#31302e] border border-[#e6e6e6] hover:bg-[#f6f5f4] transition-all shadow-xs"
+            title="Download Editable Excel (.xlsx) Workbook"
+          >
+            <Download className="w-3.5 h-3.5 text-[#166534]" />
+            <span>XLSX</span>
+          </a>
+          <a
+            href={csvUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1 px-3 py-2 rounded-full text-xs font-semibold bg-white text-[#31302e] border border-[#e6e6e6] hover:bg-[#f6f5f4] transition-all shadow-xs"
+            title="Download Editable CSV Export"
+          >
+            <Download className="w-3.5 h-3.5 text-[#615d59]" />
+            <span>CSV</span>
           </a>
 
           {/* Finalize Button */}
@@ -246,6 +321,83 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
           </div>
         </div>
       </div>
+
+      {/* Retake Photo Warning Banner */}
+      {retakeImages.length > 0 && (
+        <div className="rounded-xl p-4 border border-amber-300 bg-amber-50 text-[#854D0E] flex items-start gap-3">
+          <AlertTriangle className="w-5 h-5 text-[#dd5b00] shrink-0 mt-0.5" />
+          <div className="text-xs">
+            <p className="font-bold uppercase tracking-wide">
+              Retake Photo Warning — OCR Suppressed for Low-Quality Surface{retakeImages.length > 1 ? 's' : ''}
+            </p>
+            <p className="mt-0.5 opacity-90">
+              {retakeImages.map((im) => im.surface_type).join(', ')} image{retakeImages.length > 1 ? 's failed' : ' failed'} sharpness/resolution checks. No synthetic declarations were fabricated; please capture a clearer photo.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* Pack Dimensions (mm) Form for Rule 7 PDP Font Check */}
+      <form
+        onSubmit={handleSaveDimensions}
+        className="bg-white rounded-xl border border-[#e6e6e6] p-4 flex flex-col md:flex-row md:items-end justify-between gap-3"
+      >
+        <div className="flex-1">
+          <p className="text-xs font-bold text-[#000000]">
+            Physical Pack Dimensions (mm) — Rule 7 Font Size &amp; PDP Verification
+          </p>
+          <p className="text-[11px] text-[#615d59] mb-2">
+            {inspection.pack_height_mm && inspection.pack_width_mm
+              ? `Measured: ${inspection.pack_height_mm} × ${inspection.pack_width_mm}${inspection.pack_depth_mm ? ` × ${inspection.pack_depth_mm}` : ''} mm (${inspection.package_shape || 'RECTANGULAR'})`
+              : 'No dimensions provided — Rule 7 check reports "Cannot verify" until measured.'}
+          </p>
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <select
+              value={dimShape}
+              onChange={(e) => setDimShape(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#e6e6e6] rounded-md bg-[#f6f5f4]"
+            >
+              <option value="RECTANGULAR">Rectangular</option>
+              <option value="CYLINDRICAL">Cylindrical</option>
+              <option value="POUCH_IRREGULAR">Pouch</option>
+            </select>
+            <input
+              type="number"
+              min="1"
+              step="0.1"
+              placeholder="Height (mm)"
+              value={dimHeight}
+              onChange={(e) => setDimHeight(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#e6e6e6] rounded-md bg-[#f6f5f4]"
+            />
+            <input
+              type="number"
+              min="1"
+              step="0.1"
+              placeholder="Width (mm)"
+              value={dimWidth}
+              onChange={(e) => setDimWidth(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#e6e6e6] rounded-md bg-[#f6f5f4]"
+            />
+            <input
+              type="number"
+              min="1"
+              step="0.1"
+              placeholder="Depth (mm)"
+              value={dimDepth}
+              onChange={(e) => setDimDepth(e.target.value)}
+              className="px-2.5 py-1.5 border border-[#e6e6e6] rounded-md bg-[#f6f5f4]"
+            />
+          </div>
+        </div>
+        <button
+          type="submit"
+          disabled={savingDims}
+          className="px-4 py-2 rounded-full text-xs font-bold bg-[#f6f5f4] text-[#0075de] border border-[#0075de]/30 hover:bg-[#e6f0fa] transition-all shrink-0 disabled:opacity-50"
+        >
+          {savingDims ? 'Updating & Re-checking...' : 'Update Dimensions & Re-check'}
+        </button>
+      </form>
 
       {/* Main Grid: Evidence Locator + Quality & Declarations */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

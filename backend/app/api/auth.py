@@ -42,13 +42,36 @@ def get_current_user(
         raise HTTPException(status_code=404, detail="User not found")
     return user
 
+
+def require_roles(*allowed_roles: str):
+    """Dependency factory enforcing role-based access control on protected endpoints."""
+    normalized = {r.upper() for r in allowed_roles}
+
+    def _role_guard(current_user: User = Depends(get_current_user)) -> User:
+        user_role = (current_user.role or "").upper()
+        if user_role not in normalized:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail=f"Role '{user_role}' cannot perform this action. Required role: {', '.join(sorted(normalized))}"
+            )
+        return current_user
+
+    return _role_guard
+
 @router.post("/login", response_model=Token)
 def login(req: LoginRequest, db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == req.email).first()
     if not user:
         # If demo user, auto-create for convenience
-        if req.email in ["inspector@gov.in", "supervisor@gov.in", "admin@gov.in"]:
-            role = "SUPERVISOR" if "supervisor" in req.email else ("ADMIN" if "admin" in req.email else "INSPECTOR")
+        if req.email in ["inspector@gov.in", "supervisor@gov.in", "admin@gov.in", "viewer@gov.in"]:
+            if "supervisor" in req.email:
+                role = "SUPERVISOR"
+            elif "admin" in req.email:
+                role = "ADMIN"
+            elif "viewer" in req.email:
+                role = "VIEWER"
+            else:
+                role = "INSPECTOR"
             user = User(
                 email=req.email,
                 full_name=f"Legal Metrology {role.capitalize()}",

@@ -164,6 +164,10 @@ class InspectionCreate(BaseModel):
     category: str = "PACKAGED_COMMODITY"
     location: Optional[str] = None
     notes: Optional[str] = None
+    pack_height_mm: Optional[float] = None
+    pack_width_mm: Optional[float] = None
+    pack_depth_mm: Optional[float] = None
+    package_shape: Optional[str] = "RECTANGULAR"
 
 class InspectionUpdate(BaseModel):
     product_name: Optional[str] = None
@@ -171,6 +175,10 @@ class InspectionUpdate(BaseModel):
     category: Optional[str] = None
     location: Optional[str] = None
     notes: Optional[str] = None
+    pack_height_mm: Optional[float] = None
+    pack_width_mm: Optional[float] = None
+    pack_depth_mm: Optional[float] = None
+    package_shape: Optional[str] = None
 
 class InspectionFinalizeRequest(BaseModel):
     final_remarks: Optional[str] = None
@@ -188,6 +196,10 @@ class InspectionResponse(BaseModel):
     created_by_id: Optional[str] = None
     location: Optional[str] = None
     notes: Optional[str] = None
+    pack_height_mm: Optional[float] = None
+    pack_width_mm: Optional[float] = None
+    pack_depth_mm: Optional[float] = None
+    package_shape: Optional[str] = "RECTANGULAR"
     final_remarks: Optional[str] = None
     report_path: Optional[str] = None
     image_count: int = 0
@@ -209,6 +221,10 @@ class InspectionDetailResponse(BaseModel):
     created_by_id: Optional[str] = None
     location: Optional[str] = None
     notes: Optional[str] = None
+    pack_height_mm: Optional[float] = None
+    pack_width_mm: Optional[float] = None
+    pack_depth_mm: Optional[float] = None
+    package_shape: Optional[str] = "RECTANGULAR"
     final_remarks: Optional[str] = None
     report_path: Optional[str] = None
     images: List[ImageResponse] = []

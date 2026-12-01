@@ -13,15 +13,16 @@ export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState('inspector@gov.in');
   const [password, setPassword] = useState('demo');
-  const [role, setRole] = useState<'INSPECTOR' | 'SUPERVISOR' | 'ADMIN'>('INSPECTOR');
+  const [role, setRole] = useState<'INSPECTOR' | 'SUPERVISOR' | 'ADMIN' | 'VIEWER'>('INSPECTOR');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const handleRoleSelect = (selectedRole: 'INSPECTOR' | 'SUPERVISOR' | 'ADMIN') => {
+  const handleRoleSelect = (selectedRole: 'INSPECTOR' | 'SUPERVISOR' | 'ADMIN' | 'VIEWER') => {
     setRole(selectedRole);
     if (selectedRole === 'INSPECTOR') setEmail('inspector@gov.in');
     else if (selectedRole === 'SUPERVISOR') setEmail('supervisor@gov.in');
-    else setEmail('admin@gov.in');
+    else if (selectedRole === 'ADMIN') setEmail('admin@gov.in');
+    else setEmail('viewer@gov.in');
     setPassword('demo');
   };
 
@@ -70,22 +71,22 @@ export default function LoginPage() {
           <label className="block text-xs font-semibold text-[#615d59] mb-2">
             Select Officer Designation / Role:
           </label>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
             <button
               type="button"
               onClick={() => handleRoleSelect('INSPECTOR')}
-              className={`px-2.5 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
+              className={`px-2 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                 role === 'INSPECTOR'
                   ? 'bg-blue-50 border-[#0075de] text-[#0075de] font-bold shadow-xs'
                   : 'border-[#e6e6e6] text-[#31302e] hover:bg-[#f6f5f4]'
               }`}
             >
-              Field Inspector
+              Inspector
             </button>
             <button
               type="button"
               onClick={() => handleRoleSelect('SUPERVISOR')}
-              className={`px-2.5 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
+              className={`px-2 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                 role === 'SUPERVISOR'
                   ? 'bg-blue-50 border-[#0075de] text-[#0075de] font-bold shadow-xs'
                   : 'border-[#e6e6e6] text-[#31302e] hover:bg-[#f6f5f4]'
@@ -96,13 +97,24 @@ export default function LoginPage() {
             <button
               type="button"
               onClick={() => handleRoleSelect('ADMIN')}
-              className={`px-2.5 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
+              className={`px-2 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
                 role === 'ADMIN'
                   ? 'bg-blue-50 border-[#0075de] text-[#0075de] font-bold shadow-xs'
                   : 'border-[#e6e6e6] text-[#31302e] hover:bg-[#f6f5f4]'
               }`}
             >
               Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => handleRoleSelect('VIEWER')}
+              className={`px-2 py-2 rounded-lg text-xs font-medium border text-center transition-all ${
+                role === 'VIEWER'
+                  ? 'bg-blue-50 border-[#0075de] text-[#0075de] font-bold shadow-xs'
+                  : 'border-[#e6e6e6] text-[#31302e] hover:bg-[#f6f5f4]'
+              }`}
+            >
+              Viewer (RO)
             </button>
           </div>
         </div>

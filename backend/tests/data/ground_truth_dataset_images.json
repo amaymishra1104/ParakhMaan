@@ -3,7 +3,7 @@
     "source": "ParakhMaan SIH26034 Retail Commodity Dataset",
     "total_images": 41,
     "total_products": 12,
-    "verification_status": "UNVERIFIED_DRAFT_FOR_USER_VERIFICATION"
+    "verification_status": "UNVERIFIED"
   },
   "products": {
     "milky_mist_pizza_cheese_200g": {
@@ -32,7 +32,8 @@
         "country_of_origin": "India",
         "fssai_license": "10017042003191",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "go_cheese_pizza_block_200g": {
       "product_id": "go_cheese_pizza_block_200g",
@@ -61,7 +62,8 @@
         "country_of_origin": "India",
         "fssai_license": "10012022001320",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "foodira_fresh_paneer": {
       "product_id": "foodira_fresh_paneer",
@@ -84,7 +86,8 @@
         "country_of_origin": "India",
         "fssai_license": "11415010000035",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "sri_murugan_idli_batter": {
       "product_id": "sri_murugan_idli_batter",
@@ -107,7 +110,8 @@
         "country_of_origin": "India",
         "fssai_license": "12418008000554",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "milky_mist_paneer_200g": {
       "product_id": "milky_mist_paneer_200g",
@@ -132,7 +136,8 @@
         "country_of_origin": "India",
         "fssai_license": "10017042003191",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "amul_cheese_slices_10n": {
       "product_id": "amul_cheese_slices_10n",
@@ -157,7 +162,8 @@
         "country_of_origin": "India",
         "fssai_license": "10012021000071",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "hungritos_french_fries_500g": {
       "product_id": "hungritos_french_fries_500g",
@@ -182,7 +188,8 @@
         "country_of_origin": "India",
         "fssai_license": "10014021001265",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "itc_master_chef_pizza_pocket": {
       "product_id": "itc_master_chef_pizza_pocket",
@@ -207,7 +214,8 @@
         "country_of_origin": "India",
         "fssai_license": "10012031000312",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "mother_dairy_safal_corn": {
       "product_id": "mother_dairy_safal_corn",
@@ -231,7 +239,8 @@
         "country_of_origin": "India",
         "fssai_license": "10014011001895",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "amul_sundae_magic_icecream": {
       "product_id": "amul_sundae_magic_icecream",
@@ -257,7 +266,8 @@
         "country_of_origin": "India",
         "fssai_license": "10012021000071",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "britannia_marie_gold_50g": {
       "product_id": "britannia_marie_gold_50g",
@@ -283,7 +293,8 @@
         "country_of_origin": "India",
         "fssai_license": "10015047000440",
         "veg_status": "Vegetarian (Green Dot)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     },
     "paras_stella_hotpot_2200": {
       "product_id": "paras_stella_hotpot_2200",
@@ -308,7 +319,8 @@
         "country_of_origin": "India",
         "fssai_license": "N/A (Non-Food)",
         "veg_status": "N/A (Non-Food)"
-      }
+      },
+      "verification_status": "UNVERIFIED"
     }
   }
 }

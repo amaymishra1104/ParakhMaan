@@ -27,6 +27,10 @@ export default function NewInspectionPage() {
   const [category, setCategory] = useState('PACKAGED_FOOD');
   const [location, setLocation] = useState('Retail Store Shelf, Sector 12');
   const [notes, setNotes] = useState('');
+  const [packageShape, setPackageShape] = useState('RECTANGULAR');
+  const [packHeightMm, setPackHeightMm] = useState('');
+  const [packWidthMm, setPackWidthMm] = useState('');
+  const [packDepthMm, setPackDepthMm] = useState('');
 
   // Surfaces State (1 to 4 images)
   const [surfaces, setSurfaces] = useState<UploadedSurface[]>([]);
@@ -87,12 +91,19 @@ export default function NewInspectionPage() {
 
     try {
       // 1. Create Inspection Draft
+      const hMm = packHeightMm.trim() ? parseFloat(packHeightMm) : undefined;
+      const wMm = packWidthMm.trim() ? parseFloat(packWidthMm) : undefined;
+      const dMm = packDepthMm.trim() ? parseFloat(packDepthMm) : undefined;
       const insp = await api.createInspection({
         product_name: productName || 'Packaged Commodity',
         brand_name: brandName || undefined,
         category,
         location,
-        notes
+        notes,
+        package_shape: packageShape,
+        pack_height_mm: Number.isFinite(hMm) ? hMm : undefined,
+        pack_width_mm: Number.isFinite(wMm) ? wMm : undefined,
+        pack_depth_mm: Number.isFinite(dMm) ? dMm : undefined,
       });
 
       // 2. Upload/Attach each surface image
@@ -196,6 +207,68 @@ export default function NewInspectionPage() {
                 onChange={(e) => setLocation(e.target.value)}
                 className="w-full px-3 py-2 border border-[#e6e6e6] rounded-md focus:outline-none focus:border-[#0075de] bg-[#f6f5f4]"
               />
+            </div>
+          </div>
+
+          {/* Physical Pack Dimensions (mm) for Rule 7 Font Size Verification */}
+          <div className="pt-3 border-t border-[#e6e6e6]">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 mb-2">
+              <label className="text-xs font-bold text-[#31302e]">
+                Physical Pack Dimensions in mm (Rule 7 PDP Font &amp; Readability Check)
+              </label>
+              <span className="text-[11px] text-[#615d59]">
+                Leave blank if unmeasured — system will return &quot;Cannot verify&quot;.
+              </span>
+            </div>
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#615d59] mb-1">Package Shape</label>
+                <select
+                  value={packageShape}
+                  onChange={(e) => setPackageShape(e.target.value)}
+                  className="w-full px-2.5 py-2 border border-[#e6e6e6] rounded-md bg-[#f6f5f4] focus:outline-none focus:border-[#0075de]"
+                >
+                  <option value="RECTANGULAR">Rectangular</option>
+                  <option value="CYLINDRICAL">Cylindrical</option>
+                  <option value="POUCH_IRREGULAR">Pouch / Irregular</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#615d59] mb-1">Height (mm)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.1"
+                  placeholder="e.g. 200"
+                  value={packHeightMm}
+                  onChange={(e) => setPackHeightMm(e.target.value)}
+                  className="w-full px-2.5 py-2 border border-[#e6e6e6] rounded-md bg-[#f6f5f4] focus:outline-none focus:border-[#0075de]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#615d59] mb-1">Width (mm)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.1"
+                  placeholder="e.g. 140"
+                  value={packWidthMm}
+                  onChange={(e) => setPackWidthMm(e.target.value)}
+                  className="w-full px-2.5 py-2 border border-[#e6e6e6] rounded-md bg-[#f6f5f4] focus:outline-none focus:border-[#0075de]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#615d59] mb-1">Depth / Dia. (mm)</label>
+                <input
+                  type="number"
+                  min="1"
+                  step="0.1"
+                  placeholder="optional"
+                  value={packDepthMm}
+                  onChange={(e) => setPackDepthMm(e.target.value)}
+                  className="w-full px-2.5 py-2 border border-[#e6e6e6] rounded-md bg-[#f6f5f4] focus:outline-none focus:border-[#0075de]"
+                />
+              </div>
             </div>
           </div>
         </div>

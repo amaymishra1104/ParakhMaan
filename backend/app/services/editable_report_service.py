@@ -97,7 +97,7 @@ class EditableReportService:
             for r_idx, r in enumerate(results, start=1):
                 rule_id = str(r.get("rule_id", "N/A"))
                 field = str(r.get("field", "N/A")).replace("_", " ").title()
-                status = str(r.get("status", "N/A"))
+                status = str(r.get("outcome") or r.get("status") or "N/A")
                 ref = str(r.get("legal_reference", "PCR, 2011"))
 
                 comp_table.cell(r_idx, 0).text = rule_id
@@ -107,10 +107,10 @@ class EditableReportService:
                 # Color status
                 p = comp_table.cell(r_idx, 2).paragraphs[0]
                 if p.runs:
-                    if status == "COMPLIANT":
+                    if status in ("PASS", "COMPLIANT"):
                         p.runs[0].font.color.rgb = RGBColor(22, 101, 52)
                         p.runs[0].bold = True
-                    elif status == "NON_COMPLIANT":
+                    elif status in ("POSSIBLE_NON_COMPLIANCE", "NON_COMPLIANT"):
                         p.runs[0].font.color.rgb = RGBColor(185, 28, 28)
                         p.runs[0].bold = True
         else:
@@ -145,6 +145,23 @@ class EditableReportService:
                 decl_table.cell(d_idx, 2).text = f"{float(d.get('confidence', 1.0))*100:.1f}%"
         else:
             doc.add_paragraph("No declarations extracted.")
+
+        # Photographic Evidence Section
+        images = [
+            im for im in inspection_data.get("images", [])
+            if im.get("file_path") and os.path.exists(im["file_path"])
+        ]
+        if images:
+            doc.add_heading("4. Photographic Package Evidence", level=2)
+            for im in images[:6]:
+                surf = str(im.get("surface_type", "UNKNOWN"))
+                fname = str(im.get("original_filename", os.path.basename(im["file_path"])))
+                qscore = float(im.get("quality_score", 0.0)) * 100.0
+                doc.add_paragraph(f"Surface: {surf} | File: {fname} | Quality: {qscore:.0f}%")
+                try:
+                    doc.add_picture(im["file_path"], width=Inches(2.8))
+                except Exception:
+                    pass
 
         # Footer Certification
         doc.add_paragraph().paragraph_format.space_after = Pt(16)
@@ -205,7 +222,7 @@ class EditableReportService:
 
         results = inspection_data.get("compliance_results", [])
         for r in results:
-            status = str(r.get("status", "N/A"))
+            status = str(r.get("outcome") or r.get("status") or "N/A")
             row = [
                 str(r.get("rule_id", "N/A")),
                 str(r.get("field", "N/A")).replace("_", " ").title(),
@@ -217,10 +234,10 @@ class EditableReportService:
             ws_comp.append(row)
             curr_row = ws_comp.max_row
             status_cell = ws_comp.cell(row=curr_row, column=3)
-            if status == "COMPLIANT":
+            if status in ("PASS", "COMPLIANT"):
                 status_cell.fill = green_fill
                 status_cell.font = Font(name="Calibri", bold=True, color="166534")
-            elif status == "NON_COMPLIANT":
+            elif status in ("POSSIBLE_NON_COMPLIANCE", "NON_COMPLIANT"):
                 status_cell.fill = red_fill
                 status_cell.font = Font(name="Calibri", bold=True, color="991B1B")
 
@@ -247,6 +264,21 @@ class EditableReportService:
         for col in ['A', 'B', 'C', 'D', 'E']:
             ws_decl.column_dimensions[col].width = 24
 
+        # 4. Photo Evidence Sheet
+        ws_img = wb.create_sheet(title="Photo Evidence")
+        img_headers = ["Image ID", "Surface Type", "Original Filename", "Quality Score", "File Path"]
+        ws_img.append(img_headers)
+        for im in inspection_data.get("images", []):
+            ws_img.append([
+                str(im.get("id", "N/A")),
+                str(im.get("surface_type", "UNKNOWN")),
+                str(im.get("original_filename", "N/A")),
+                f"{float(im.get('quality_score', 0.0))*100:.0f}%",
+                str(im.get("file_path", "N/A"))
+            ])
+        for col in ['A', 'B', 'C', 'D', 'E']:
+            ws_img.column_dimensions[col].width = 24
+
         wb.save(output_path)
         return output_path
 
@@ -272,7 +304,7 @@ class EditableReportService:
                 writer.writerow([
                     r.get("rule_id", "N/A"),
                     r.get("field", "N/A"),
-                    r.get("status", "N/A"),
+                    r.get("outcome") or r.get("status") or "N/A",
                     r.get("detected_value", "N/A"),
                     r.get("severity", "N/A"),
                     r.get("legal_reference", "PCR, 2011")
@@ -285,6 +317,15 @@ class EditableReportService:
                     d.get("normalized_value", "N/A"),
                     f"{float(d.get('confidence', 1.0))*100:.1f}%",
                     d.get("extraction_method", "REGEX")
+                ])
+            writer.writerow([])
+            writer.writerow(["Photo Evidence Surface", "Original Filename", "Quality Score", "File Path"])
+            for im in inspection_data.get("images", []):
+                writer.writerow([
+                    im.get("surface_type", "UNKNOWN"),
+                    im.get("original_filename", "N/A"),
+                    f"{float(im.get('quality_score', 0.0))*100:.0f}%",
+                    im.get("file_path", "N/A")
                 ])
 
         return output_path
