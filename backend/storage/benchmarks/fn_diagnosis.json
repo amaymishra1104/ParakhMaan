@@ -1,0 +1,322 @@
+{
+  "draft_mode": true,
+  "counts": {
+    "NOT_IN_ANY_PHOTO": 13,
+    "OCR_MISSED": 18,
+    "REGEX_MISSED": 0,
+    "WRONG_VALUE": 0
+  },
+  "total_fn": 31,
+  "items": [
+    {
+      "product_id": "milky_mist_pizza_cheese_200g",
+      "field": "mrp",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "Rs. 170.00",
+      "image": "IMG_5405.jpg",
+      "raw_ocr_snippet": "Date of Packaging | Date of Expiry | [inclusive of all taxes] | Batch No. | MRP",
+      "crop_path": "backend/storage/benchmarks/fn_crops/milky_mist_pizza_cheese_200g__mrp.jpg"
+    },
+    {
+      "product_id": "milky_mist_pizza_cheese_200g",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2024-10-02",
+      "image": "IMG_5405.jpg",
+      "raw_ocr_snippet": "Date of Packaging | Date of Expiry | [inclusive of all taxes] | Batch No. | MRP",
+      "crop_path": "backend/storage/benchmarks/fn_crops/milky_mist_pizza_cheese_200g__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "milky_mist_pizza_cheese_200g",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-04-02",
+      "image": "IMG_5405.jpg",
+      "raw_ocr_snippet": "Date of Packaging | Date of Expiry | [inclusive of all taxes] | Batch No. | MRP",
+      "crop_path": "backend/storage/benchmarks/fn_crops/milky_mist_pizza_cheese_200g__expiry_date.jpg"
+    },
+    {
+      "product_id": "go_cheese_pizza_block_200g",
+      "field": "mrp",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "Rs. 165.00",
+      "image": "IMG_5411.jpg",
+      "raw_ocr_snippet": "Total Carbohydrates 1g | bo(asouons se ebns | Amountperserving | Serving size\uff1a50g | Energy153kcal | Total Fat12g | rotein9g",
+      "crop_path": "backend/storage/benchmarks/fn_crops/go_cheese_pizza_block_200g__mrp.jpg"
+    },
+    {
+      "product_id": "go_cheese_pizza_block_200g",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2024-09-15",
+      "image": "IMG_5415.jpg",
+      "raw_ocr_snippet": "At Post Awasari Phata,Tal.Ambegoan, | Net Quantity: | Date of Manufacture: | ManufacturedBy:PARAGMILKFOODSLTD. | Pune,Maharashtra-410503. | (ndufalltaxes) | Batch No.:",
+      "crop_path": "backend/storage/benchmarks/fn_crops/go_cheese_pizza_block_200g__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "go_cheese_pizza_block_200g",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-06-15",
+      "image": "IMG_5415.jpg",
+      "raw_ocr_snippet": "(ndufalltaxes) | Batch No.: | USEBY: | www.parag.com | customercare@parag.com | 1006001020431 | Aopmuosoo",
+      "crop_path": "backend/storage/benchmarks/fn_crops/go_cheese_pizza_block_200g__expiry_date.jpg"
+    },
+    {
+      "product_id": "foodira_fresh_paneer",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2024-10-18",
+      "image": "IMG_5418.jpg",
+      "raw_ocr_snippet": "PANEER | FOODIBA | G | ssaT Lic.No.11415010000035 | PICTURE | 81l906078200002 | m | PLEASESCANQRCCODE",
+      "crop_path": "backend/storage/benchmarks/fn_crops/foodira_fresh_paneer__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "foodira_fresh_paneer",
+      "field": "consumer_care",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "care@foodira.com",
+      "image": "IMG_5418.jpg",
+      "raw_ocr_snippet": "PANEER | FOODIBA | G | ssaT Lic.No.11415010000035 | PICTURE | 81l906078200002 | m | PLEASESCANQRCCODE",
+      "crop_path": "backend/storage/benchmarks/fn_crops/foodira_fresh_paneer__consumer_care.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "mrp",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "Rs. 60.00",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__mrp.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "net_quantity",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "1 kg",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__net_quantity.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "2024-10-25",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "2024-10-31",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__expiry_date.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "manufacturer",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "Sri Murugan Food Products, Chennai",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__manufacturer.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "consumer_care",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "044-22445566",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__consumer_care.jpg"
+    },
+    {
+      "product_id": "sri_murugan_idli_batter",
+      "field": "fssai_license",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "12418008000554",
+      "image": "IMG_5419.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (PANEER, FRESH, SRIMURUGAN, IDLI-DOSA, DIFF, BATTER)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/sri_murugan_idli_batter__fssai_license.jpg"
+    },
+    {
+      "product_id": "milky_mist_paneer_200g",
+      "field": "consumer_care",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "customercare@milkymist.com",
+      "image": "IMG_5420.jpg",
+      "raw_ocr_snippet": "Information | CHOLESTEROL | 5. | CALCIUM | SODIUM | Seing | 20mg | on2000kcaldiet",
+      "crop_path": "backend/storage/benchmarks/fn_crops/milky_mist_paneer_200g__consumer_care.jpg"
+    },
+    {
+      "product_id": "amul_cheese_slices_10n",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2024-08-20",
+      "image": "IMG_5423.jpg",
+      "raw_ocr_snippet": "WHICHEVERISEARLIERINSIDECONTENTSNOTTOBESOLDOOSE | DONOTBUYTHEPACKIFFOUNDOPENED ORDAMAGED | ForMP\uff08lfaltaxes\uff09DatfPackaing\uff08Pkd\uff09Expiry\uff08x\uff09 | Batch No.(BN),see below. | Nutritional Informatirn | 10 servings percontainer | Serving size",
+      "crop_path": "backend/storage/benchmarks/fn_crops/amul_cheese_slices_10n__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "amul_cheese_slices_10n",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-05-20",
+      "image": "IMG_5423.jpg",
+      "raw_ocr_snippet": "WHICHEVERISEARLIERINSIDECONTENTSNOTTOBESOLDOOSE | DONOTBUYTHEPACKIFFOUNDOPENED ORDAMAGED | ForMP\uff08lfaltaxes\uff09DatfPackaing\uff08Pkd\uff09Expiry\uff08x\uff09 | Batch No.(BN),see below. | Nutritional Informatirn | 10 servings percontainer | Serving size",
+      "crop_path": "backend/storage/benchmarks/fn_crops/amul_cheese_slices_10n__expiry_date.jpg"
+    },
+    {
+      "product_id": "amul_cheese_slices_10n",
+      "field": "fssai_license",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "10012021000071",
+      "image": "IMG_5423.jpg",
+      "raw_ocr_snippet": "8Chiplets, | \u53e3 | unitaddress &FSSAILicense | 40Chiplets | No.pleaseeethtirtwo | characters of theBatchNo. | Marketedby:",
+      "crop_path": "backend/storage/benchmarks/fn_crops/amul_cheese_slices_10n__fssai_license.jpg"
+    },
+    {
+      "product_id": "hungritos_french_fries_500g",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-07-13",
+      "image": "IMG_5428.jpg",
+      "raw_ocr_snippet": "9.39 | DietaryFiberg) | Use By Date: | Total Sugar(g) | <0.5 | 38.50 | Added Sugarsg",
+      "crop_path": "backend/storage/benchmarks/fn_crops/hungritos_french_fries_500g__expiry_date.jpg"
+    },
+    {
+      "product_id": "hungritos_french_fries_500g",
+      "field": "fssai_license",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "10014021001265",
+      "image": "IMG_5428.jpg",
+      "raw_ocr_snippet": "(Donot ture | Customer Care Executive | 18002009575 | hungritos.com | MikandSoybasedproducts. | Peri-Peri | Manufacturedby*:",
+      "crop_path": "backend/storage/benchmarks/fn_crops/hungritos_french_fries_500g__fssai_license.jpg"
+    },
+    {
+      "product_id": "itc_master_chef_pizza_pocket",
+      "field": "mrp",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "Rs. 175.00",
+      "image": "IMG_5430.jpg",
+      "raw_ocr_snippet": "asalasylfuetwfthtuanhattuh | hatwhffdll | VEGGIEPIZZA POCKET: A pocket full f fun. All the clasicflavoursof a piza - chese, capsicum, onion, sweet cor and of course | EXPLORE OUR OTHER VARIANTS | oregano stuffed in a golden pocket. | EASY COOK | l",
+      "crop_path": "backend/storage/benchmarks/fn_crops/itc_master_chef_pizza_pocket__mrp.jpg"
+    },
+    {
+      "product_id": "itc_master_chef_pizza_pocket",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2024-09-01",
+      "image": "IMG_5430.jpg",
+      "raw_ocr_snippet": "Lic.No.10012031000312 | Contains Wheat, Soy and Milk.May contain Nut and Sulphite | Mfg Address:VistaProcessed FoodsPvt.Ltd,At:5thKM,SyNo.688/2,689 | 690,69agardlliillagall | NET WEIGHT: | 340g | Chittoor,AP-51735",
+      "crop_path": "backend/storage/benchmarks/fn_crops/itc_master_chef_pizza_pocket__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "itc_master_chef_pizza_pocket",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-05-31",
+      "image": "IMG_5430.jpg",
+      "raw_ocr_snippet": "LADAKH | /(PERg): | USEBY:",
+      "crop_path": "backend/storage/benchmarks/fn_crops/itc_master_chef_pizza_pocket__expiry_date.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "net_quantity",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "500 g",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__net_quantity.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "manufacturing_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "2024-08-10",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__manufacturing_date.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "2025-08-09",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__expiry_date.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "manufacturer",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "Mother Dairy Fruit & Vegetable Pvt Ltd, Mangolpuri, Delhi",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__manufacturer.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "consumer_care",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "1800 180 1018 / consumer.services@motherdairy.com",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__consumer_care.jpg"
+    },
+    {
+      "product_id": "mother_dairy_safal_corn",
+      "field": "fssai_license",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "NOT_IN_ANY_PHOTO",
+      "expected_draft_or_verified": "10014011001895",
+      "image": "IMG_5432.jpg",
+      "raw_ocr_snippet": "Draft inspection: only front/shelf photo present for product (neesy Con, Tpiangles, 150DP, 10, Safal Sweet Cotm-/50, MRP 100 DMitPrice)",
+      "crop_path": "backend/storage/benchmarks/fn_crops/mother_dairy_safal_corn__fssai_license.jpg"
+    },
+    {
+      "product_id": "britannia_marie_gold_50g",
+      "field": "expiry_date",
+      "status": "DRAFT_UNVERIFIED",
+      "classification": "OCR_MISSED",
+      "expected_draft_or_verified": "2025-03-04",
+      "image": "IMG_5439.jpg",
+      "raw_ocr_snippet": "MRP. | LOTNO. | USEBY | PKD | 22/08/26 | 0.15g | 150.00",
+      "crop_path": "backend/storage/benchmarks/fn_crops/britannia_marie_gold_50g__expiry_date.jpg"
+    }
+  ]
+}

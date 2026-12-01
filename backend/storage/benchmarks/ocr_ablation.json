@@ -1,0 +1,674 @@
+{
+  "rotated_panels": [
+    "IMG_5406.jpg",
+    "IMG_5407.jpg",
+    "IMG_5409.jpg",
+    "IMG_5410.jpg",
+    "IMG_5424.jpg",
+    "IMG_5431.jpg",
+    "IMG_5441.jpg"
+  ],
+  "dense_panels": [
+    "IMG_5408.jpg",
+    "IMG_5415.jpg",
+    "IMG_5418.jpg",
+    "IMG_5428.jpg",
+    "IMG_5430.jpg",
+    "IMG_5434.jpg",
+    "IMG_5444.jpg"
+  ],
+  "configs": {
+    "1280px_rot_on": {
+      "all_mean_ms": 9099.4,
+      "all_p50_ms": 8579.6,
+      "all_p95_ms": 13444.5,
+      "rotated_mean_ms": 11219.5,
+      "rotated_spans": 38,
+      "rotated_fields": 2,
+      "dense_mean_ms": 6979.2,
+      "dense_spans": 390,
+      "dense_fields": 53,
+      "per_image": {
+        "IMG_5406.jpg": {
+          "ms": 11666.6,
+          "spans": 5,
+          "rot_angle": 90,
+          "fields": []
+        },
+        "IMG_5407.jpg": {
+          "ms": 12431.7,
+          "spans": 6,
+          "rot_angle": 90,
+          "fields": [
+            "net_quantity"
+          ]
+        },
+        "IMG_5409.jpg": {
+          "ms": 11253.0,
+          "spans": 5,
+          "rot_angle": 270,
+          "fields": []
+        },
+        "IMG_5410.jpg": {
+          "ms": 8797.0,
+          "spans": 5,
+          "rot_angle": 270,
+          "fields": []
+        },
+        "IMG_5424.jpg": {
+          "ms": 10700.9,
+          "spans": 6,
+          "rot_angle": 90,
+          "fields": []
+        },
+        "IMG_5431.jpg": {
+          "ms": 8362.3,
+          "spans": 4,
+          "rot_angle": 90,
+          "fields": []
+        },
+        "IMG_5441.jpg": {
+          "ms": 15325.3,
+          "spans": 7,
+          "rot_angle": 90,
+          "fields": [
+            "consumer_care"
+          ]
+        },
+        "IMG_5408.jpg": {
+          "ms": 5851.2,
+          "spans": 36,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "consumer_care",
+            "fssai_license",
+            "manufacturer",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5415.jpg": {
+          "ms": 5226.2,
+          "spans": 22,
+          "rot_angle": 0,
+          "fields": [
+            "country_of_origin",
+            "fssai_license",
+            "net_quantity",
+            "pin_code",
+            "manufacturer",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5418.jpg": {
+          "ms": 7540.5,
+          "spans": 43,
+          "rot_angle": 0,
+          "fields": [
+            "fssai_license",
+            "manufacturer",
+            "mrp"
+          ]
+        },
+        "IMG_5428.jpg": {
+          "ms": 6216.4,
+          "spans": 91,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "net_quantity",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5430.jpg": {
+          "ms": 10267.0,
+          "spans": 101,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "generic_name",
+            "manufacturer",
+            "fssai_license",
+            "pin_code",
+            "consumer_care",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5434.jpg": {
+          "ms": 5957.0,
+          "spans": 47,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "fssai_license",
+            "pin_code",
+            "mrp",
+            "unit_sale_price",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5444.jpg": {
+          "ms": 7796.4,
+          "spans": 50,
+          "rot_angle": 0,
+          "fields": [
+            "manufacturer",
+            "pin_code",
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "consumer_care",
+            "country_of_origin",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        }
+      }
+    },
+    "1280px_rot_off": {
+      "all_mean_ms": 3543.3,
+      "all_p50_ms": 3033.7,
+      "all_p95_ms": 6319.1,
+      "rotated_mean_ms": 1806.8,
+      "rotated_spans": 8,
+      "rotated_fields": 0,
+      "dense_mean_ms": 5279.7,
+      "dense_spans": 390,
+      "dense_fields": 53,
+      "per_image": {
+        "IMG_5406.jpg": {
+          "ms": 1322.4,
+          "spans": 1,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5407.jpg": {
+          "ms": 2058.2,
+          "spans": 2,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5409.jpg": {
+          "ms": 1596.7,
+          "spans": 1,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5410.jpg": {
+          "ms": 1852.6,
+          "spans": 1,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5424.jpg": {
+          "ms": 1726.0,
+          "spans": 0,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5431.jpg": {
+          "ms": 1961.6,
+          "spans": 1,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5441.jpg": {
+          "ms": 2130.0,
+          "spans": 2,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5408.jpg": {
+          "ms": 5300.9,
+          "spans": 36,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "consumer_care",
+            "fssai_license",
+            "manufacturer",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5415.jpg": {
+          "ms": 3937.4,
+          "spans": 22,
+          "rot_angle": 0,
+          "fields": [
+            "country_of_origin",
+            "fssai_license",
+            "net_quantity",
+            "pin_code",
+            "manufacturer",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5418.jpg": {
+          "ms": 5719.3,
+          "spans": 43,
+          "rot_angle": 0,
+          "fields": [
+            "fssai_license",
+            "manufacturer",
+            "mrp"
+          ]
+        },
+        "IMG_5428.jpg": {
+          "ms": 5841.9,
+          "spans": 91,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "net_quantity",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5430.jpg": {
+          "ms": 7205.2,
+          "spans": 101,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "generic_name",
+            "manufacturer",
+            "fssai_license",
+            "pin_code",
+            "consumer_care",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5434.jpg": {
+          "ms": 4558.7,
+          "spans": 47,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "fssai_license",
+            "pin_code",
+            "mrp",
+            "unit_sale_price",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5444.jpg": {
+          "ms": 4394.7,
+          "spans": 50,
+          "rot_angle": 0,
+          "fields": [
+            "manufacturer",
+            "pin_code",
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "consumer_care",
+            "country_of_origin",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        }
+      }
+    },
+    "fullres_rot_on": {
+      "all_mean_ms": 8221.2,
+      "all_p50_ms": 8283.6,
+      "all_p95_ms": 11736.0,
+      "rotated_mean_ms": 7981.2,
+      "rotated_spans": 39,
+      "rotated_fields": 2,
+      "dense_mean_ms": 8461.2,
+      "dense_spans": 458,
+      "dense_fields": 59,
+      "per_image": {
+        "IMG_5406.jpg": {
+          "ms": 4247.9,
+          "spans": 4,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5407.jpg": {
+          "ms": 2652.6,
+          "spans": 7,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity"
+          ]
+        },
+        "IMG_5409.jpg": {
+          "ms": 12309.2,
+          "spans": 6,
+          "rot_angle": 270,
+          "fields": []
+        },
+        "IMG_5410.jpg": {
+          "ms": 11427.4,
+          "spans": 6,
+          "rot_angle": 270,
+          "fields": []
+        },
+        "IMG_5424.jpg": {
+          "ms": 10724.9,
+          "spans": 6,
+          "rot_angle": 90,
+          "fields": []
+        },
+        "IMG_5431.jpg": {
+          "ms": 10460.3,
+          "spans": 4,
+          "rot_angle": 90,
+          "fields": []
+        },
+        "IMG_5441.jpg": {
+          "ms": 4045.8,
+          "spans": 6,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care"
+          ]
+        },
+        "IMG_5408.jpg": {
+          "ms": 8492.3,
+          "spans": 74,
+          "rot_angle": 0,
+          "fields": [
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "net_quantity",
+            "consumer_care",
+            "fssai_license",
+            "pin_code",
+            "manufacturer",
+            "batch_number"
+          ]
+        },
+        "IMG_5415.jpg": {
+          "ms": 6552.2,
+          "spans": 26,
+          "rot_angle": 0,
+          "fields": [
+            "country_of_origin",
+            "fssai_license",
+            "net_quantity",
+            "consumer_care",
+            "manufacturer",
+            "pin_code",
+            "batch_number"
+          ]
+        },
+        "IMG_5418.jpg": {
+          "ms": 9141.0,
+          "spans": 64,
+          "rot_angle": 0,
+          "fields": [
+            "fssai_license",
+            "manufacturer",
+            "mrp",
+            "net_quantity",
+            "generic_name",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5428.jpg": {
+          "ms": 7995.6,
+          "spans": 98,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5430.jpg": {
+          "ms": 11054.3,
+          "spans": 89,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "generic_name",
+            "manufacturer",
+            "fssai_license",
+            "consumer_care",
+            "pin_code",
+            "batch_number"
+          ]
+        },
+        "IMG_5434.jpg": {
+          "ms": 7917.8,
+          "spans": 57,
+          "rot_angle": 0,
+          "fields": [
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "manufacturer",
+            "fssai_license",
+            "consumer_care",
+            "pin_code",
+            "mrp",
+            "unit_sale_price",
+            "net_quantity",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5444.jpg": {
+          "ms": 8075.0,
+          "spans": 50,
+          "rot_angle": 0,
+          "fields": [
+            "manufacturer",
+            "pin_code",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "consumer_care",
+            "country_of_origin",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        }
+      }
+    },
+    "fullres_rot_off": {
+      "all_mean_ms": 4365.1,
+      "all_p50_ms": 3937.6,
+      "all_p95_ms": 6900.0,
+      "rotated_mean_ms": 2591.0,
+      "rotated_spans": 27,
+      "rotated_fields": 2,
+      "dense_mean_ms": 6139.2,
+      "dense_spans": 458,
+      "dense_fields": 59,
+      "per_image": {
+        "IMG_5406.jpg": {
+          "ms": 2217.2,
+          "spans": 4,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5407.jpg": {
+          "ms": 3045.2,
+          "spans": 7,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity"
+          ]
+        },
+        "IMG_5409.jpg": {
+          "ms": 1909.3,
+          "spans": 2,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5410.jpg": {
+          "ms": 2717.5,
+          "spans": 3,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5424.jpg": {
+          "ms": 2641.2,
+          "spans": 3,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5431.jpg": {
+          "ms": 2149.2,
+          "spans": 2,
+          "rot_angle": 0,
+          "fields": []
+        },
+        "IMG_5441.jpg": {
+          "ms": 3457.4,
+          "spans": 6,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care"
+          ]
+        },
+        "IMG_5408.jpg": {
+          "ms": 6482.6,
+          "spans": 74,
+          "rot_angle": 0,
+          "fields": [
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "net_quantity",
+            "consumer_care",
+            "fssai_license",
+            "pin_code",
+            "manufacturer",
+            "batch_number"
+          ]
+        },
+        "IMG_5415.jpg": {
+          "ms": 4417.8,
+          "spans": 26,
+          "rot_angle": 0,
+          "fields": [
+            "country_of_origin",
+            "fssai_license",
+            "net_quantity",
+            "consumer_care",
+            "manufacturer",
+            "pin_code",
+            "batch_number"
+          ]
+        },
+        "IMG_5418.jpg": {
+          "ms": 6518.4,
+          "spans": 64,
+          "rot_angle": 0,
+          "fields": [
+            "fssai_license",
+            "manufacturer",
+            "mrp",
+            "net_quantity",
+            "generic_name",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5428.jpg": {
+          "ms": 6611.4,
+          "spans": 98,
+          "rot_angle": 0,
+          "fields": [
+            "consumer_care",
+            "manufacturer",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        },
+        "IMG_5430.jpg": {
+          "ms": 7435.9,
+          "spans": 89,
+          "rot_angle": 0,
+          "fields": [
+            "net_quantity",
+            "net_quantity",
+            "generic_name",
+            "manufacturer",
+            "fssai_license",
+            "consumer_care",
+            "pin_code",
+            "batch_number"
+          ]
+        },
+        "IMG_5434.jpg": {
+          "ms": 6054.4,
+          "spans": 57,
+          "rot_angle": 0,
+          "fields": [
+            "generic_name",
+            "net_quantity",
+            "net_quantity",
+            "manufacturer",
+            "fssai_license",
+            "consumer_care",
+            "pin_code",
+            "mrp",
+            "unit_sale_price",
+            "net_quantity",
+            "net_quantity",
+            "batch_number"
+          ]
+        },
+        "IMG_5444.jpg": {
+          "ms": 5453.8,
+          "spans": 50,
+          "rot_angle": 0,
+          "fields": [
+            "manufacturer",
+            "pin_code",
+            "net_quantity",
+            "net_quantity",
+            "mrp",
+            "consumer_care",
+            "country_of_origin",
+            "manufacturing_date",
+            "batch_number"
+          ]
+        }
+      }
+    }
+  }
+}

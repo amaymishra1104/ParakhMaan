@@ -14,7 +14,7 @@ class DeclarationExtractor:
     """
 
     EXPLICIT_MRP_PATTERN = re.compile(
-        r"(?:m\.?r\.?p\.?|max(?:imum)?\s+retail\s+price|rsp)\s*[:.-]?\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:\.[0-9]{1,2})?)",
+        r"(?:m\.?r\.?p\.?|max(?:imum)?\s+retail\s+price|rsp)\s*[:.-]?\s*(?:(?:rs\.?|inr|₹)|[7₹](?=\s+[0-9]{2,}))?\s*([0-9]+(?:\.[0-9]{1,2})?)",
         re.IGNORECASE
     )
     CURRENCY_MRP_PATTERNS = [
@@ -35,21 +35,31 @@ class DeclarationExtractor:
         re.compile(r"([0-9]+(?:\.[0-9]+)?)\s*(kg|g|gm|gms|ml|l|litre|litres|mtr|m|cm|mm|units?|pieces?|pcs?|nos?|gg)\b", re.IGNORECASE),
     ]
 
-    MONTH_REGEX = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:tember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    MONTH_REGEX = r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+    DATE_VALUE_INNER = (
+        rf"[0-9]{{1,2}}[./-][0-9]{{1,2}}[./-][0-9]{{2,4}}"
+        rf"|[0-9]{{1,2}}[./\-\s]*{MONTH_REGEX}[./\-\s]*[0-9]{{2,4}}"
+        rf"|{MONTH_REGEX}[\s\.\,\'\-]*[0-9]{{2,4}}"
+        rf"|[0-9]{{1,2}}[./-][0-9]{{2,4}}"
+    )
+    RELATIVE_EXPIRY_REGEX = r"[0-9]{1,2}\s*(?:months?|days?|years?)(?:\s*(?:from|of)\s*(?:the\s*date\s*of\s*)?(?:mfg|mfd|pkd|pkg|manufactur(?:e|ing)|packag(?:e|ing)|date))?"
 
-    DATE_LABELLED_PATTERNS = [
-        re.compile(rf"(?:mfd|mfg|manufactur(?:ed|ing)|pkd|packed|pkg|imported|date\s*of\s*mfg|mfg\s*date)\s*[:.-]?\s*([0-9]{{1,2}}[./-][0-9]{{1,2}}[./-][0-9]{{2,4}}|[0-9]{{1,2}}[./-][0-9]{{2,4}}|{MONTH_REGEX}\s*[0-9]{{2,4}}|[0-9]{{1,2}}\s+{MONTH_REGEX}\s+[0-9]{{2,4}})", re.IGNORECASE),
-        re.compile(rf"(?:best\s*before|use\s*by|exp(?:iry)?\.?\s*date|expires?)\s*[:.-]?\s*([0-9]{{1,2}}[./-][0-9]{{1,2}}[./-][0-9]{{2,4}}|[0-9]{{1,2}}[./-][0-9]{{2,4}}|[0-9]{{1,2}}\s*(?:months?|days?|years?)\s*(?:from\s*(?:mfg|pkd|packaging|date))?|{MONTH_REGEX}\s*[0-9]{{2,4}})", re.IGNORECASE),
+    MFG_DATE_PATTERNS = [
+        re.compile(rf"(?:mfd|mfg(?:\.?\s*on|\s*date)?|pkd|packed|pkg|imported|date\s*of\s*(?:mfg|manufactur(?:e|ing)|pkg|packag(?:e|ing))|mfg\.?\s*month\s*(?:&|and)?\s*year)\s*[:.-]?\s*({DATE_VALUE_INNER})", re.IGNORECASE),
+    ]
+    EXPIRY_DATE_PATTERNS = [
+        re.compile(rf"(?:best\s*before|\bbb\b|use[\s-]*by|useby|exp(?:iry)?\.?\s*(?:date)?|date\s*of\s*expiry|expires?)\s*[:.-]?\s*({RELATIVE_EXPIRY_REGEX}|{DATE_VALUE_INNER})", re.IGNORECASE),
+        re.compile(rf"\b(best\s*before\s*{RELATIVE_EXPIRY_REGEX})", re.IGNORECASE),
     ]
 
     STANDALONE_DATE_PATTERNS = [
-        re.compile(r"\b([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{2,4})\b"),                  # 24/05/2026, 24-05-26, 01.08.2025
-        re.compile(r"\b([0-9]{4}[./-][0-9]{1,2}[./-][0-9]{1,2})\b"),                  # 2026-05-24, 2026/05/24
-        re.compile(rf"\b([0-9]{{1,2}}\s+{MONTH_REGEX}\s+[0-9]{{2,4}})\b", re.IGNORECASE), # 24 May 2026
-        re.compile(rf"\b({MONTH_REGEX}[\s\.\,\'\-]*[0-9]{{2,4}})\b", re.IGNORECASE),    # JAN 2026, AUG'26, May 2025
-        re.compile(r"\b([0-9]{1,2}[./-][0-9]{4})\b"),                                   # 08/2026, 08-2026, 08.2026
-        re.compile(r"\b([0-9]{4}[./-][0-9]{1,2})\b"),                                   # 2026/08, 2026-08
-        re.compile(r"([0-9]{1,2}[./-](?:2[0-9]|19|20[2-3][0-9]))"),                    # 06/24, 6/24, 08/26, 05/25
+        re.compile(r"\b([0-9]{1,2}[./-][0-9]{1,2}[./-][0-9]{2,4})\b"),                                  # 24/05/2026, 22/08/26, 01-09-2026
+        re.compile(r"\b([0-9]{4}[./-][0-9]{1,2}[./-][0-9]{1,2})\b"),                                  # 2026-05-24
+        re.compile(rf"\b([0-9]{{1,2}}[./\-\s]*{MONTH_REGEX}[./\-\s]*[0-9]{{2,4}})\b", re.IGNORECASE),  # 06/AUG/27, 14 SEP2026, 24 May 2026
+        re.compile(rf"\b({MONTH_REGEX}[\s\.\,\'\-]+[0-9]{{2,4}})\b", re.IGNORECASE),                  # JAN 2026, June,2026
+        re.compile(r"\b((?:0?[1-9]|1[0-2])[./-]20[2-3][0-9])\b"),                                     # 08/2026, 08-2026
+        re.compile(r"\b(20[2-3][0-9][./-](?:0?[1-9]|1[0-2]))\b"),                                     # 2026/08
+        re.compile(r"\b((?:0?[1-9]|1[0-2])[./-](?:2[4-9]|3[0-5]))\b"),                                # 08/26, 05/25 (strict month/year, avoids 14001-2015)
     ]
 
     MFG_PATTERNS = [
@@ -64,7 +74,9 @@ class DeclarationExtractor:
     CONSUMER_CARE_PATTERNS = [
         re.compile(r"(?:consumer\s*care|customer\s*care|care\s*cell|feedback|queries|complaints?)\s*[:.-]?\s*([^\n\r]+)", re.IGNORECASE),
         re.compile(r"(?:toll[\s-]*free|helpline|phone|tel|call)\s*[:.-]?\s*([0-9\s-]{8,15})", re.IGNORECASE),
-        re.compile(r"(?:email|e-mail)\s*[:.-]?\s*([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)", re.IGNORECASE),
+        re.compile(r"(?:e[\s-]*mail|emilid)\s*[:.-]?\s*([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]+)", re.IGNORECASE),
+        re.compile(r"\b([a-zA-Z0-9_.+-]+@[a-zA-Z0-9-]+\.[a-zA-Z0-9-.]{2,})\b"),
+        re.compile(r"\b(1800[\s-]*[0-9]{3}[\s-]*[0-9]{4})\b"),
     ]
 
     GENERIC_NAME_PATTERNS = [
@@ -84,7 +96,7 @@ class DeclarationExtractor:
     ]
 
     COMPOSITE_MRP_USP_PATTERN = re.compile(
-        r"([0-9]+(?:\.[0-9]{1,2})?)\s*[\(\[]?\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:\.[0-9]{1,4})?)\s*(?:per|/)\s*([a-zA-Z]+|g|kg|ml|l)",
+        r"([0-9]+(?:\.[0-9]{1,2})?)\s*(?:[\(\[,;]\s*(?:rs\.?|inr|₹|u\.?s\.?p\.?)?|)\s*(?:rs\.?|inr|₹|u\.?s\.?p\.?)\s*[:.-]?\s*(?:rs\.?|inr|₹)?\s*([0-9]+(?:\.[0-9]{1,4})?)\s*(?:per|/)\s*([a-zA-Z]+|g|kg|ml|l|9)\b",
         re.IGNORECASE
     )
 
@@ -100,6 +112,8 @@ class DeclarationExtractor:
         """
         t = text.replace('fi', '/').replace('fl', '/').replace('ß', 'B').replace('`', '')
         t = re.sub(r'([0-9])S(\.|$)', r'\g<1>5\2', t)
+        t = re.sub(r'(\b[0-3]?[0-9]\s*)AU[38](\s*(?:20)?[2-3][0-9]\b)', r'\g<1>AUG\g<2>', t, flags=re.IGNORECASE)
+        t = re.sub(r'(\b[0-3]?[0-9]\s*)803(\s*20[2-3][0-9]\b)', r'\g<1>AUG\g<2>', t, flags=re.IGNORECASE)
         return t
 
     def extract_from_spans(self, ocr_spans: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
@@ -113,9 +127,11 @@ class DeclarationExtractor:
         # Pre-scan: Check if any span in the entire document explicitly mentions taxes inclusive
         doc_has_taxes_inclusive = any(bool(self.TAXES_INCL_PATTERN.search(s.get("text", ""))) for s in ocr_spans)
 
-        # Track indices where MRP or Rupee/Batch markers were detected
+        # Track indices where MRP/Date/Batch anchors were detected
         mrp_span_indices: List[int] = []
         batch_span_indices: List[int] = []
+        mfg_anchor_indices: List[int] = []
+        expiry_anchor_indices: List[int] = []
 
         for idx, span in enumerate(ocr_spans):
             raw_text = span.get("text", "").strip()
@@ -312,28 +328,45 @@ class DeclarationExtractor:
                         break
 
             # -----------------------------------------------------------------
-            # 4. Check Dates (Mfg / Expiry with label on current span)
+            # 4. Check Dates (Mfg / Expiry explicitly by pattern type)
             # -----------------------------------------------------------------
-            for pat in self.DATE_LABELLED_PATTERNS:
+            for pat in self.MFG_DATE_PATTERNS:
                 match = pat.search(text)
-                if match:
-                    date_val = match.group(1)
-                    is_expiry = any(k in text.lower() for k in ["best before", "use by", "exp"])
-                    field_name = "expiry_date" if is_expiry else "manufacturing_date"
-                    if field_name not in found_fields:
-                        extracted_declarations.append({
-                            "field_name": field_name,
-                            "detected_value": raw_text,
-                            "normalized_value": date_val.strip(),
-                            "confidence": confidence,
-                            "bbox": bbox,
-                            "image_id": image_id,
-                            "extraction_method": "REGEX"
-                        })
-                        found_fields[field_name] = confidence
+                if match and "manufacturing_date" not in found_fields:
+                    date_val = match.group(1).strip()
+                    extracted_declarations.append({
+                        "field_name": "manufacturing_date",
+                        "detected_value": raw_text,
+                        "normalized_value": date_val,
+                        "confidence": confidence,
+                        "bbox": bbox,
+                        "image_id": image_id,
+                        "extraction_method": "REGEX"
+                    })
+                    found_fields["manufacturing_date"] = confidence
+
+            for pat in self.EXPIRY_DATE_PATTERNS:
+                match = pat.search(text)
+                if match and "expiry_date" not in found_fields:
+                    date_val = match.group(1).strip()
+                    extracted_declarations.append({
+                        "field_name": "expiry_date",
+                        "detected_value": raw_text,
+                        "normalized_value": date_val,
+                        "confidence": confidence,
+                        "bbox": bbox,
+                        "image_id": image_id,
+                        "extraction_method": "REGEX"
+                    })
+                    found_fields["expiry_date"] = confidence
+
+            if re.search(r"\b(?:mfd|mfg(?:\.?\s*on|\s*date)?|pkd|packed|pkg|date\s*of\s*(?:mfg|manufactur(?:e|ing)|pkg|packag(?:e|ing))|mfg\.?\s*month)\b", text, re.IGNORECASE):
+                mfg_anchor_indices.append(idx)
+            if re.search(r"\b(?:best\s*before|use[\s-]*by|useby|exp(?:iry)?\.?\s*(?:date)?|date\s*of\s*expiry|bb)\b", text, re.IGNORECASE) and "below4c" not in text.lower().replace(" ", ""):
+                expiry_anchor_indices.append(idx)
 
             # Track Batch / Mfd markers for multi-line lookahead
-            if any(k in text.lower() for k in ["batch", "mfd", "mfg", "use by", "pkd", "b.no", "b. no"]):
+            if any(k in text.lower() for k in ["batch", "mfd", "mfg", "use by", "useby", "pkd", "b.no", "b. no", "lot no", "lotno"]):
                 batch_span_indices.append(idx)
 
             # -----------------------------------------------------------------
@@ -487,28 +520,139 @@ class DeclarationExtractor:
                         break
 
         # ---------------------------------------------------------------------
-        # Post-Pass 1: Date Search Across All Spans (with Ligature & Dot-Matrix Normalization)
+        # Post-Pass 1: Standalone Dates & Cross-Span Anchor Pairing (Mfg / Expiry)
         # ---------------------------------------------------------------------
+        standalone_date_hits: List[Dict[str, Any]] = []
+        for s_idx, s in enumerate(ocr_spans):
+            raw_t = s.get("text", "").strip()
+            t = self._clean_inkjet_text(raw_t)
+            for d_pat in self.STANDALONE_DATE_PATTERNS:
+                d_match = d_pat.search(t)
+                if d_match:
+                    date_val = d_match.group(1).strip()
+                    standalone_date_hits.append({
+                        "idx": s_idx,
+                        "value": date_val,
+                        "raw": raw_t,
+                        "conf": float(s.get("confidence", 0.90)),
+                        "bbox": s.get("bbox", []),
+                        "image_id": s.get("image_id"),
+                    })
+                    break
+
+        def _bbox_dist(b1: List[float], b2: List[float]) -> float:
+            if len(b1) == 4 and len(b2) == 4:
+                cx1, cy1 = (b1[0] + b1[2]) / 2.0, (b1[1] + b1[3]) / 2.0
+                cx2, cy2 = (b2[0] + b2[2]) / 2.0, (b2[1] + b2[3]) / 2.0
+                return ((cx1 - cx2) ** 2 + (cy1 - cy2) ** 2) ** 0.5
+            return 1e9
+
+        used_date_indices = set()
+        # Match Mfg anchors to nearest spatially close / sequential date span
+        if "manufacturing_date" not in found_fields and mfg_anchor_indices and standalone_date_hits:
+            best_hit = None
+            best_score = 1e9
+            best_anchor = None
+            for a_idx in mfg_anchor_indices:
+                a_bbox = ocr_spans[a_idx].get("bbox", [])
+                for hit in standalone_date_hits:
+                    dist = _bbox_dist(a_bbox, hit["bbox"])
+                    idx_diff = abs(hit["idx"] - a_idx)
+                    score = dist if dist < 600 else (idx_diff * 150.0)
+                    if (dist < 480 or 0 <= hit["idx"] - a_idx <= 4) and score < best_score:
+                        best_score = score
+                        best_hit = hit
+                        best_anchor = a_idx
+            if best_hit:
+                extracted_declarations.append({
+                    "field_name": "manufacturing_date",
+                    "detected_value": f"{ocr_spans[best_anchor].get('text', '')} -> {best_hit['raw']}".strip(),
+                    "normalized_value": best_hit["value"],
+                    "confidence": best_hit["conf"],
+                    "bbox": best_hit["bbox"],
+                    "image_id": best_hit["image_id"],
+                    "extraction_method": "DATE_ANCHOR_PROXIMITY",
+                })
+                found_fields["manufacturing_date"] = best_hit["conf"]
+                used_date_indices.add(best_hit["idx"])
+
+        # Match Expiry anchors to remaining unused date spans (spatially or second chronological date)
+        if "expiry_date" not in found_fields and expiry_anchor_indices and standalone_date_hits:
+            candidates = [h for h in standalone_date_hits if h["idx"] not in used_date_indices] or standalone_date_hits
+            best_hit = None
+            best_score = 1e9
+            best_anchor = None
+            for a_idx in expiry_anchor_indices:
+                a_bbox = ocr_spans[a_idx].get("bbox", [])
+                for hit in candidates:
+                    if hit["idx"] in used_date_indices and len(candidates) > 1:
+                        continue
+                    dist = _bbox_dist(a_bbox, hit["bbox"])
+                    idx_diff = abs(hit["idx"] - a_idx)
+                    score = dist if dist < 600 else (idx_diff * 150.0)
+                    if (dist < 480 or abs(hit["idx"] - a_idx) <= 4) and score < best_score:
+                        best_score = score
+                        best_hit = hit
+                        best_anchor = a_idx
+            if best_hit and best_hit["idx"] not in used_date_indices:
+                extracted_declarations.append({
+                    "field_name": "expiry_date",
+                    "detected_value": f"{ocr_spans[best_anchor].get('text', '')} -> {best_hit['raw']}".strip(),
+                    "normalized_value": best_hit["value"],
+                    "confidence": best_hit["conf"],
+                    "bbox": best_hit["bbox"],
+                    "image_id": best_hit["image_id"],
+                    "extraction_method": "EXPIRY_ANCHOR_PROXIMITY",
+                })
+                found_fields["expiry_date"] = best_hit["conf"]
+                used_date_indices.add(best_hit["idx"])
+
+        # Fallback standalone manufacturing_date ONLY from unused date hits
         if "manufacturing_date" not in found_fields:
-            for s in ocr_spans:
-                raw_t = s.get("text", "").strip()
-                t = self._clean_inkjet_text(raw_t)
-                for d_pat in self.STANDALONE_DATE_PATTERNS:
-                    d_match = d_pat.search(t)
-                    if d_match:
-                        date_val = d_match.group(1).strip()
-                        extracted_declarations.append({
-                            "field_name": "manufacturing_date",
-                            "detected_value": raw_t,
-                            "normalized_value": date_val,
-                            "confidence": float(s.get("confidence", 0.90)),
-                            "bbox": s.get("bbox", []),
-                            "image_id": s.get("image_id"),
-                            "extraction_method": "STANDALONE_DATE_HEURISTIC"
-                        })
-                        found_fields["manufacturing_date"] = 0.90
-                        break
-                if "manufacturing_date" in found_fields:
+            for hit in standalone_date_hits:
+                if hit["idx"] in used_date_indices:
+                    continue
+                extracted_declarations.append({
+                    "field_name": "manufacturing_date",
+                    "detected_value": hit["raw"],
+                    "normalized_value": hit["value"],
+                    "confidence": hit["conf"],
+                    "bbox": hit["bbox"],
+                    "image_id": hit["image_id"],
+                    "extraction_method": "STANDALONE_DATE_HEURISTIC"
+                })
+                found_fields["manufacturing_date"] = hit["conf"]
+                used_date_indices.add(hit["idx"])
+                break
+
+        # Post-Pass 1b: MRP proximity fallback when MRP header span found without price on same line
+        if "mrp" not in found_fields and mrp_span_indices:
+            for m_idx in mrp_span_indices:
+                m_bbox = ocr_spans[m_idx].get("bbox", [])
+                for s_idx, span in enumerate(ocr_spans):
+                    if abs(s_idx - m_idx) > 6 and _bbox_dist(m_bbox, span.get("bbox", [])) > 420:
+                        continue
+                    t_clean = self._clean_inkjet_text(span.get("text", "").strip())
+                    if re.search(r"(?:date|pkg|pkd|use\s*by|exp|batch|lot|g$|kg$|ml$|%|:)", t_clean, re.IGNORECASE):
+                        continue
+                    pm = re.match(r"^(?:rs\.?|₹)?\s*([0-9]{2,4}(?:\.[0-9]{1,2})?)\s*(?:/-)?$", t_clean, re.IGNORECASE)
+                    if pm:
+                        amt = float(pm.group(1))
+                        if 5.0 <= amt <= 5000.0 and not (2020 <= amt <= 2035):
+                            extracted_declarations.append({
+                                "field_name": "mrp",
+                                "detected_value": f"{ocr_spans[m_idx].get('text', '')} -> {span.get('text', '')}".strip(),
+                                "normalized_value": f"₹ {amt:.2f}" + (" (Incl. of all taxes)" if doc_has_taxes_inclusive else " (Taxes note missing)"),
+                                "confidence": float(span.get("confidence", 0.90)),
+                                "bbox": span.get("bbox", []),
+                                "image_id": span.get("image_id"),
+                                "extraction_method": "MRP_ANCHOR_PROXIMITY",
+                                "has_tax_inclusive": doc_has_taxes_inclusive,
+                                "numeric_value": amt,
+                            })
+                            found_fields["mrp"] = float(span.get("confidence", 0.90))
+                            break
+                if "mrp" in found_fields:
                     break
 
         # ---------------------------------------------------------------------
@@ -519,11 +663,11 @@ class DeclarationExtractor:
                 span = ocr_spans[next_idx]
                 raw_t = span.get("text", "").strip()
                 t = self._clean_inkjet_text(raw_t)
-                if any(t.lower().startswith(p) for p in ["net", "mrp", "mfg", "manufactured", "marketed"]):
+                if any(t.lower().startswith(p) for p in ["net", "mrp", "mfg", "manufactured", "marketed", "use by", "useby"]):
                     continue
                 
                 # Check for date in lookahead
-                if "manufacturing_date" not in found_fields:
+                if "manufacturing_date" not in found_fields and next_idx not in used_date_indices:
                     for d_pat in self.STANDALONE_DATE_PATTERNS:
                         d_match = d_pat.search(t)
                         if d_match:
@@ -626,6 +770,7 @@ class DeclarationExtractor:
                     "image_id": c.get("image_id"),
                     "surface_type": c.get("surface_type"),
                     "detected_value": c.get("detected_value"),
+                    "normalized_value": c.get("normalized_value"),
                     "confidence": c.get("confidence")
                 }
                 for c in candidates

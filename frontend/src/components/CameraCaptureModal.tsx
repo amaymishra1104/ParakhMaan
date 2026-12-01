@@ -80,11 +80,20 @@ export default function CameraCaptureModal({
         description: sg?.message || 'No inspectable package detected'
       };
     }
-    if (sg?.status === 'POOR_QUALITY' || sg?.reason === 'BLUR_DETECTED') {
+    const dec = (liveResult.decision || liveResult.outcome || '').toUpperCase();
+    if (dec.includes('DEFECT') || (liveResult.detections && liveResult.detections.length > 0)) {
+      const lowQual = (liveResult as any).low_image_quality;
+      return {
+        label: 'DEFECTIVE',
+        colorClass: 'bg-red-600 text-white',
+        description: `${liveResult.detections.length} defect(s) detected${lowQual ? ' (low image quality)' : ''}`
+      };
+    }
+    if (sg?.status === 'POOR_QUALITY' || sg?.reason === 'BLUR_DETECTED' || dec === 'RETAKE_PHOTO') {
       return {
         label: 'HOLD STEADY',
         colorClass: 'bg-amber-600 text-white animate-pulse',
-        description: sg?.message || 'Image blurry. Hold steady for focus.'
+        description: sg?.message || 'Low image quality — retake photo or hold steady.'
       };
     }
     if (isAnalyzing) {
@@ -92,14 +101,6 @@ export default function CameraCaptureModal({
         label: 'ANALYZING',
         colorClass: 'bg-indigo-600 text-white',
         description: 'Processing model inference...'
-      };
-    }
-    const dec = (liveResult.decision || liveResult.outcome || '').toUpperCase();
-    if (dec.includes('DEFECT') || (liveResult.detections && liveResult.detections.length > 0)) {
-      return {
-        label: 'DEFECTIVE',
-        colorClass: 'bg-red-600 text-white',
-        description: `${liveResult.detections.length} defect(s) detected`
       };
     }
     if (dec.includes('REVIEW') || dec.includes('MANUAL')) {

@@ -38,7 +38,10 @@ def test_scenario_1_valid_packaged_product():
         {"surface_type": "FRONT", "quality_score": 0.95, "blur": False, "glare": False, "is_empty": False},
         {"surface_type": "BACK", "quality_score": 0.95, "blur": False, "glare": False, "is_empty": False}
     ]
-    results = engine.evaluate_inspection(decls, images, category="PACKAGED_FOOD")
+    results = engine.evaluate_inspection(
+        decls, images, category="PACKAGED_FOOD",
+        pack_height_mm=150.0, pack_width_mm=100.0
+    )
     outcome = engine.compute_overall_outcome(results)
     assert outcome == "PASS"
 
@@ -178,7 +181,10 @@ def test_scenario_9_multiple_surfaces():
         {"surface_type": "BACK", "quality_score": 0.90, "blur": False, "glare": False, "is_empty": False},
         {"surface_type": "SIDE", "quality_score": 0.88, "blur": False, "glare": False, "is_empty": False}
     ]
-    results = engine.evaluate_inspection(decls, images)
+    results = engine.evaluate_inspection(
+        decls, images,
+        pack_height_mm=150.0, pack_width_mm=100.0
+    )
     outcome = engine.compute_overall_outcome(results)
     assert outcome == "PASS"
 

@@ -17,10 +17,25 @@ def _build_insp_dict(insp: Inspection) -> dict:
         "product_name": insp.product_name,
         "brand_name": insp.brand_name,
         "category": insp.category,
+        "location": insp.location,
         "status": insp.status,
         "overall_outcome": insp.overall_outcome,
+        "pack_height_mm": insp.pack_height_mm,
+        "pack_width_mm": insp.pack_width_mm,
+        "pack_depth_mm": insp.pack_depth_mm,
+        "package_shape": insp.package_shape,
         "created_at": insp.created_at,
         "final_remarks": insp.final_remarks,
+        "images": [
+            {
+                "id": img.id,
+                "surface_type": img.surface_type,
+                "file_path": img.file_path,
+                "original_filename": img.original_filename,
+                "quality_score": img.quality_score,
+            }
+            for img in insp.images
+        ],
         "compliance_results": [r.__dict__ for r in insp.compliance_results],
         "declarations": [d.__dict__ for d in insp.declarations],
         "reviewer_actions": [a.__dict__ for a in insp.reviewer_actions]
@@ -33,13 +48,6 @@ def get_pdf_report(id: str, db: Session = Depends(get_db)):
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
         raise HTTPException(status_code=404, detail="Inspection not found")
-
-    if insp.report_path and os.path.exists(insp.report_path):
-        return FileResponse(
-            insp.report_path,
-            media_type="application/pdf",
-            filename=os.path.basename(insp.report_path)
-        )
 
     insp_dict = _build_insp_dict(insp)
     path = pdf_report_service.generate_inspection_report(insp_dict)

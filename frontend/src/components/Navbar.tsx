@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Shield, PlusCircle, LayoutDashboard, FileText, RefreshCw, BookOpen, Scale, ScanSearch, BarChart3 } from 'lucide-react';
@@ -24,6 +24,16 @@ export default function Navbar() {
   const [seeding, setSeeding] = useState(false);
   const [seedSuccess, setSeedSuccess] = useState(false);
   const [ragOpen, setRagOpen] = useState(false);
+  const [activeUser, setActiveUser] = useState<{ full_name?: string; role?: string } | null>(null);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem('user');
+      if (raw) setActiveUser(JSON.parse(raw));
+    } catch {
+      // ignore
+    }
+  }, [pathname]);
 
   const isDefectMode = pathname.startsWith('/defects');
   const navLinks = isDefectMode ? DEFECT_LINKS : LEGAL_LINKS;
@@ -148,20 +158,24 @@ export default function Navbar() {
                 <span>{seeding ? 'Seeding...' : seedSuccess ? 'Seeded!' : 'Load Demo Data'}</span>
               </button>
 
-              {/* Officer Badge */}
-              <div className="flex items-center gap-2.5 pl-2 border-l border-[#e6e6e6]">
+              {/* Officer Badge / Switch Role Link */}
+              <Link
+                href="/login"
+                className="flex items-center gap-2.5 pl-2 border-l border-[#e6e6e6] hover:opacity-80 transition-opacity"
+                title="Sign in or switch RBAC officer role"
+              >
                 <div className="w-8 h-8 rounded-full bg-[#213183] text-white flex items-center justify-center font-bold text-xs">
-                  {isDefectMode ? 'QC' : 'LM'}
+                  {activeUser?.role ? activeUser.role.slice(0, 2) : (isDefectMode ? 'QC' : 'LM')}
                 </div>
                 <div className="hidden xl:block text-left">
                   <p className="text-xs font-semibold text-[#000000] leading-none">
-                    {isDefectMode ? 'Quality Inspector' : 'Inspector #8821'}
+                    {activeUser?.full_name || (isDefectMode ? 'Quality Inspector' : 'Inspector #8821')}
                   </p>
                   <p className="text-[10px] text-[#615d59] leading-tight">
-                    {isDefectMode ? 'Final QC Station' : 'North Zone Division'}
+                    {activeUser?.role ? `Role: ${activeUser.role}` : (isDefectMode ? 'Final QC Station' : 'North Zone Division')}
                   </p>
                 </div>
-              </div>
+              </Link>
             </div>
           </div>
         </div>

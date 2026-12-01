@@ -34,6 +34,7 @@ export interface PackageImage {
     surface_visible: boolean;
     sharpness_score?: number;
     is_empty?: boolean;
+    retake_required?: boolean;
     issues: string[];
     defect_scan?: DefectScanMeta & { frame_index?: number; timestamp_ms?: number };
   };
@@ -136,6 +137,10 @@ export interface Inspection {
   created_by_id?: string;
   location?: string;
   notes?: string;
+  pack_height_mm?: number | null;
+  pack_width_mm?: number | null;
+  pack_depth_mm?: number | null;
+  package_shape?: string;
   final_remarks?: string;
   report_path?: string;
   image_count?: number;
@@ -232,6 +237,10 @@ export interface DefectInspection {
   overall_outcome: DefectOutcome | string;
   location?: string;
   notes?: string;
+  pack_height_mm?: number | null;
+  pack_width_mm?: number | null;
+  pack_depth_mm?: number | null;
+  package_shape?: string;
   final_remarks?: string;
   report_path?: string;
   image_count?: number;

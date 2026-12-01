@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, B
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, require_roles
 from app.models.all_models import (
     User, Inspection, Image as ImageModel, Declaration, ComplianceResult, AuditEvent
 )
@@ -33,7 +33,7 @@ LEGAL_MODE = "LEGAL_METROLOGY"
 def create_inspection(
     req: InspectionCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     count = db.query(Inspection).filter(Inspection.inspection_mode == LEGAL_MODE).count() + 1
     while db.query(Inspection).filter(Inspection.inspection_number == f"INSP-2026-{count:04d}").first():
@@ -48,6 +48,10 @@ def create_inspection(
         category=req.category,
         location=req.location,
         notes=req.notes,
+        pack_height_mm=req.pack_height_mm,
+        pack_width_mm=req.pack_width_mm,
+        pack_depth_mm=req.pack_depth_mm,
+        package_shape=(req.package_shape or "RECTANGULAR").upper(),
         created_by_id=current_user.id,
         status="DRAFT",
         overall_outcome="PENDING"
@@ -106,6 +110,10 @@ def list_inspections(
             "created_by_id": insp.created_by_id,
             "location": insp.location,
             "notes": insp.notes,
+            "pack_height_mm": insp.pack_height_mm,
+            "pack_width_mm": insp.pack_width_mm,
+            "pack_depth_mm": insp.pack_depth_mm,
+            "package_shape": insp.package_shape or "RECTANGULAR",
             "final_remarks": insp.final_remarks,
             "report_path": insp.report_path,
             "image_count": img_count,
@@ -114,6 +122,36 @@ def list_inspections(
         }
         results.append(InspectionResponse(**insp_dict))
     return results
+
+@router.patch("/{id}", response_model=InspectionDetailResponse)
+def update_inspection(
+    id: str,
+    req: InspectionUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
+):
+    insp = db.query(Inspection).filter(Inspection.id == id).first()
+    if not insp:
+        raise HTTPException(status_code=404, detail="Inspection not found")
+
+    update_data = req.model_dump(exclude_unset=True)
+    for key, val in update_data.items():
+        if key == "package_shape" and val:
+            val = val.upper()
+        setattr(insp, key, val)
+    db.commit()
+    db.refresh(insp)
+
+    audit = AuditEvent(
+        inspection_id=id,
+        user_id=current_user.id,
+        event_type="INSPECTION_UPDATED",
+        description=f"Inspection metadata/dimensions updated by {current_user.full_name}",
+        state_after=update_data
+    )
+    db.add(audit)
+    db.commit()
+    return insp
 
 @router.get("/{id}", response_model=InspectionDetailResponse)
 def get_inspection_detail(id: str, db: Session = Depends(get_db)):
@@ -128,7 +166,7 @@ async def upload_inspection_image(
     file: UploadFile = File(...),
     surface_type: str = Form("FRONT"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
@@ -140,8 +178,11 @@ async def upload_inspection_image(
     # Perform OpenCV image quality analysis
     quality_meta = image_quality_analyzer.analyze(file_path)
 
-    # Perform OCR
-    ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
+    if quality_meta.get("retake_required"):
+        ocr_spans = []
+    else:
+        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
 
     image = ImageModel(
         inspection_id=id,
@@ -180,7 +221,7 @@ def capture_camera_image(
     id: str,
     payload: dict = Body(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     """
     Accepts Base64 image captured directly from PC webcam or mobile camera.
@@ -205,8 +246,11 @@ def capture_camera_image(
     # Quality check
     quality_meta = image_quality_analyzer.analyze(file_path)
 
-    # OCR extraction
-    ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
+    if quality_meta.get("retake_required"):
+        ocr_spans = []
+    else:
+        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
 
     image = ImageModel(
         inspection_id=id,
@@ -245,7 +289,7 @@ def delete_inspection_image(
     id: str,
     image_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     img = db.query(ImageModel).filter(ImageModel.id == image_id, ImageModel.inspection_id == id).first()
     if not img:
@@ -261,16 +305,16 @@ def delete_inspection_image(
     db.commit()
     return {"message": "Image deleted successfully"}
 
-@router.post("/{id}/process")
+@router.post("/{id}/process", response_model=InspectionDetailResponse)
 def process_inspection_pipeline(
     id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     """
     Executes the deterministic AI compliance pipeline:
     1. Collects all image OCR spans
-    2. Extracts structured declarations
+    2. Extracts structured declarations per surface
     3. Runs category classification
     4. Evaluates Deterministic Rule Engine
     5. Calculates overall outcome (PASS / REVIEW / POSSIBLE_NON_COMPLIANCE)
@@ -288,36 +332,62 @@ def process_inspection_pipeline(
     insp.status = "PROCESSING"
     db.commit()
 
-    # 1. Aggregate all OCR spans and image metadata (with automatic live re-extraction fallback)
-    all_spans = []
-    images_meta = []
+    # 1. Aggregate all OCR spans and image metadata (suppress OCR on blurry/low-res images)
     all_text = []
+    images_meta = []
+    per_image_decls = []
 
     for img in insp.images:
-        spans = img.ocr_raw_data or []
-        # If spans are missing or only contain placeholder text, run real OCR extraction
-        has_real_text = any(s.get("text") and s.get("text") != "[Detected Text Region]" for s in spans)
-        if not has_real_text and os.path.exists(img.file_path):
-            spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
-            img.ocr_raw_data = spans
-            db.commit()
-
         q_meta = img.quality_metadata or {}
+        is_retake = bool(
+            q_meta.get("retake_required")
+            or q_meta.get("is_empty")
+            or (img.quality_score == 0.0)
+            or q_meta.get("blur", False)
+            or not q_meta.get("resolution_ok", True)
+        )
+        if is_retake:
+            spans = []
+            if img.ocr_raw_data:
+                img.ocr_raw_data = []
+                db.commit()
+        else:
+            spans = img.ocr_raw_data or []
+            has_real_text = any(s.get("text") and s.get("text") != "[Detected Text Region]" for s in spans)
+            if not has_real_text and os.path.exists(img.file_path):
+                spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
+                img.ocr_raw_data = spans
+                db.commit()
+
         images_meta.append({
             "image_id": img.id,
             "surface_type": img.surface_type,
             "quality_score": img.quality_score,
             "blur": q_meta.get("blur", False),
             "glare": q_meta.get("glare", False),
+            "resolution_ok": q_meta.get("resolution_ok", True),
             "is_empty": q_meta.get("is_empty", False) or (img.quality_score == 0.0),
+            "retake_required": is_retake,
             "surface_visible": q_meta.get("surface_visible", True),
             "sharpness_score": q_meta.get("sharpness_score", 0.0),
             "edge_density": q_meta.get("edge_density", 0.0),
             "issues": q_meta.get("issues", [])
         })
+
         for s in spans:
-            all_spans.append(s)
+            if not s.get("image_id"):
+                s["image_id"] = img.id
+            if not s.get("surface_type"):
+                s["surface_type"] = img.surface_type
             all_text.append(s.get("text", ""))
+
+        if spans:
+            img_decls = declaration_extractor.extract_from_spans(spans)
+            for d in img_decls:
+                d["surface_type"] = img.surface_type
+                if not d.get("image_id"):
+                    d["image_id"] = img.id
+            per_image_decls.append(img_decls)
 
     text_corpus = " ".join(all_text)
 
@@ -326,8 +396,7 @@ def process_inspection_pipeline(
     insp.category = cat_result["category"]
 
     # 3. Extract Statutory Declarations and Merge across all uploaded surfaces
-    raw_decls = declaration_extractor.extract_from_spans(all_spans)
-    extracted_decls = declaration_extractor.merge_multi_view_declarations(raw_decls, images_meta)
+    extracted_decls = declaration_extractor.merge_multi_view_declarations(per_image_decls, images_meta)
 
     # Clean existing declarations and store new ones
     db.query(Declaration).filter(Declaration.inspection_id == id).delete()
@@ -350,7 +419,11 @@ def process_inspection_pipeline(
         declarations=extracted_decls,
         images_metadata=images_meta,
         category=insp.category,
-        is_imported=("imported" in text_corpus.lower() or "country of origin" in text_corpus.lower())
+        is_imported=("imported" in text_corpus.lower() or "country of origin" in text_corpus.lower()),
+        pack_height_mm=insp.pack_height_mm,
+        pack_width_mm=insp.pack_width_mm,
+        pack_depth_mm=insp.pack_depth_mm,
+        package_shape=insp.package_shape or "RECTANGULAR"
     )
 
     # Store compliance results
@@ -379,10 +452,30 @@ def process_inspection_pipeline(
     insp.status = "REVIEW" if overall_outcome == "REVIEW" else "FINALIZED"
     db.commit()
 
-    # Generate initial PDF report
+    # Generate initial PDF report (including uploaded photo evidence)
     try:
-        insp_detail = get_inspection_detail(id, db)
-        report_path = pdf_report_service.generate_inspection_report(insp_detail.__dict__)
+        insp_report_data = {
+            "id": insp.id,
+            "inspection_number": insp.inspection_number,
+            "product_name": insp.product_name,
+            "brand_name": insp.brand_name,
+            "category": insp.category,
+            "location": insp.location,
+            "status": insp.status,
+            "overall_outcome": insp.overall_outcome,
+            "inspector_name": current_user.full_name,
+            "final_remarks": insp.final_remarks,
+            "pack_height_mm": insp.pack_height_mm,
+            "pack_width_mm": insp.pack_width_mm,
+            "pack_depth_mm": insp.pack_depth_mm,
+            "package_shape": insp.package_shape,
+            "created_at": insp.created_at,
+            "images": [img.__dict__ for img in insp.images],
+            "compliance_results": [r.__dict__ for r in insp.compliance_results],
+            "declarations": [d.__dict__ for d in insp.declarations],
+            "reviewer_actions": [a.__dict__ for a in insp.reviewer_actions],
+        }
+        report_path = pdf_report_service.generate_inspection_report(insp_report_data)
         insp.report_path = report_path
         db.commit()
     except Exception as e:
@@ -406,11 +499,17 @@ def finalize_inspection(
     id: str,
     req: InspectionFinalizeRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
         raise HTTPException(status_code=404, detail="Inspection not found")
+
+    if insp.status == "FINALIZED" and req.override_status and (current_user.role or "").upper() not in ("SUPERVISOR", "ADMIN"):
+        raise HTTPException(
+            status_code=403,
+            detail="Only SUPERVISOR or ADMIN can override an already finalized inspection outcome."
+        )
 
     insp.status = "FINALIZED"
     if req.override_status:
@@ -419,18 +518,24 @@ def finalize_inspection(
         insp.final_remarks = req.final_remarks
     db.commit()
 
-    # Re-generate PDF with final signoff
+    # Re-generate PDF with final signoff and photo evidence
     insp_dict = {
         "id": insp.id,
         "inspection_number": insp.inspection_number,
         "product_name": insp.product_name,
         "brand_name": insp.brand_name,
         "category": insp.category,
+        "location": insp.location,
         "status": insp.status,
         "overall_outcome": insp.overall_outcome,
         "inspector_name": current_user.full_name,
         "final_remarks": insp.final_remarks,
+        "pack_height_mm": insp.pack_height_mm,
+        "pack_width_mm": insp.pack_width_mm,
+        "pack_depth_mm": insp.pack_depth_mm,
+        "package_shape": insp.package_shape,
         "created_at": insp.created_at,
+        "images": [img.__dict__ for img in insp.images],
         "compliance_results": [r.__dict__ for r in insp.compliance_results],
         "declarations": [d.__dict__ for d in insp.declarations],
         "reviewer_actions": [a.__dict__ for a in insp.reviewer_actions]
@@ -478,10 +583,10 @@ def get_image_heatmap(id: str, image_id: str, db: Session = Depends(get_db)):
 def reprocess_inspection(
     id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     """
-    Forces live re-extraction with native WinOCR across all images and re-runs Rule Engine.
+    Re-checks quality, runs live OCR on valid images, and re-runs the Rule Engine.
     """
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
@@ -489,8 +594,14 @@ def reprocess_inspection(
 
     for img in insp.images:
         if os.path.exists(img.file_path):
-            spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
-            img.ocr_raw_data = spans
+            quality_meta = image_quality_analyzer.analyze(img.file_path)
+            img.quality_score = quality_meta["quality_score"]
+            img.quality_metadata = quality_meta
+            if quality_meta.get("retake_required"):
+                img.ocr_raw_data = []
+            else:
+                spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
+                img.ocr_raw_data = spans
     db.commit()
 
     return process_inspection_pipeline(id, db, current_user)
@@ -532,7 +643,10 @@ async def get_llm_status():
     return await llm_service.check_ollama_status()
 
 @router.post("/llm/config")
-def update_llm_config(payload: dict = Body(...)):
+def update_llm_config(
+    payload: dict = Body(...),
+    current_user: User = Depends(require_roles("ADMIN"))
+):
     """
     Updates LLM base URL and active model.
     """

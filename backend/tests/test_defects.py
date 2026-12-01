@@ -35,13 +35,13 @@ def test_clean_surface_passes():
     ("DISCOLOURATION", "REVIEW"),
 ])
 def test_each_defect_type_is_detected(defect, expected_outcome):
-    result = detector.detect(synthesize_surface_sample([defect]))
+    result = detector.detect(synthesize_surface_sample([defect]), sensitive_mode=True)
     assert _types(result) == {defect}
     assert result["outcome"] == expected_outcome
 
 
 def test_scratch_and_crack_are_distinguished():
-    result = detector.detect(synthesize_surface_sample(["SCRATCH", "CRACK"]))
+    result = detector.detect(synthesize_surface_sample(["SCRATCH", "CRACK"]), sensitive_mode=True)
     by_type = {d["defect_type"]: d for d in result["detections"]}
     assert set(by_type) == {"SCRATCH", "CRACK"}
     assert by_type["CRACK"]["metrics"]["tortuosity"] > by_type["SCRATCH"]["metrics"]["tortuosity"]
@@ -55,13 +55,13 @@ def test_textured_surface_does_not_hide_or_invent_defects(defects):
     rng = np.random.default_rng(3)
     img = synthesize_surface_sample(defects).astype(np.float32)
     img += rng.normal(0, 14, img.shape[:2]).astype(np.float32)[..., None]
-    result = detector.detect(np.clip(img, 0, 255).astype(np.uint8))
+    result = detector.detect(np.clip(img, 0, 255).astype(np.uint8), sensitive_mode=True)
     assert _types(result) == set(defects)
 
 
 def test_dimensional_anomaly_on_notched_part():
-    clean = detector.detect(synthesize_surface_sample([], product_on_background=True))
-    notched = detector.detect(synthesize_surface_sample([], product_on_background=True, notch=True))
+    clean = detector.detect(synthesize_surface_sample([], product_on_background=True), sensitive_mode=True)
+    notched = detector.detect(synthesize_surface_sample([], product_on_background=True, notch=True), sensitive_mode=True)
     assert clean["detections"] == []
     assert _types(notched) == {"DIMENSIONAL_ANOMALY"}
     assert notched["product_mask_used"] is True
@@ -71,17 +71,17 @@ def test_golden_reference_suppresses_design_features():
     # A printed band is "discolouration" on its own, but not when the golden sample has it too.
     img = synthesize_surface_sample([])
     cv2.rectangle(img, (0, 0), (img.shape[1], 90), (40, 60, 150), -1)
-    assert "DISCOLOURATION" in _types(detector.detect(img))
-    assert detector.detect(img, img.copy())["detections"] == []
+    assert "DISCOLOURATION" in _types(detector.detect(img, sensitive_mode=True))
+    assert detector.detect(img, img.copy(), sensitive_mode=True)["detections"] == []
 
     with_scratch = img.copy()
     cv2.line(with_scratch, (200, 400), (600, 480), (230, 232, 235), 2, cv2.LINE_AA)
-    assert _types(detector.detect(with_scratch, img)) == {"SCRATCH"}
+    assert _types(detector.detect(with_scratch, img, sensitive_mode=True)) == {"SCRATCH"}
 
 
 def test_bboxes_are_in_original_coordinates_when_downscaled():
     img = synthesize_surface_sample(["CRACK"], size=(1440, 1920))
-    result = detector.detect(img)
+    result = detector.detect(img, sensitive_mode=True)
     assert result["image_size"] == [1920, 1440]
     x1, y1, x2, y2 = result["detections"][0]["bbox"]
     assert x2 > 1000 and y2 > 600  # crack is drawn in the right half
@@ -140,12 +140,12 @@ def test_defect_inspection_api_flow(tmp_path):
     assert insp["inspection_number"].startswith("DEF-")
     insp_id = insp["id"]
 
-    # Image analysis
+    # Image analysis (classical OpenCV heuristic sensitive_mode enabled for brushed metal sample)
     img = synthesize_surface_sample(["SCRATCH", "CRACK"])
     res = client.post(
         f"/api/v1/defects/inspections/{insp_id}/analyze",
         files={"file": ("panel.jpg", _jpeg(img), "image/jpeg")},
-        data={"surface_type": "TOP"},
+        data={"surface_type": "TOP", "sensitive_mode": "true"},
     )
     assert res.status_code == 200, res.text
     body = res.json()
@@ -189,7 +189,7 @@ def test_defect_inspection_api_flow(tmp_path):
         vid = client.post(
             f"/api/v1/defects/inspections/{insp_id}/video",
             files={"file": ("clip.avi", f.read(), "video/x-msvideo")},
-            data={"sample_fps": "5", "max_frames": "4"},
+            data={"sample_fps": "5", "max_frames": "4", "sensitive_mode": "true"},
         )
     assert vid.status_code == 200, vid.text
     summary = vid.json()
@@ -232,7 +232,7 @@ def test_clean_surface_inspection_passes_via_api():
 def test_live_frame_endpoint():
     img = synthesize_surface_sample(["SCRATCH"])
     b64 = "data:image/jpeg;base64," + base64.b64encode(_jpeg(img)).decode()
-    res = client.post("/api/v1/defects/analyze-frame", json={"image_base64": b64, "max_side": 640})
+    res = client.post("/api/v1/defects/analyze-frame", json={"image_base64": b64, "max_side": 640, "sensitive_mode": True})
     assert res.status_code == 200
     data = res.json()
     assert data["image_size"] == [960, 720]

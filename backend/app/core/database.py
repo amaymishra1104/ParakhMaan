@@ -18,6 +18,10 @@ Base = declarative_base()
 # was first created are back-filled here: (table, column, DDL type + default).
 _ADDED_COLUMNS = [
     ("inspections", "inspection_mode", "VARCHAR(30) DEFAULT 'LEGAL_METROLOGY'"),
+    ("inspections", "pack_height_mm", "FLOAT"),
+    ("inspections", "pack_width_mm", "FLOAT"),
+    ("inspections", "pack_depth_mm", "FLOAT"),
+    ("inspections", "package_shape", "VARCHAR(50) DEFAULT 'RECTANGULAR'"),
 ]
 
 def run_lightweight_migrations() -> None:

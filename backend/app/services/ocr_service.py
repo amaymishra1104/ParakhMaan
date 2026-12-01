@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import cv2
 import numpy as np
@@ -43,6 +44,7 @@ class OCRService:
         self.engine_name = "RAPID_OCR_ONNX"
         self._rapid_ocr = None
         self._easyocr_reader = None
+        self.last_best_angle = 0
         self._init_primary_engine()
 
     def _init_primary_engine(self):
@@ -70,17 +72,17 @@ class OCRService:
 
         self.engine_name = "FALLBACK_OCR"
 
-    def preprocess_image_for_ocr(self, img: np.ndarray) -> np.ndarray:
+    def preprocess_image_for_ocr(self, img: np.ndarray, max_dim_limit: Optional[int] = 1800) -> np.ndarray:
         """
         Enhances packaging text, dot-matrix inkjet markings, and contrast.
-        Clamps dimensions for CPU performance.
+        Clamps dimensions for CPU performance when max_dim_limit is set.
         """
         h, w = img.shape[:2]
         max_dim = max(h, w)
         
-        # Clamp large photos to 1280px max side for low-end CPU efficiency (<= 5s scan)
-        if max_dim > 1280:
-            scale = 1280.0 / float(max_dim)
+        # Clamp photos to max_dim_limit (default 1800px) preserving small statutory print
+        if max_dim_limit is not None and max_dim > max_dim_limit:
+            scale = float(max_dim_limit) / float(max_dim)
             img = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
         elif max_dim < 700:
             scale = 1.4
@@ -101,18 +103,18 @@ class OCRService:
 
     @staticmethod
     def _unrotate_box(bbox: List[float], angle: int, orig_w: int, orig_h: int) -> List[float]:
-        """Maps bounding box in rotated coordinate space back to original image coordinates."""
+        """Maps bounding box from rotated image coordinates back to pre-rotation (orig_w, orig_h) coordinates."""
         if angle == 0:
             return bbox
         x1, y1, x2, y2 = bbox
         corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2)]
         unrot = []
         for xr, yr in corners:
-            if angle == 90:  # ROTATE_90_CLOCKWISE
+            if angle == 90:  # ROTATE_90_CLOCKWISE: (xr, yr) = (orig_h - 1 - y, x)
                 unrot.append((yr, orig_h - 1 - xr))
             elif angle == 180:  # ROTATE_180
                 unrot.append((orig_w - 1 - xr, orig_h - 1 - yr))
-            elif angle == 270:  # ROTATE_90_COUNTERCLOCKWISE
+            elif angle == 270:  # ROTATE_90_COUNTERCLOCKWISE: (xr, yr) = (y, orig_w - 1 - x)
                 unrot.append((orig_w - 1 - yr, xr))
             else:
                 unrot.append((xr, yr))
@@ -156,7 +158,119 @@ class OCRService:
             return best_angle
         return 0
 
-    def extract_text(self, image_path: str, image_id: Optional[str] = None, surface_type: str = "FRONT") -> List[Dict[str, Any]]:
+    _INKJET_ANCHOR_RE = re.compile(
+        r"(?:\bm\.?r\.?p\b|\bpkd\b|\bmfd\b|\bmfg\b|\buse[\s-]*by\b|\buseby\b|\bexp(?:iry)?\b|\bdate\s*of\b|\bbest\s*before\b|\blot\s*no\b|\bbatch\s*no)",
+        re.IGNORECASE,
+    )
+
+    def _extract_inkjet_roi_spans(
+        self, orig_img: np.ndarray, existing_spans: List[OCRSpan], image_id: Optional[str]
+    ) -> List[OCRSpan]:
+        """
+        Targets dot-matrix / inkjet batch, MRP, and PKD/EXP/USEBY panels with
+        2x cubic upscale and adaptive thresholding to recover faint stippled print.
+        """
+        if self._rapid_ocr is None or not existing_spans:
+            return []
+
+        anchors = [
+            s for s in existing_spans
+            if len(s.text) <= 45 and self._INKJET_ANCHOR_RE.search(s.text)
+        ]
+        if not anchors:
+            return []
+
+        orig_h, orig_w = orig_img.shape[:2]
+        # Cluster anchors spatially (within 650px) so unrelated mentions don't stretch crop across whole image
+        clusters: List[List[OCRSpan]] = []
+        for a in anchors:
+            acx = (a.bbox[0] + a.bbox[2]) / 2.0
+            acy = (a.bbox[1] + a.bbox[3]) / 2.0
+            placed = False
+            for cl in clusters:
+                ccx = sum((s.bbox[0] + s.bbox[2]) / 2.0 for s in cl) / len(cl)
+                ccy = sum((s.bbox[1] + s.bbox[3]) / 2.0 for s in cl) / len(cl)
+                if abs(acx - ccx) <= 650 and abs(acy - ccy) <= 650:
+                    cl.append(a)
+                    placed = True
+                    break
+            if not placed:
+                clusters.append([a])
+
+        clusters.sort(key=len, reverse=True)
+        existing_texts = {s.text.strip().lower() for s in existing_spans}
+        extra_spans: List[OCRSpan] = []
+
+        for cl in clusters[:1]:
+            xs1 = [s.bbox[0] for s in cl]
+            ys1 = [s.bbox[1] for s in cl]
+            xs2 = [s.bbox[2] for s in cl]
+            ys2 = [s.bbox[3] for s in cl]
+            x1 = max(0, int(min(xs1) - 180))
+            y1 = max(0, int(min(ys1) - 160))
+            x2 = min(orig_w, int(max(xs2) + 420))
+            y2 = min(orig_h, int(max(ys2) + 260))
+            if (x2 - x1) < 40 or (y2 - y1) < 40:
+                continue
+
+            roi = orig_img[y1:y2, x1:x2]
+            up = cv2.resize(roi, None, fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+            up_h, up_w = up.shape[:2]
+            gray_up = cv2.cvtColor(up, cv2.COLOR_BGR2GRAY)
+            blur_g = cv2.GaussianBlur(gray_up, (3, 3), 0)
+            adapt = cv2.adaptiveThreshold(
+                blur_g, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C, cv2.THRESH_BINARY, 31, 11
+            )
+            adapt_bgr = cv2.cvtColor(adapt, cv2.COLOR_GRAY2BGR)
+
+            vert_count = sum(1 for s in cl if (s.bbox[3] - s.bbox[1]) > 1.35 * max(1.0, s.bbox[2] - s.bbox[0]))
+            try_angles = [90, 270] if vert_count > len(cl) / 2.0 else [0]
+            best_res: List[Any] = []
+            best_ang = try_angles[0]
+            for ang in try_angles:
+                target = adapt_bgr
+                if ang == 90:
+                    target = cv2.rotate(adapt_bgr, cv2.ROTATE_90_CLOCKWISE)
+                elif ang == 270:
+                    target = cv2.rotate(adapt_bgr, cv2.ROTATE_90_COUNTERCLOCKWISE)
+                res, _ = self._rapid_ocr(target, use_cls=True)
+                res = res or []
+                if len(res) > len(best_res):
+                    best_res = res
+                    best_ang = ang
+
+            for item in best_res:
+                pts = item[0]
+                txt = self._clean_ocr_text(item[1])
+                conf = float(item[2])
+                if not txt or conf < 0.35 or txt.lower() in existing_texts:
+                    continue
+                xs = [p[0] for p in pts]
+                ys = [p[1] for p in pts]
+                unrot = self._unrotate_box([min(xs), min(ys), max(xs), max(ys)], best_ang, up_w, up_h)
+                fx1 = x1 + unrot[0] / 2.0
+                fy1 = y1 + unrot[1] / 2.0
+                fx2 = x1 + unrot[2] / 2.0
+                fy2 = y1 + unrot[3] / 2.0
+                extra_spans.append(OCRSpan(
+                    text=txt,
+                    confidence=conf,
+                    bbox=[fx1, fy1, fx2, fy2],
+                    image_id=image_id,
+                ))
+                existing_texts.add(txt.lower())
+
+        return extra_spans
+
+    def extract_text(
+        self,
+        image_path: str,
+        image_id: Optional[str] = None,
+        surface_type: str = "FRONT",
+        max_dim_limit: Optional[int] = 1800,
+        enable_rotation_fallback: bool = True,
+        enable_inkjet_roi: bool = True
+    ) -> List[Dict[str, Any]]:
         if not os.path.exists(image_path):
             return []
 
@@ -192,21 +306,21 @@ class OCRService:
                 return [span.to_dict() for span in sidecar_meta]
 
         # Apply adaptive preprocessing
-        enhanced_img = self.preprocess_image_for_ocr(img)
+        enhanced_img = self.preprocess_image_for_ocr(img, max_dim_limit=max_dim_limit)
 
         # -------------------------------------------------------------
         # 1. Primary Engine: RapidOCR (ONNX Runtime)
         # -------------------------------------------------------------
         if self._rapid_ocr is not None:
             try:
-                target_h, target_w = enhanced_img.shape[:2]
+                enh_h, enh_w = enhanced_img.shape[:2]
                 # Fast direct pass with internal angle classifier (cls) enabled
                 results, _ = self._rapid_ocr(enhanced_img, use_cls=True)
                 best_angle = 0
                 ocr_target = enhanced_img
 
                 # If low confidence or sparse text lines (< 4 lines), conditionally check thumbnail orientation
-                if not results or len(results) < 4:
+                if enable_rotation_fallback and (not results or len(results) < 4):
                     best_angle = self._determine_best_orientation(enhanced_img)
                     if best_angle != 0:
                         if best_angle == 90:
@@ -215,19 +329,11 @@ class OCRService:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_180)
                         elif best_angle == 270:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_90_COUNTERCLOCKWISE)
-                        target_h, target_w = ocr_target.shape[:2]
                         results, _ = self._rapid_ocr(ocr_target, use_cls=True)
+                self.last_best_angle = best_angle
 
                 if results:
                     spans: List[OCRSpan] = []
-                    # Compute scale between ocr_target and original dimensions
-                    if best_angle in (90, 270):
-                        scale_x = orig_w / float(target_h)
-                        scale_y = orig_h / float(target_w)
-                    else:
-                        scale_x = orig_w / float(target_w)
-                        scale_y = orig_h / float(target_h)
-
                     for item in results:
                         pts = item[0]
                         txt = self._clean_ocr_text(item[1])
@@ -240,13 +346,13 @@ class OCRService:
                         bx1, by1 = min(xs), min(ys)
                         bx2, by2 = max(xs), max(ys)
 
-                        # Unrotate box back to original coordinates
-                        unrot_box = self._unrotate_box([bx1, by1, bx2, by2], best_angle, target_w, target_h)
+                        # Unrotate box back to pre-rotation enhanced_img coordinates
+                        unrot_box = self._unrotate_box([bx1, by1, bx2, by2], best_angle, enh_w, enh_h)
                         # Scale to original image coordinates
-                        fx1 = unrot_box[0] * (orig_w / float(enhanced_img.shape[1]))
-                        fy1 = unrot_box[1] * (orig_h / float(enhanced_img.shape[0]))
-                        fx2 = unrot_box[2] * (orig_w / float(enhanced_img.shape[1]))
-                        fy2 = unrot_box[3] * (orig_h / float(enhanced_img.shape[0]))
+                        fx1 = unrot_box[0] * (orig_w / float(enh_w))
+                        fy1 = unrot_box[1] * (orig_h / float(enh_h))
+                        fx2 = unrot_box[2] * (orig_w / float(enh_w))
+                        fy2 = unrot_box[3] * (orig_h / float(enh_h))
 
                         spans.append(OCRSpan(
                             text=txt,
@@ -255,8 +361,11 @@ class OCRService:
                             image_id=image_id
                         ))
 
-                    if spans:
-                        return [s.to_dict() for s in spans]
+                    if enable_inkjet_roi and spans:
+                        spans.extend(self._extract_inkjet_roi_spans(img, spans, image_id))
+
+                    return [s.to_dict() for s in spans]
+                return []
             except Exception as e_rapid:
                 pass
 

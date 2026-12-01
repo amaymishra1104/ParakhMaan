@@ -9,7 +9,7 @@ import numpy as np
 
 from app.core.config import settings
 
-DEFECT_TYPES = ["SCRATCH", "CRACK", "DENT", "DISCOLOURATION", "DIMENSIONAL_ANOMALY"]
+DEFECT_TYPES = ["SCRATCH", "CRACK", "DENT", "DISCOLOURATION", "DIMENSIONAL_ANOMALY", "PACKAGE_DAMAGE"]
 SEVERITY_ORDER = {"LOW": 0, "MEDIUM": 1, "HIGH": 2, "CRITICAL": 3}
 
 # Class names used by public surface-defect datasets (NEU-DET, GC10-DET, MVTec AD, ...)
@@ -22,6 +22,8 @@ MODEL_CLASS_ALIASES = {
     "oil_spot": "DISCOLOURATION", "patches": "DISCOLOURATION", "rolled-in_scale": "DISCOLOURATION",
     "rust": "DISCOLOURATION", "contamination": "DISCOLOURATION",
     "deformation": "DIMENSIONAL_ANOMALY", "misshapen": "DIMENSIONAL_ANOMALY", "dimensional": "DIMENSIONAL_ANOMALY",
+    "damaged": "PACKAGE_DAMAGE", "damage": "PACKAGE_DAMAGE", "package_damage": "PACKAGE_DAMAGE",
+    "box_broken": "PACKAGE_DAMAGE", "broken": "PACKAGE_DAMAGE", "package_broken": "PACKAGE_DAMAGE",
 }
 
 
@@ -186,6 +188,16 @@ class DefectDetector:
                 with open(names_path, "r", encoding="utf-8") as f:
                     self._classes = [line.strip() for line in f if line.strip()]
 
+        # Check output tensor shape to confirm class count (e.g. 1-class YOLOv8n has shape [1, 5, 8400])
+        if self._session is not None:
+            try:
+                out_shape = self._session.get_outputs()[0].shape
+                if len(out_shape) == 3 and out_shape[1] == 5:
+                    if not self._classes or len(self._classes) != 1:
+                        self._classes = ["damaged"]
+            except Exception:
+                pass
+
     def switch_precision(self, precision: str) -> Dict[str, Any]:
         """Dynamically switches detector between FP32 and INT8 quantization modes."""
         prec = precision.upper()
@@ -217,6 +229,8 @@ class DefectDetector:
             "jetson_profile_available": os.path.exists(jetson_profile),
             "model_classes": self._classes,
             "model_error": self._model_error,
+            "use_heuristics_default": settings.DEFECT_USE_HEURISTICS,
+            "model_conf_threshold": settings.DEFECT_MODEL_CONF_THRESHOLD,
             "defect_types": DEFECT_TYPES + ["UNSUPERVISED_ANOMALY"],
         }
 
@@ -243,8 +257,9 @@ class DefectDetector:
         use_unsupervised_anomaly: bool = False,
         run_scene_gate: bool = False,
         is_live: bool = False,
-        skip_heuristics: bool = False,
+        skip_heuristics: Optional[bool] = None,
         enrolled_only: bool = False,
+        sensitive_mode: bool = False,
     ) -> Dict[str, Any]:
         t0 = time.perf_counter()
         h0, w0 = image.shape[:2]
@@ -289,7 +304,15 @@ class DefectDetector:
             backends.append("ONNX")
 
         product_mask_used = False
-        should_run_opencv = not skip_heuristics and (self.backend in ("opencv", "hybrid") or not use_model)
+        if use_model:
+            heuristics_enabled = bool(
+                sensitive_mode
+                or (skip_heuristics is False)
+                or (skip_heuristics is None and settings.DEFECT_USE_HEURISTICS)
+            )
+        else:
+            heuristics_enabled = skip_heuristics is not True
+        should_run_opencv = heuristics_enabled and (self.backend in ("opencv", "hybrid") or not use_model)
         if should_run_opencv:
             cv_dets, product_mask_used = self._detect_opencv(work, ref_work)
             for d in cv_dets:
@@ -874,8 +897,9 @@ class DefectDetector:
         canvas[: resized.shape[0], : resized.shape[1]] = resized
 
         if self._session is not None:
-            # ONNXRuntime inference session
-            blob = (canvas.astype(np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
+            # ONNXRuntime inference session (Ultralytics YOLOv8 expects RGB float32 in [0, 1])
+            rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
+            blob = (rgb.astype(np.float32) / 255.0).transpose(2, 0, 1)[None, ...]
             outputs = self._session.run(None, {self._input_name: blob})
             out = np.squeeze(outputs[0])
         elif self._net is not None:
@@ -888,14 +912,25 @@ class DefectDetector:
         if out.ndim != 2:
             return []
         if out.shape[0] < out.shape[1]:
-            out = out.T  # YOLOv8 layout emits (4 + classes, N)
+            out = out.T  # YOLOv8 layout emits (4 + classes, N) -> (N, 4 + classes)
 
         boxes, scores = out[:, :4], out[:, 4:]
         if self._classes and scores.shape[1] == len(self._classes) + 1:
             scores = scores[:, 1:] * scores[:, :1]  # YOLOv5 layout with objectness
-        class_ids = scores.argmax(axis=1)
-        confs = scores.max(axis=1)
-        keep = confs >= max(0.65, settings.DEFECT_MODEL_CONF_THRESHOLD)
+
+        # Handle 1-class (e.g. YOLOv8n-Damage output shape [1, 5, 8400]) vs legacy multi-class
+        is_single_damage = (scores.shape[1] == 1) or (
+            len(self._classes) == 1 and self.canonical_type(self._classes[0]) == "PACKAGE_DAMAGE"
+        )
+        if scores.shape[1] == 1:
+            class_ids = np.zeros(scores.shape[0], dtype=np.int32)
+            confs = scores[:, 0]
+        else:
+            class_ids = scores.argmax(axis=1)
+            confs = scores.max(axis=1)
+
+        conf_thresh = float(settings.DEFECT_MODEL_CONF_THRESHOLD) if is_single_damage else max(0.65, float(settings.DEFECT_MODEL_CONF_THRESHOLD))
+        keep = confs >= conf_thresh
         boxes, class_ids, confs = boxes[keep], class_ids[keep], confs[keep]
         if len(confs) == 0:
             return []
@@ -903,13 +938,20 @@ class DefectDetector:
         xywh = []
         for cx, cy, bw, bh in boxes:
             xywh.append([float((cx - bw / 2) / r), float((cy - bh / 2) / r), float(bw / r), float(bh / r)])
-        idxs = cv2.dnn.NMSBoxes(xywh, confs.astype(float).tolist(), max(0.65, settings.DEFECT_MODEL_CONF_THRESHOLD), 0.45)
+        idxs = cv2.dnn.NMSBoxes(xywh, confs.astype(float).tolist(), conf_thresh, 0.45)
 
         dets = []
         for i in np.array(idxs).flatten():
             x, y, bw, bh = xywh[i]
             cid = int(class_ids[i])
-            name = self._classes[cid] if cid < len(self._classes) else f"class_{cid}"
+            if cid < len(self._classes):
+                name = self._classes[cid]
+            elif len(self._classes) == 1:
+                name = self._classes[0]
+            elif scores.shape[1] == 1:
+                name = "damaged"
+            else:
+                name = f"class_{cid}"
             dets.append({
                 "defect_type": self.canonical_type(name),
                 "bbox": [x, y, x + bw, y + bh],
@@ -974,6 +1016,8 @@ def grade_severity(det: Dict[str, Any]) -> str:
     if dtype == "DIMENSIONAL_ANOMALY":
         worst = max(m.get("aspect_deviation", 0.0), m.get("area_deviation", 0.0), m.get("notch_depth_ratio", 0.0))
         return "CRITICAL" if worst >= 0.15 else "HIGH"
+    if dtype == "PACKAGE_DAMAGE":
+        return "CRITICAL" if det.get("confidence", 0) >= 0.7 or area >= 0.08 else "HIGH"
     # Unmapped model classes
     return "HIGH" if det.get("confidence", 0) >= 0.7 else "MEDIUM"
 
@@ -988,6 +1032,9 @@ def compute_outcome(detections: List[Dict[str, Any]], quality_issue: bool = Fals
             if d.get("severity") in ("CRITICAL", "HIGH"):
                 return "DEFECTIVE"
         elif is_model:
+            pkg_thr = float(settings.DEFECT_MODEL_CONF_THRESHOLD)
+            if d.get("defect_type") == "PACKAGE_DAMAGE" and d.get("confidence", 0) >= pkg_thr:
+                return "DEFECTIVE"
             if d.get("severity") in ("CRITICAL", "HIGH") and d.get("confidence", 0) >= 0.5:
                 return "DEFECTIVE"
         elif d.get("detector") == "OPENCV":
