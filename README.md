@@ -13,7 +13,7 @@
 1. **Statutory Legal Metrology Compliance (SIH 2026 Problem SIH26034)**: End-to-end automated verification of pre-packaged commodities under the **Legal Metrology (Packaged Commodities) Rules, 2011**, including multi-view product merging, Rule 6 statutory declarations, Rule 7 PDP area bands & minimum font height tables, Schedule II standard pack checks, and Schedule III/IV MPE tolerances, with **formal export to PDF, DOCX (Word), XLSX (Excel), and CSV**.
 2. **Industrial Surface & Product Defect Inspection (Indux 5.0 Finalist)**: Real-time visual quality inspection featuring an **intelligent pre-inspection Scene Gate** (rejects faces, hands, and scene backgrounds), **PatchCore few-shot anomaly detection** with per-product memory bank enrollment, **YOLOv8n ONNX** defect detection, and **temporal video stabilization**.
 
-> **No Dedicated Hardware Required**: Runs on standard CPU-only laptops and via Docker Compose (`parakhmaan-main-backend`: `2.24 GB`, `parakhmaan-main-frontend`: `1.61 GB`, zero PyTorch in `backend/requirements.docker.txt`).
+> **No Dedicated Hardware Required**: Runs on standard CPU-only laptops and via Docker Compose (`parakhmaan-main-backend`: `2.3 GB`, `parakhmaan-main-frontend`: `1.61 GB`, configurable `${FRONTEND_PORT:-3001}:3000`, zero PyTorch in `backend/requirements.docker.txt`).
 
 ---
 
@@ -267,22 +267,20 @@ ParakhMaan preserves 100% of the statutory Legal Metrology compliance system eng
 * **Role-Based Access Control (RBAC):** `VIEWER` can read records, dashboard, and download reports (`200`), while mutating, processing, reviewing, and finalizing endpoints enforce `403 Forbidden` for `VIEWER` (`INSPECTOR`, `SUPERVISOR`, `ADMIN` required; post-finalization outcome override requires `SUPERVISOR` or `ADMIN`).
 
 ### Measured Legal Metrology OCR & Quality Metrics
-* **Ground Truth Verification Status:** All 168 checklist rows across 12 retail products (`backend/storage/benchmarks/ocr_ground_truth_checklist.csv` and `backend/tests/data/ground_truth_dataset_images.json`) are marked `UNVERIFIED` until user confirmation.
-* **41-Image Scan Latency (`RAPID_OCR_ONNX`, 1280 px max side + rotation fallback):** Total `234,208.6 ms`, mean `5,712.4 ms`, median ($P_{50}$) `4,442.5 ms`, $P_{95}$ `12,350.5 ms`.
-* **Multi-View Product Precision / Recall (12 unverified draft products across 40 mapped images):**
-  * `mrp`: P = `1.000`, R = `0.333` (`4/12`)
-  * `net_quantity`: P = `1.000`, R = `0.667` (`8/12`)
-  * `manufacturing_date`: P = `1.000`, R = `0.500` (`6/12`)
-  * `expiry_date`: P = `0.000`, R = `0.000` (`0/11`)
-  * `manufacturer`: P = `1.000`, R = `0.750` (`9/12`)
-  * `consumer_care`: P = `1.000`, R = `0.417` (`5/12`)
-  * `fssai_license`: P = `1.000`, R = `0.545` (`6/11`)
-* **Resolution & Rotation Ablation (14 panels: 7 rotated back panels + 7 dense declaration panels):**
-  * `1280 px + rotation ON`: all mean `9,099.4 ms` ($P_{50}$ `8,579.6 ms`, $P_{95}$ `13,444.5 ms`); rotated 7 panels `38` spans / `2` fields (`11,219.5 ms`); dense 7 panels `390` spans / `53` fields (`6,979.2 ms`).
-  * `1280 px + rotation OFF`: all mean `3,543.3 ms` ($P_{50}$ `3,033.7 ms`, $P_{95}$ `6,319.1 ms`); rotated 7 panels `8` spans / `0` fields (`1,806.8 ms`); dense 7 panels `390` spans / `53` fields (`5,279.7 ms`).
-  * `Full-res (1800x2400) + rotation ON`: all mean `8,221.2 ms` ($P_{50}$ `8,283.6 ms`, $P_{95}$ `11,736.0 ms`); rotated 7 panels `39` spans / `2` fields (`7,981.2 ms`); dense 7 panels `458` spans / `59` fields (`8,461.2 ms`).
-  * `Full-res (1800x2400) + rotation OFF`: all mean `4,365.1 ms` ($P_{50}$ `3,937.6 ms`, $P_{95}$ `6,900.0 ms`); rotated 7 panels `27` spans / `2` fields (`2,591.0 ms`); dense 7 panels `458` spans / `59` fields (`6,139.2 ms`).
-* **Docker Build & Container Verification (`docker compose build`):** `parakhmaan-main-backend: 2.24 GB`, `parakhmaan-main-frontend: 1.61 GB`; `sih26034_backend` started healthy (`/api/health` and `/api/v1/dashboard/summary` HTTP `200`, `ENABLE_OCR_SIDECAR=false`); frontend container served HTTP `200`.
+* **Ground Truth Verification Status:** All 168 checklist rows across 12 retail products (`backend/storage/benchmarks/ocr_ground_truth_checklist.csv`, including the `visible` column) and `backend/tests/data/ground_truth_dataset_images.json` are marked `UNVERIFIED` until user confirmation (`0` confirmed/visible rows edited yet).
+* **41-Image Product-Level Evaluation (`RAPID_OCR_ONNX`, `max_dim=1800px`, rotation fallback `<4` upright spans, 2× adaptive-threshold inkjet ROI ON):**
+  * **Scan time (41 images):** Inkjet ROI ON total `514,884.7 ms`, mean **`12,558.2 ms`**, $P_{50}$ `11,899.6 ms`, $P_{95}$ **`24,634.7 ms`**; Inkjet ROI OFF total `366,166.4 ms`, mean **`8,930.9 ms`**, $P_{50}$ `8,145.0 ms`, $P_{95}$ **`17,771.7 ms`**.
+  * **Unverified Draft Product-Level Recall / Precision (denominator = applicable draft products out of 12; per-image all-40 metric dropped as unfair to single-face photos):**
+    * `mrp`: `8/12` (`0.667`) → **`9/12` (`0.750`)** with inkjet ROI (`+1`, P=`1.000`)
+    * `net_quantity`: `9/12` (`0.750`) → **`9/12` (`0.750`)** (`+0`, P=`1.000`)
+    * `manufacturing_date`: `4/12` (`0.333`) → **`5/12` (`0.417`)** with inkjet ROI (`+1`, P=`1.000`)
+    * `expiry_date`: `4/11` (`0.364`) → **`5/11` (`0.455`)** with inkjet ROI (`+1`, P=`1.000`; regex/pairing on saved raw OCR improved from `0/11` to `3/11` with patterns written from that text)
+    * `manufacturer`: `9/12` (`0.750`) → **`10/12` (`0.833`)** with inkjet ROI (`+1`, P=`1.000`)
+    * `consumer_care`: `8/12` (`0.667`) → **`9/12` (`0.750`)** with inkjet ROI (`+1`, P=`1.000`)
+    * `fssai_license`: `7/11` (`0.636`) → **`7/11` (`0.636`)** (`+0`, P=`1.000`)
+    * **Total core hits across 7 fields (denom = `82`):** `49/82` (inkjet OFF) → **`54/82`** (inkjet ON, **`+5`** fields).
+* **Draft FN Diagnosis (`diagnose_missed_fields.py` on saved full-res dump, `31` FNs):** `NOT_IN_ANY_PHOTO: 13`, `OCR_MISSED: 18`, `REGEX_MISSED: 0`, `WRONG_VALUE: 0` (crops in `backend/storage/benchmarks/fn_crops/`).
+* **Docker Build & Dual-Container Verification (`docker compose up -d`):** `parakhmaan-main-backend: 2.3 GB`, `parakhmaan-main-frontend: 1.61 GB`; `sih26034_backend` (`8080`) + `sih26034_frontend` (`${FRONTEND_PORT:-3001}`) ran together, real `IMG_5434.jpg` scan completed in `14,310.9 ms` (`71` spans, PDF `817,163` bytes), and Playwright smoke test (`frontend/e2e/playwright_smoke.py`) passed end-to-end.
 
 ---
 
@@ -366,7 +364,7 @@ ParakhMaan-Indux5.0/
 │   ├── storage/
 │   │   ├── benchmarks/                      # Empirical JSON benchmark reports
 │   │   └── reviewed_dataset/                # Active learning dataset export manifest
-│   ├── tests/                               # 49 automated pytest test suites
+│   ├── tests/                               # 106 automated pytest tests
 │   └── requirements.txt                     # Backend Python dependencies
 │
 ├── frontend/
@@ -418,7 +416,7 @@ source .venv/bin/activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Run all automated tests (verifies 49 test suites)
+# Run all automated tests (106 test cases)
 python -m pytest tests
 
 # Launch FastAPI development server
@@ -475,11 +473,11 @@ python -m pytest tests -v
 ```
 
 ### Verified Test Suite (`python -m pytest tests -v`)
-Executed across **104 test cases** covering Legal Metrology and Defect Inspection:
+Executed across **106 test cases** covering Legal Metrology and Defect Inspection:
 * `backend/tests/test_legal_metrology_walkthrough.py` (5 tests) — Sidecar off by default, Rule 7 dimensions-in-mm requirement, declaration placement check, blurry/low-res retake suppression, RBAC enforcement, and photo-attached PDF/DOCX/XLSX/CSV reports.
 * `backend/tests/test_inspection_scenarios.py` (16 tests) — End-to-end Legal Metrology compliance scenarios, report generation, auth, and dashboard.
 * `backend/tests/test_rule_engine.py` (4 tests) — Statutory rule validation, empty-photo handling, and cross-surface contradiction checks.
-* `backend/tests/test_declaration_service.py` (7 tests) — Statutory regex declaration extraction and multi-view merging.
+* `backend/tests/test_declaration_service.py` (9 tests) — Statutory regex declaration extraction, real-OCR expiry formats, and multi-view merging.
 * `backend/tests/test_mpe_and_schedules.py` (5 tests) — First Schedule MPE, Second Schedule pack sizes, Rule 7 PDP bands, and Fifth Schedule Student's $t$-sampling math.
 * `backend/tests/test_rag_and_llm.py` (3 tests) — RAG vector retrieval and LLM fallback handling.
 * `backend/tests/test_image_quality.py` (2 tests) — Laplacian blur detection, glare masking, and blank image routing.

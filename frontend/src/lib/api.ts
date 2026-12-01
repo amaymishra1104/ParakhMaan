@@ -57,6 +57,8 @@ async function postForm<T>(url: string, formData: FormData): Promise<T> {
   if (process.env.NEXT_PUBLIC_API_URL) candidates.push(process.env.NEXT_PUBLIC_API_URL);
   candidates.push('http://127.0.0.1:8000/api/v1');
   candidates.push('http://localhost:8000/api/v1');
+  candidates.push('http://127.0.0.1:8080/api/v1');
+  candidates.push('http://localhost:8080/api/v1');
   if (typeof window !== 'undefined') candidates.push('/api/v1');
   const uniqueBases = Array.from(new Set(candidates));
 
@@ -117,6 +119,8 @@ async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
   if (process.env.NEXT_PUBLIC_API_URL) candidates.push(process.env.NEXT_PUBLIC_API_URL);
   candidates.push('http://127.0.0.1:8000/api/v1');
   candidates.push('http://localhost:8000/api/v1');
+  candidates.push('http://127.0.0.1:8080/api/v1');
+  candidates.push('http://localhost:8080/api/v1');
   if (typeof window !== 'undefined') candidates.push('/api/v1');
   const uniqueBases = Array.from(new Set(candidates));
 

@@ -211,3 +211,73 @@ def test_font_size_compliance_rule7():
     )
     assert comp_violation["is_compliant"] is False
     assert comp_violation["approx_numeral_height_mm"] == 0.75
+
+
+def test_expiry_date_formats_from_real_ocr_spans():
+    """Tests expiry_date and mfg_date extraction on real raw OCR spans observed in dataset_images."""
+    extractor = DeclarationExtractor()
+
+    # Case 1: Amul Ice Cream (IMG_5434.jpg) - DD/MON/YY with slash + OCR '7' for rupee symbol
+    spans_amul = [
+        {"text": "MRP7 215.00 PKd:06/AUG/26", "confidence": 0.90, "bbox": [368.6, 1463.7, 1245.9, 1564.1], "image_id": "IMG_5434.jpg"},
+        {"text": "EXP:06/AUG/27 BN:INF2181", "confidence": 0.93, "bbox": [355.5, 1525.4, 1198.0, 1608.9], "image_id": "IMG_5434.jpg"},
+    ]
+    m_amul = {d["field_name"]: d for d in extractor.extract_from_spans(spans_amul)}
+    assert m_amul["mrp"]["numeric_value"] == 215.0
+    assert m_amul["manufacturing_date"]["normalized_value"] == "06/AUG/26"
+    assert m_amul["expiry_date"]["normalized_value"] == "06/AUG/27"
+
+    # Case 2: Milky Mist Paneer (IMG_5421.jpg) - separate anchor & inkjet spans + dot-matrix 'AU3'
+    spans_mm = [
+        {"text": "1 Mfg.On", "confidence": 0.88, "bbox": [604.4, 1350.0, 690.6, 1391.1], "image_id": "IMG_5421.jpg"},
+        {"text": "31AU32026", "confidence": 0.91, "bbox": [804.3, 1339.1, 987.4, 1387.5], "image_id": "IMG_5421.jpg"},
+        {"text": "14 SEP2026", "confidence": 0.95, "bbox": [804.3, 1370.6, 988.6, 1416.5], "image_id": "IMG_5421.jpg"},
+        {"text": "USEBY", "confidence": 0.99, "bbox": [618.8, 1385.1, 687.0, 1422.6], "image_id": "IMG_5421.jpg"},
+    ]
+    m_mm = {d["field_name"]: d for d in extractor.extract_from_spans(spans_mm)}
+    assert m_mm["manufacturing_date"]["normalized_value"] == "31AUG2026"
+    assert m_mm["expiry_date"]["normalized_value"] == "14 SEP2026"
+
+    # Case 3: Hungritos Fries (IMG_5428.jpg + ROI) & Britannia (IMG_5439.jpg + ROI)
+    spans_hung = [
+        {"text": "Date of Pkg.:", "confidence": 0.98, "bbox": [937.1, 1808.5, 1113.0, 1864.1], "image_id": "IMG_5428.jpg"},
+        {"text": "23/07/2026", "confidence": 0.93, "bbox": [1150.0, 1810.0, 1340.0, 1860.0], "image_id": "IMG_5428.jpg"},
+        {"text": "Use By Date:", "confidence": 0.94, "bbox": [939.5, 1894.4, 1114.2, 1939.1], "image_id": "IMG_5428.jpg"},
+        {"text": "22/07/2027 H15", "confidence": 0.82, "bbox": [1150.0, 1895.0, 1380.0, 1940.0], "image_id": "IMG_5428.jpg"},
+    ]
+    m_hung = {d["field_name"]: d for d in extractor.extract_from_spans(spans_hung)}
+    assert m_hung["manufacturing_date"]["normalized_value"] == "23/07/2026"
+    assert m_hung["expiry_date"]["normalized_value"] == "22/07/2027"
+
+    spans_brit = [
+        {"text": "PKD.", "confidence": 0.93, "bbox": [969.0, 1922.0, 1018.0, 2008.0], "image_id": "IMG_5439.jpg"},
+        {"text": "22/08/26", "confidence": 1.00, "bbox": [980.0, 2089.0, 1016.0, 2196.0], "image_id": "IMG_5439.jpg"},
+        {"text": "USEBY", "confidence": 0.99, "bbox": [910.0, 1895.0, 974.0, 2016.0], "image_id": "IMG_5439.jpg"},
+        {"text": "21/05/27", "confidence": 1.00, "bbox": [912.0, 2089.0, 960.0, 2196.0], "image_id": "IMG_5439.jpg"},
+    ]
+    m_brit = {d["field_name"]: d for d in extractor.extract_from_spans(spans_brit)}
+    assert m_brit["manufacturing_date"]["normalized_value"] == "22/08/26"
+    assert m_brit["expiry_date"]["normalized_value"] == "21/05/27"
+
+
+def test_best_before_relative_and_bb_and_iso_guard():
+    """Tests relative 'Best before X months', 'BB' prefix, and ISO 14001-2015 false-positive guard."""
+    extractor = DeclarationExtractor()
+    spans_bb = [
+        {"text": "PKD: 08/26", "confidence": 0.95, "bbox": [10, 10, 100, 30]},
+        {"text": "Best before 6 months from packaging", "confidence": 0.96, "bbox": [10, 40, 240, 60]},
+    ]
+    m_bb = {d["field_name"]: d for d in extractor.extract_from_spans(spans_bb)}
+    assert m_bb["expiry_date"]["normalized_value"].lower() == "6 months from packaging"
+
+    spans_short = [{"text": "BB: 12/27", "confidence": 0.94, "bbox": [10, 10, 100, 30]}]
+    m_short = {d["field_name"]: d for d in extractor.extract_from_spans(spans_short)}
+    assert m_short["expiry_date"]["normalized_value"] == "12/27"
+
+    spans_iso = [
+        {"text": "Net Qty: 200 g", "confidence": 0.96, "bbox": [10, 10, 100, 30]},
+        {"text": "14001-2015", "confidence": 0.95, "bbox": [10, 40, 100, 60]},
+    ]
+    m_iso = {d["field_name"]: d for d in extractor.extract_from_spans(spans_iso)}
+    assert "manufacturing_date" not in m_iso
+

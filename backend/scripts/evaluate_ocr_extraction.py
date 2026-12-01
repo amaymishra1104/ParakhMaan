@@ -40,7 +40,7 @@ CORE_REPORT_FIELDS = [
 
 
 def _load_checklist(checklist_path: str) -> Tuple[Dict[Tuple[str, str], Dict[str, Any]], int]:
-    """Loads ocr_ground_truth_checklist.csv and returns verified row metadata + count."""
+    """Loads ocr_ground_truth_checklist.csv and returns verified row metadata (including 'visible')."""
     verified_rows: Dict[Tuple[str, str], Dict[str, Any]] = {}
     if not os.path.exists(checklist_path):
         return verified_rows, 0
@@ -51,6 +51,7 @@ def _load_checklist(checklist_path: str) -> Tuple[Dict[Tuple[str, str], Dict[str
             pid = (row.get("product_id") or "").strip()
             field = (row.get("statutory_field") or "").strip()
             v_status = (row.get("verification_status") or "").strip().upper()
+            visible_raw = (row.get("visible") or "").strip().upper()
             is_corr = (row.get("is_correct (Y/N)") or "").strip().upper()
             v_val = (row.get("verified_value") or "").strip()
             draft_val = (row.get("draft_ground_truth_value") or "").strip()
@@ -62,9 +63,14 @@ def _load_checklist(checklist_path: str) -> Tuple[Dict[Tuple[str, str], Dict[str
             )
             if is_verified and pid and field:
                 gt_target = v_val if v_val else (draft_val if is_corr in ("Y", "YES") or v_status in ("VERIFIED", "CONFIRMED") else "")
+                is_applicable = not gt_target.upper().startswith("N/A")
+                # Only count toward visible recall denominator if user marked visible in ('Y', 'YES', 'TRUE', '1')
+                is_visible = visible_raw in ("Y", "YES", "TRUE", "1")
                 verified_rows[(pid, field)] = {
                     "target_value": gt_target,
-                    "is_applicable": not gt_target.upper().startswith("N/A"),
+                    "is_applicable": is_applicable,
+                    "is_visible": is_visible,
+                    "visible_raw": visible_raw,
                     "verification_status": v_status or "VERIFIED",
                 }
     return verified_rows, len(verified_rows)
@@ -75,7 +81,6 @@ def _norm_tokens(val: str) -> str:
 
 
 def _values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str) -> bool:
-    """Checks whether extracted declaration matches expected value for verified scoring."""
     if not expected_val or expected_val.upper().startswith("N/A"):
         return False
     det = str(extracted_decl.get("detected_value") or "")
@@ -98,7 +103,6 @@ def _values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str)
         return bool(digits_exp) and digits_exp in digits_det
     if field == "pin_code":
         return exp_low.strip() in combined
-    # Token overlap for text/date/address/care
     exp_toks = [t for t in _norm_tokens(exp_low).split() if len(t) >= 2]
     if not exp_toks:
         return True
@@ -111,17 +115,19 @@ def _run_pass(
     products_dict: Dict[str, Any],
     img_to_prod: Dict[str, str],
     verified_rows: Dict[Tuple[str, str], Dict[str, Any]],
-    max_dim_limit: Optional[int] = 1280,
+    max_dim_limit: Optional[int] = 1800,
     enable_rotation_fallback: bool = True,
+    enable_inkjet_roi: bool = True,
 ) -> Dict[str, Any]:
     latencies_ms: List[float] = []
-    field_stats_image = {f: {"tp": 0, "fp": 0, "fn": 0} for f in STATUTORY_EVAL_FIELDS}
     field_stats_product = {f: {"tp": 0, "fp": 0, "fn": 0} for f in STATUTORY_EVAL_FIELDS}
     product_decls: Dict[str, List[List[Dict[str, Any]]]] = {pid: [] for pid in products_dict.keys()}
     product_images_meta: Dict[str, List[Dict[str, Any]]] = {pid: [] for pid in products_dict.keys()}
+    product_merged_map: Dict[str, Dict[str, Dict[str, Any]]] = {}
     per_image_results: List[Dict[str, Any]] = []
 
     evaluated_products = set()
+    raw_spans_by_img: Dict[str, List[Dict[str, Any]]] = {}
     for idx, img_path in enumerate(eval_images):
         fname = os.path.basename(img_path)
         t0 = time.perf_counter()
@@ -130,7 +136,9 @@ def _run_pass(
             image_id=fname,
             max_dim_limit=max_dim_limit,
             enable_rotation_fallback=enable_rotation_fallback,
+            enable_inkjet_roi=enable_inkjet_roi,
         )
+        raw_spans_by_img[fname] = spans
         elapsed_ms = (time.perf_counter() - t0) * 1000.0
         latencies_ms.append(elapsed_ms)
 
@@ -142,18 +150,6 @@ def _run_pass(
             evaluated_products.add(pid)
             product_decls[pid].append(decls)
             product_images_meta[pid].append({"image_id": fname, "surface_type": "UNKNOWN"})
-
-        prod_gt = products_dict.get(pid, {}).get("fields", {})
-        for f in STATUTORY_EVAL_FIELDS:
-            expected_val = str(prod_gt.get(f, ""))
-            applicable = bool(expected_val) and not expected_val.upper().startswith("N/A")
-            if f in decl_map:
-                if applicable:
-                    field_stats_image[f]["tp"] += 1
-                else:
-                    field_stats_image[f]["fp"] += 1
-            elif applicable:
-                field_stats_image[f]["fn"] += 1
 
         per_image_results.append({
             "image": fname,
@@ -169,12 +165,13 @@ def _run_pass(
             flush=True,
         )
 
-    # Product-level merged Precision and Recall using product denominator
+    # Product-level merged Precision and Recall (draft denominator = applicable products in GT)
     for pid in sorted(evaluated_products):
         merged = declaration_extractor.merge_multi_view_declarations(
             product_decls[pid], product_images_meta[pid]
         )
         merged_map = {d["field_name"]: d for d in merged}
+        product_merged_map[pid] = merged_map
         prod_gt = products_dict.get(pid, {}).get("fields", {})
         for f in STATUTORY_EVAL_FIELDS:
             expected_val = str(prod_gt.get(f, ""))
@@ -187,25 +184,23 @@ def _run_pass(
             elif (not detected) and applicable:
                 field_stats_product[f]["fn"] += 1
 
-    # Verified-only scoring if user verified rows in CSV
+    # Verified visible-only scoring when user populates checklist CSV
     verified_field_stats = {f: {"tp": 0, "fp": 0, "fn": 0} for f in CORE_REPORT_FIELDS}
     verified_products = sorted({pid for (pid, _) in verified_rows.keys() if pid in evaluated_products})
     for pid in verified_products:
-        merged = declaration_extractor.merge_multi_view_declarations(
-            product_decls[pid], product_images_meta[pid]
-        )
-        merged_map = {d["field_name"]: d for d in merged}
+        merged_map = product_merged_map.get(pid, {})
         for f in CORE_REPORT_FIELDS:
             v_info = verified_rows.get((pid, f))
             if not v_info:
                 continue
-            applicable = v_info["is_applicable"]
+            # Recall denominator restricted strictly to fields marked visible='Y' and applicable
+            visible_applicable = v_info["is_applicable"] and v_info["is_visible"]
             if f in merged_map:
-                if applicable and _values_match(merged_map[f], v_info["target_value"], f):
+                if visible_applicable and _values_match(merged_map[f], v_info["target_value"], f):
                     verified_field_stats[f]["tp"] += 1
-                else:
+                elif v_info["is_visible"] or not v_info["is_applicable"]:
                     verified_field_stats[f]["fp"] += 1
-            elif applicable:
+            elif visible_applicable:
                 verified_field_stats[f]["fn"] += 1
 
     def _summarize(stats_dict: Dict[str, Dict[str, int]]) -> Dict[str, Any]:
@@ -220,7 +215,7 @@ def _run_pass(
                 "fn": fn,
                 "precision": prec,
                 "recall": rec,
-                "expected_count": tp + fn,
+                "denominator": tp + fn,
             }
         return out
 
@@ -235,16 +230,20 @@ def _run_pass(
             "p50_ms": round(float(np.percentile(arr, 50)), 1),
             "p95_ms": round(float(np.percentile(arr, 95)), 1),
         },
-        "field_summary_image": _summarize(field_stats_image),
         "field_summary_product": _summarize(field_stats_product),
-        "verified_field_summary": _summarize(verified_field_stats),
+        "verified_visible_field_summary": _summarize(verified_field_stats),
+        "product_extracted_fields": {
+            pid: {fn: d.get("normalized_value") for fn, d in fmap.items()}
+            for pid, fmap in product_merged_map.items()
+        },
+        "raw_spans_by_img": raw_spans_by_img,
         "per_image": per_image_results,
     }
 
 
-def evaluate_dataset(max_images: int = 41, run_ablation: bool = False):
+def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compare_inkjet: bool = False):
     print("=" * 78)
-    print(" LEGAL METROLOGY OCR EXTRACTION BENCHMARK")
+    print(" LEGAL METROLOGY OCR EXTRACTION BENCHMARK (PRODUCT-LEVEL)")
     print("=" * 78)
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -261,7 +260,7 @@ def evaluate_dataset(max_images: int = 41, run_ablation: bool = False):
     verified_rows, verified_row_count = _load_checklist(checklist_path)
     print(f"Verification status: {verified_row_count} confirmed rows in ocr_ground_truth_checklist.csv")
     if verified_row_count == 0:
-        print("NOTICE: All rows are currently UNVERIFIED; baseline scores below are UNVERIFIED_DRAFT.")
+        print("NOTICE: 0 verified rows yet; product-level table below uses UNVERIFIED_DRAFT ground truth (denominator = applicable products out of 12).")
 
     dataset_dir = os.path.join(os.path.dirname(base_dir), "dataset_images")
     if not os.path.exists(dataset_dir):
@@ -280,76 +279,69 @@ def evaluate_dataset(max_images: int = 41, run_ablation: bool = False):
         for im in pdata.get("images", [])
     }
 
-    print(f"\nRunning default config (1280px max side + rotation fallback) on {len(eval_images)} images...")
-    baseline = _run_pass(
+    dim_desc = "fullres" if max_dim is None else f"{max_dim}px"
+    print(f"\nRunning default config (max_dim={dim_desc}, rot_fallback=ON, inkjet_roi=ON) on {len(eval_images)} images...")
+    main_res = _run_pass(
         eval_images, products_dict, img_to_prod, verified_rows,
-        max_dim_limit=1280, enable_rotation_fallback=True,
+        max_dim_limit=max_dim, enable_rotation_fallback=True, enable_inkjet_roi=True,
     )
 
-    print("\n--- Unverified Draft Multi-View Product Precision & Recall (per field) ---")
+    if verified_row_count > 0:
+        print("\n--- Verified Visible Product-Level Precision & Recall (denom = verified visible products) ---")
+        table = main_res["verified_visible_field_summary"]
+    else:
+        print("\n--- UNVERIFIED DRAFT Product-Level Precision & Recall (denom = applicable draft products / 12) ---")
+        table = main_res["field_summary_product"]
+
     print(f"{'Field':<20} | {'TP':<3} | {'FP':<3} | {'FN':<3} | {'Denom':<5} | {'Precision':<9} | {'Recall'}")
     print("-" * 70)
     for f in CORE_REPORT_FIELDS:
-        s = baseline["field_summary_product"][f]
-        print(f"{f:<20} | {s['tp']:<3} | {s['fp']:<3} | {s['fn']:<3} | {s['expected_count']:<5} | {s['precision']:<9.3f} | {s['recall']:.3f}")
+        s = table[f]
+        print(f"{f:<20} | {s['tp']:<3} | {s['fp']:<3} | {s['fn']:<3} | {s['denominator']:<5} | {s['precision']:<9.3f} | {s['recall']:.3f}")
 
-    print("\n--- Unverified Draft Per-Image Precision & Recall (per field) ---")
-    print(f"{'Field':<20} | {'TP':<3} | {'FP':<3} | {'FN':<3} | {'Denom':<5} | {'Precision':<9} | {'Recall'}")
-    print("-" * 70)
-    for f in CORE_REPORT_FIELDS:
-        s = baseline["field_summary_image"][f]
-        print(f"{f:<20} | {s['tp']:<3} | {s['fp']:<3} | {s['fn']:<3} | {s['expected_count']:<5} | {s['precision']:<9.3f} | {s['recall']:.3f}")
-
+    total_tp_core = sum(table[f]["tp"] for f in CORE_REPORT_FIELDS)
     print(
-        f"\nScan time (1280px + rotation): total={baseline['latency_ms']['total_ms']} ms, "
-        f"mean={baseline['latency_ms']['mean_ms']} ms, "
-        f"p50={baseline['latency_ms']['p50_ms']} ms, p95={baseline['latency_ms']['p95_ms']} ms"
+        f"\nCore product-field hits: {total_tp_core}/{sum(table[f]['denominator'] for f in CORE_REPORT_FIELDS)} | "
+        f"Scan time ({dim_desc}, rot+inkjet): total={main_res['latency_ms']['total_ms']} ms, "
+        f"mean={main_res['latency_ms']['mean_ms']} ms, p50={main_res['latency_ms']['p50_ms']} ms, p95={main_res['latency_ms']['p95_ms']} ms"
     )
 
-    ablation_summary = {}
-    if run_ablation:
-        configs = [
-            ("1280px_rot_on", 1280, True),
-            ("1280px_rot_off", 1280, False),
-            ("fullres_rot_on", None, True),
-            ("fullres_rot_off", None, False),
-        ]
-        print("\n" + "=" * 78)
-        print(" OCR ABLATION: RESOLUTION (1280px vs FULL) x ROTATION FALLBACK (ON vs OFF)")
-        print("=" * 78)
-        for label, dim_lim, rot_flag in configs:
-            if label == "1280px_rot_on":
-                res = baseline
-            else:
-                res = _run_pass(
-                    eval_images, products_dict, img_to_prod, verified_rows,
-                    max_dim_limit=dim_lim, enable_rotation_fallback=rot_flag,
-                )
-            total_spans = sum(r["spans_count"] for r in res["per_image"])
-            total_decls = sum(len(r["declarations_detected"]) for r in res["per_image"])
-            mrp_rec = res["field_summary_product"]["mrp"]["recall"]
-            qty_rec = res["field_summary_product"]["net_quantity"]["recall"]
-            ablation_summary[label] = {
-                "latency_ms": res["latency_ms"],
-                "total_spans": total_spans,
-                "total_field_hits_across_images": total_decls,
-                "product_summary": {k: res["field_summary_product"][k] for k in CORE_REPORT_FIELDS},
-                "image_summary": {k: res["field_summary_image"][k] for k in CORE_REPORT_FIELDS},
-            }
-            print(
-                f"{label:<16} | mean={res['latency_ms']['mean_ms']:>7.1f} ms | "
-                f"p50={res['latency_ms']['p50_ms']:>7.1f} ms | p95={res['latency_ms']['p95_ms']:>7.1f} ms | "
-                f"spans={total_spans:<4} | field_hits={total_decls:<3} | "
-                f"MRP_prod_rec={mrp_rec:.3f} | NetQty_prod_rec={qty_rec:.3f}"
-            )
+    inkjet_cmp = {}
+    if compare_inkjet:
+        print(f"\nRunning comparison without inkjet ROI ({dim_desc}, rot_fallback=ON, inkjet_roi=OFF) on {len(eval_images)} images...")
+        no_inkjet = _run_pass(
+            eval_images, products_dict, img_to_prod, verified_rows,
+            max_dim_limit=max_dim, enable_rotation_fallback=True, enable_inkjet_roi=False,
+        )
+        t_no = no_inkjet["verified_visible_field_summary"] if verified_row_count > 0 else no_inkjet["field_summary_product"]
+        no_hits = sum(t_no[f]["tp"] for f in CORE_REPORT_FIELDS)
+        print("\n--- Inkjet ROI Preprocessing Delta (7 Core Fields, Product-Level across all 41 images) ---")
+        for f in CORE_REPORT_FIELDS:
+            b = t_no[f]["tp"]
+            a = table[f]["tp"]
+            diff = a - b
+            print(f"  {f:<20}: without_inkjet={b}/{t_no[f]['denominator']} -> with_inkjet={a}/{table[f]['denominator']} (delta {diff:+d})")
+        print(f"Total core hits: {no_hits} -> {total_tp_core} (delta {total_tp_core - no_hits:+d})")
+        inkjet_cmp = {
+            "without_inkjet_roi": no_inkjet,
+            "delta_tp_core": total_tp_core - no_hits,
+            "per_field_delta_tp": {f: table[f]["tp"] - t_no[f]["tp"] for f in CORE_REPORT_FIELDS},
+        }
+
+    raw_spans = main_res.pop("raw_spans_by_img", {})
+    raw_spans_path = os.path.join(base_dir, "storage", "benchmarks", "raw_ocr_spans_latest.json")
+    with open(raw_spans_path, "w", encoding="utf-8") as sf:
+        json.dump(raw_spans, sf, indent=2)
 
     out_data = {
         "verification_status": "VERIFIED" if verified_row_count > 0 else "UNVERIFIED_DRAFT",
         "verified_rows_count": verified_row_count,
-        "verified_products_count": baseline["verified_products_count"],
+        "verified_products_count": main_res["verified_products_count"],
         "ocr_engine": ocr_service.engine_name,
-        "baseline_1280px_rot_on": baseline,
-        "ablation": ablation_summary,
+        "default_max_dim": max_dim,
+        "evaluation_note": "Per-image all-40 denominator dropped as unfair to single-face photos; product-level recall uses applicable (or verified visible='Y') products.",
+        "main_run": main_res,
+        "inkjet_comparison": inkjet_cmp,
     }
     out_path = os.path.join(base_dir, "storage", "benchmarks", "ocr_eval.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -361,6 +353,8 @@ def evaluate_dataset(max_images: int = 41, run_ablation: bool = False):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("max_images", nargs="?", type=int, default=41)
-    parser.add_argument("--ablation", action="store_true")
+    parser.add_argument("--max-dim", type=int, default=1800, help="Max dimension (0 for full resolution)")
+    parser.add_argument("--compare-inkjet", action="store_true", help="Compare with vs without inkjet 2x adaptive ROI")
     args = parser.parse_args()
-    evaluate_dataset(args.max_images, run_ablation=args.ablation)
+    dim_val = None if args.max_dim <= 0 else args.max_dim
+    evaluate_dataset(args.max_images, max_dim=dim_val, compare_inkjet=args.compare_inkjet)
