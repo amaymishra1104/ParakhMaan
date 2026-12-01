@@ -1,5 +1,6 @@
 import json
 import os
+import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
@@ -199,7 +200,7 @@ def _describe(detections: List[Dict[str, Any]]) -> str:
 
 def _analyze_and_store(
     db: Session, insp: Inspection, file_path: str, original_filename: str, surface_type: str,
-    user_id: Optional[str], event_type: str
+    user_id: Optional[str], event_type: str, sensitive_mode: bool = False
 ) -> Dict[str, Any]:
     # 1. Optical Industrial Quality Gate
     img_bgr = cv2.imread(file_path)
@@ -216,9 +217,9 @@ def _analyze_and_store(
         if ref_bgr is not None:
             ref_comparison = golden_reference_service.compare(img_bgr, ref_bgr, insp.category)
 
-    # 3. Defect Detection Engine (ONNX + OpenCV Fusion)
+    # 3. Defect Detection Engine (ONNX + optional OpenCV Sensitive Mode)
     try:
-        scan = defect_detector.detect(img_bgr, cv2.imread(ref_path) if ref_path else None)
+        scan = defect_detector.detect(img_bgr, cv2.imread(ref_path) if ref_path else None, sensitive_mode=sensitive_mode)
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
 
@@ -488,6 +489,7 @@ async def analyze_uploaded_image(
     id: str,
     file: UploadFile = File(...),
     surface_type: str = Form("SURFACE"),
+    sensitive_mode: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -495,7 +497,7 @@ async def analyze_uploaded_image(
     file_path = await storage_service.save_upload(file, id)
     return await run_in_threadpool(
         _analyze_and_store, db, insp, file_path, file.filename or "uploaded_image.jpg",
-        surface_type.upper(), current_user.id, "DEFECT_SCAN_COMPLETED"
+        surface_type.upper(), current_user.id, "DEFECT_SCAN_COMPLETED", sensitive_mode
     )
 
 
@@ -508,17 +510,18 @@ def analyze_camera_capture(
 ):
     insp = _get_defect_inspection(db, id)
     surface_type = str(payload.get("surface_type", "SURFACE")).upper()
+    sensitive_mode = bool(payload.get("sensitive_mode", False))
     img = decode_base64_image(payload.get("image_base64", ""))
     if img is None:
         raise HTTPException(status_code=400, detail="Invalid base64 image data")
     ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 92])
     file_path = storage_service.save_bytes(buf.tobytes(), id, f"cam_{surface_type.lower()}.jpg")
     return _analyze_and_store(
-        db, insp, file_path, f"live_cam_{surface_type.lower()}.jpg", surface_type, current_user.id, "DEFECT_CAMERA_SCAN"
+        db, insp, file_path, f"live_cam_{surface_type.lower()}.jpg", surface_type, current_user.id, "DEFECT_CAMERA_SCAN", sensitive_mode
     )
 
 
-def _process_video(db: Session, insp: Inspection, video_path: str, video_name: str, sample_fps: float, max_frames: int, user_id: str) -> Dict[str, Any]:
+def _process_video(db: Session, insp: Inspection, video_path: str, video_name: str, sample_fps: float, max_frames: int, user_id: str, sensitive_mode: bool = False) -> Dict[str, Any]:
     cap = cv2.VideoCapture(video_path)
     if not cap.isOpened():
         raise HTTPException(status_code=400, detail="Unable to decode video. Use MP4 (H.264), AVI, or MOV.")
@@ -538,7 +541,7 @@ def _process_video(db: Session, insp: Inspection, video_path: str, video_name: s
             break
         if frame_idx % step == 0:
             sampled += 1
-            scan = defect_detector.detect(frame, ref, max_side=960)
+            scan = defect_detector.detect(frame, ref, max_side=960, sensitive_mode=sensitive_mode)
             latencies.append(scan["latency_ms"])
             if scan["detections"]:
                 with_defects += 1
@@ -612,6 +615,7 @@ async def analyze_video(
     file: UploadFile = File(...),
     sample_fps: float = Form(2.0),
     max_frames: int = Form(40),
+    sensitive_mode: bool = Form(False),
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user)
 ):
@@ -620,7 +624,7 @@ async def analyze_video(
     video_path = await storage_service.save_upload(file, id)
     try:
         return await run_in_threadpool(
-            _process_video, db, insp, video_path, file.filename or "video.mp4", sample_fps, max_frames, current_user.id
+            _process_video, db, insp, video_path, file.filename or "video.mp4", sample_fps, max_frames, current_user.id, sensitive_mode
         )
     finally:
         if os.path.exists(video_path):
@@ -747,6 +751,7 @@ def submit_detection_feedback(
 @router.post("/analyze-frame")
 def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
     """Live camera loop frame analysis with intelligent Scene Gate, temporal voting tracker & PatchCore."""
+    t0 = time.perf_counter()
     img = decode_base64_image(req.image_base64)
     if img is None:
         raise HTTPException(status_code=400, detail="Invalid base64 image data")
@@ -760,9 +765,10 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
         active_product_id=req.product_id
     )
     if scene_eval.get("status") == "NO_PRODUCT":
+        lat_ms = round((time.perf_counter() - t0) * 1000.0, 1)
         return {
-            "latency_ms": 15.0,
-            "fps": 30.0,
+            "latency_ms": lat_ms,
+            "fps": round(1000.0 / lat_ms, 1) if lat_ms > 0 else None,
             "backend": "SCENE_GATE",
             "image_size": [img.shape[1], img.shape[0]],
             "product_mask_used": False,
@@ -774,6 +780,8 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
             "decision": "NO_PRODUCT",
             "decision_code": scene_eval.get("reason", "NO_PRODUCT_IN_FRAME"),
             "decision_reasons": [scene_eval.get("message", "No inspectable product in camera view.")],
+            "warnings": [],
+            "low_image_quality": False,
         }
 
     ref = None
@@ -785,7 +793,13 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
     # Optical quality gate evaluation on product ROI
     qg = industrial_quality_gate.analyze(img)
 
-    scan = defect_detector.detect(img, ref, max_side=req.max_side or 512, is_live=True)
+    scan = defect_detector.detect(
+        img,
+        ref,
+        max_side=req.max_side or 512,
+        is_live=True,
+        sensitive_mode=getattr(req, "sensitive_mode", False),
+    )
     raw_detections = list(scan.get("detections", []))
 
     # Few-shot PatchCore Anomaly evaluation (if enrolled product exists)
@@ -817,6 +831,7 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
         detections=confirmed_detections,
         quality_gate=qg,
         profile_name=profile,
+        scene_gate=scene_eval,
     )
 
     response = {
@@ -828,6 +843,8 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
         "decision": dec["outcome"],
         "decision_code": dec["decision_code"],
         "decision_reasons": dec.get("reasons", []),
+        "warnings": dec.get("warnings", []),
+        "low_image_quality": dec.get("low_image_quality", False),
     }
     if patchcore_res and patchcore_res.get("heatmap_base64"):
         response["heatmap_base64"] = patchcore_res["heatmap_base64"]
@@ -1169,7 +1186,7 @@ def export_reviewed_dataset(db: Session = Depends(get_db)):
             },
             "confidence": d.confidence,
             "reviewer_status": d.reviewer_status,
-            "reviewer_notes": d.reviewer_notes,
+            "reviewer_notes": getattr(d, "reviewer_note", None),
             "created_at": d.created_at.isoformat() if d.created_at else None,
         })
         

@@ -93,6 +93,7 @@ class HeatmapService:
         "DENT": (0, 91, 221),
         "DISCOLOURATION": (153, 157, 42),
         "DIMENSIONAL_ANOMALY": (246, 100, 255),
+        "PACKAGE_DAMAGE": (40, 40, 230),
     }
 
     def generate_defect_overlay(

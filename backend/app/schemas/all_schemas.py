@@ -305,6 +305,7 @@ class DefectFrameRequest(BaseModel):
     session_id: Optional[str] = "default"
     product_id: Optional[str] = None
     enrolled_only: bool = False
+    sensitive_mode: bool = False
 
 class DefectEnrollRequest(BaseModel):
     product_id: str

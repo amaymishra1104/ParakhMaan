@@ -36,10 +36,11 @@ class Settings(BaseSettings):
     )
     DEFECT_MODEL_CLASSES: str = os.getenv(
         "DEFECT_MODEL_CLASSES",
-        "SCRATCH,CRACK,DENT,DISCOLOURATION,DIMENSIONAL_ANOMALY"
+        "damaged"
     )
     DEFECT_MODEL_INPUT_SIZE: int = int(os.getenv("DEFECT_MODEL_INPUT_SIZE", "640"))
-    DEFECT_MODEL_CONF_THRESHOLD: float = float(os.getenv("DEFECT_MODEL_CONF_THRESHOLD", "0.35"))
+    DEFECT_MODEL_CONF_THRESHOLD: float = float(os.getenv("DEFECT_MODEL_CONF_THRESHOLD", "0.25"))
+    DEFECT_USE_HEURISTICS: bool = os.getenv("DEFECT_USE_HEURISTICS", "false").lower() in ("1", "true", "yes")
     DEFECT_SAMPLES_DIR: str = os.getenv("DEFECT_SAMPLES_DIR", str(BASE_DIR / "storage" / "defect_samples"))
     
     # CORS

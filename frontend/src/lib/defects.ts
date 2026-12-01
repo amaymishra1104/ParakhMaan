@@ -1,4 +1,4 @@
-export const DEFECT_TYPES = ['SCRATCH', 'CRACK', 'DENT', 'DISCOLOURATION', 'DIMENSIONAL_ANOMALY'] as const;
+export const DEFECT_TYPES = ['SCRATCH', 'CRACK', 'DENT', 'DISCOLOURATION', 'DIMENSIONAL_ANOMALY', 'PACKAGE_DAMAGE'] as const;
 
 // Keep in sync with HeatmapService.DEFECT_COLOURS_BGR so server overlays and UI match.
 const DEFECT_META: Record<string, { label: string; color: string }> = {
@@ -7,6 +7,7 @@ const DEFECT_META: Record<string, { label: string; color: string }> = {
   DENT: { label: 'Dent', color: '#dd5b00' },
   DISCOLOURATION: { label: 'Discolouration', color: '#2a9d99' },
   DIMENSIONAL_ANOMALY: { label: 'Dimensional Anomaly', color: '#ff64c8' },
+  PACKAGE_DAMAGE: { label: 'Package Damage', color: '#e62828' },
 };
 
 export function defectColor(type?: string | null): string {

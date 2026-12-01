@@ -1,0 +1,1699 @@
+{
+  "timestamp": "2026-12-01T08:11:27Z",
+  "endpoint": "POST /api/v1/defects/analyze-frame",
+  "model_on_disk": {
+    "model_path": "C:\\Users\\Amay\\Downloads\\ParakhMaan-main\\ParakhMaan-main\\backend\\app\\models_cv\\parakhmaan_defect_v1.onnx",
+    "model_size_bytes": 12773202,
+    "onnx_outputs": [
+      [
+        "output0",
+        [
+          1,
+          5,
+          8400
+        ]
+      ]
+    ],
+    "loaded_classes": [
+      "damaged"
+    ],
+    "status": {
+      "backend": "hybrid",
+      "precision": "FP32",
+      "opencv_version": "5.0.0",
+      "model_loaded": true,
+      "inference_engine": "ONNXRuntime",
+      "model_path": "C:\\Users\\Amay\\Downloads\\ParakhMaan-main\\ParakhMaan-main\\backend\\app\\models_cv\\parakhmaan_defect_v1.onnx",
+      "int8_available": true,
+      "jetson_profile_available": true,
+      "model_classes": [
+        "damaged"
+      ],
+      "model_error": null,
+      "use_heuristics_default": false,
+      "model_conf_threshold": 0.25,
+      "defect_types": [
+        "SCRATCH",
+        "CRACK",
+        "DENT",
+        "DISCOLOURATION",
+        "DIMENSIONAL_ANOMALY",
+        "PACKAGE_DAMAGE",
+        "UNSUPERVISED_ANOMALY"
+      ]
+    }
+  },
+  "datasets": {
+    "dataset_images": {
+      "image_count": 41,
+      "gate_counts": {
+        "POOR_QUALITY": 1,
+        "READY": 39,
+        "NO_PRODUCT": 1
+      },
+      "decision_counts": {
+        "RETAKE_PHOTO": 1,
+        "PASS": 39,
+        "NO_PRODUCT": 1
+      },
+      "total_detections": 0,
+      "total_onnx_detections": 0,
+      "detections_per_image": 0.0,
+      "onnx_detections_per_image": 0.0,
+      "e2e_latency_p50_ms": 999.56,
+      "e2e_latency_p95_ms": 1368.65,
+      "reported_latency_p50_ms": 92.8,
+      "reported_latency_p95_ms": 113.5,
+      "by_detector": {},
+      "by_type": {},
+      "images": [
+        {
+          "filename": "IMG_5405.jpg",
+          "scene_gate_status": "POOR_QUALITY",
+          "scene_gate_reason": "BLUR_DETECTED",
+          "decision": "RETAKE_PHOTO",
+          "decision_code": "RETAKE_PHOTO_BLUR_DETECTED",
+          "warnings": [
+            "low image quality"
+          ],
+          "low_image_quality": true,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 102.1,
+          "e2e_latency_ms": 1368.65
+        },
+        {
+          "filename": "IMG_5406.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 85.6,
+          "e2e_latency_ms": 1093.99
+        },
+        {
+          "filename": "IMG_5407.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 100.3,
+          "e2e_latency_ms": 1153.91
+        },
+        {
+          "filename": "IMG_5408.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 230.4,
+          "e2e_latency_ms": 1574.74
+        },
+        {
+          "filename": "IMG_5409.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.8,
+          "e2e_latency_ms": 1743.19
+        },
+        {
+          "filename": "IMG_5410.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 811.9,
+          "e2e_latency_ms": 826.7
+        },
+        {
+          "filename": "IMG_5411.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 86.4,
+          "e2e_latency_ms": 944.99
+        },
+        {
+          "filename": "IMG_5412.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.6,
+          "e2e_latency_ms": 998.24
+        },
+        {
+          "filename": "IMG_5413.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 97.9,
+          "e2e_latency_ms": 1034.01
+        },
+        {
+          "filename": "IMG_5414.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 93.8,
+          "e2e_latency_ms": 1032.35
+        },
+        {
+          "filename": "IMG_5415.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 89.7,
+          "e2e_latency_ms": 957.61
+        },
+        {
+          "filename": "IMG_5416.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 97.5,
+          "e2e_latency_ms": 951.44
+        },
+        {
+          "filename": "IMG_5417.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.9,
+          "e2e_latency_ms": 969.65
+        },
+        {
+          "filename": "IMG_5418.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 98.9,
+          "e2e_latency_ms": 1023.78
+        },
+        {
+          "filename": "IMG_5419.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 100.5,
+          "e2e_latency_ms": 1027.48
+        },
+        {
+          "filename": "IMG_5420.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 104.8,
+          "e2e_latency_ms": 1067.85
+        },
+        {
+          "filename": "IMG_5421.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.9,
+          "e2e_latency_ms": 1028.04
+        },
+        {
+          "filename": "IMG_5422.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.8,
+          "e2e_latency_ms": 1016.51
+        },
+        {
+          "filename": "IMG_5423.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.4,
+          "e2e_latency_ms": 972.14
+        },
+        {
+          "filename": "IMG_5424.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.3,
+          "e2e_latency_ms": 980.97
+        },
+        {
+          "filename": "IMG_5425.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 113.5,
+          "e2e_latency_ms": 1036.16
+        },
+        {
+          "filename": "IMG_5426.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 88.8,
+          "e2e_latency_ms": 1085.04
+        },
+        {
+          "filename": "IMG_5427.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 104.2,
+          "e2e_latency_ms": 1034.92
+        },
+        {
+          "filename": "IMG_5428.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 93.8,
+          "e2e_latency_ms": 1029.09
+        },
+        {
+          "filename": "IMG_5429.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 87.7,
+          "e2e_latency_ms": 999.56
+        },
+        {
+          "filename": "IMG_5430.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.4,
+          "e2e_latency_ms": 998.02
+        },
+        {
+          "filename": "IMG_5431.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.7,
+          "e2e_latency_ms": 974.12
+        },
+        {
+          "filename": "IMG_5432.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.1,
+          "e2e_latency_ms": 1002.26
+        },
+        {
+          "filename": "IMG_5433.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 93.5,
+          "e2e_latency_ms": 959.05
+        },
+        {
+          "filename": "IMG_5434.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 95.0,
+          "e2e_latency_ms": 960.15
+        },
+        {
+          "filename": "IMG_5435.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 98.4,
+          "e2e_latency_ms": 982.15
+        },
+        {
+          "filename": "IMG_5436.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.6,
+          "e2e_latency_ms": 960.26
+        },
+        {
+          "filename": "IMG_5437.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 87.8,
+          "e2e_latency_ms": 993.58
+        },
+        {
+          "filename": "IMG_5438.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 96.2,
+          "e2e_latency_ms": 1003.06
+        },
+        {
+          "filename": "IMG_5439.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 88.4,
+          "e2e_latency_ms": 1003.26
+        },
+        {
+          "filename": "IMG_5440.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.3,
+          "e2e_latency_ms": 959.73
+        },
+        {
+          "filename": "IMG_5441.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.4,
+          "e2e_latency_ms": 997.19
+        },
+        {
+          "filename": "IMG_5442.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 97.8,
+          "e2e_latency_ms": 969.55
+        },
+        {
+          "filename": "IMG_5443.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 86.4,
+          "e2e_latency_ms": 1002.37
+        },
+        {
+          "filename": "IMG_5444.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 92.6,
+          "e2e_latency_ms": 947.68
+        },
+        {
+          "filename": "IMG_5445.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 95.2,
+          "e2e_latency_ms": 944.93
+        }
+      ]
+    },
+    "negatives_control": {
+      "image_count": 6,
+      "gate_counts": {
+        "NO_PRODUCT": 5,
+        "READY": 1
+      },
+      "decision_counts": {
+        "NO_PRODUCT": 5,
+        "PASS": 1
+      },
+      "total_detections": 0,
+      "total_onnx_detections": 0,
+      "detections_per_image": 0.0,
+      "onnx_detections_per_image": 0.0,
+      "e2e_latency_p50_ms": 14.6,
+      "e2e_latency_p95_ms": 244.97,
+      "reported_latency_p50_ms": 7.3,
+      "reported_latency_p95_ms": 142.45,
+      "by_detector": {},
+      "by_type": {},
+      "images": [
+        {
+          "filename": "neg_blank_white.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "NO_OBJECT_IN_FRAME",
+          "decision": "NO_PRODUCT",
+          "decision_code": "NO_OBJECT_IN_FRAME",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 6.2,
+          "e2e_latency_ms": 13.12
+        },
+        {
+          "filename": "neg_bookshelf.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "NO_OBJECT_IN_FRAME",
+          "decision": "NO_PRODUCT",
+          "decision_code": "NO_OBJECT_IN_FRAME",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 161.0,
+          "e2e_latency_ms": 167.27
+        },
+        {
+          "filename": "neg_empty_wall.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "NO_OBJECT_IN_FRAME",
+          "decision": "NO_PRODUCT",
+          "decision_code": "NO_OBJECT_IN_FRAME",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 7.6,
+          "e2e_latency_ms": 14.94
+        },
+        {
+          "filename": "neg_face_caricature.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 86.8,
+          "e2e_latency_ms": 270.87
+        },
+        {
+          "filename": "neg_skin_patch.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "NO_OBJECT_IN_FRAME",
+          "decision": "NO_PRODUCT",
+          "decision_code": "NO_OBJECT_IN_FRAME",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 5.0,
+          "e2e_latency_ms": 12.21
+        },
+        {
+          "filename": "neg_wooden_desk.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "NO_OBJECT_IN_FRAME",
+          "decision": "NO_PRODUCT",
+          "decision_code": "NO_OBJECT_IN_FRAME",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 7.0,
+          "e2e_latency_ms": 14.26
+        }
+      ]
+    },
+    "negatives_user": {
+      "image_count": 30,
+      "gate_counts": {
+        "NO_PRODUCT": 30
+      },
+      "decision_counts": {
+        "NO_PRODUCT": 30
+      },
+      "total_detections": 0,
+      "total_onnx_detections": 0,
+      "detections_per_image": 0.0,
+      "onnx_detections_per_image": 0.0,
+      "e2e_latency_p50_ms": 29.75,
+      "e2e_latency_p95_ms": 177.59,
+      "reported_latency_p50_ms": 21.0,
+      "reported_latency_p95_ms": 170.55,
+      "by_detector": {},
+      "by_type": {},
+      "images": [
+        {
+          "filename": "neg_user_01.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 178.6,
+          "e2e_latency_ms": 184.86
+        },
+        {
+          "filename": "neg_user_02.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 171.9,
+          "e2e_latency_ms": 179.43
+        },
+        {
+          "filename": "neg_user_03.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 168.9,
+          "e2e_latency_ms": 175.33
+        },
+        {
+          "filename": "neg_user_04.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 140.0,
+          "e2e_latency_ms": 146.12
+        },
+        {
+          "filename": "neg_user_05.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 139.8,
+          "e2e_latency_ms": 146.63
+        },
+        {
+          "filename": "neg_user_06.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 18.8,
+          "e2e_latency_ms": 26.1
+        },
+        {
+          "filename": "neg_user_07.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 18.7,
+          "e2e_latency_ms": 24.94
+        },
+        {
+          "filename": "neg_user_08.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 18.7,
+          "e2e_latency_ms": 25.75
+        },
+        {
+          "filename": "neg_user_09.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.0,
+          "e2e_latency_ms": 26.11
+        },
+        {
+          "filename": "neg_user_10.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.5,
+          "e2e_latency_ms": 27.02
+        },
+        {
+          "filename": "neg_user_11.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.5,
+          "e2e_latency_ms": 27.23
+        },
+        {
+          "filename": "neg_user_12.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.4,
+          "e2e_latency_ms": 26.88
+        },
+        {
+          "filename": "neg_user_13.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 147.0,
+          "e2e_latency_ms": 153.58
+        },
+        {
+          "filename": "neg_user_14.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 146.4,
+          "e2e_latency_ms": 153.02
+        },
+        {
+          "filename": "neg_user_15.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 151.0,
+          "e2e_latency_ms": 157.87
+        },
+        {
+          "filename": "neg_user_16.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.3,
+          "e2e_latency_ms": 26.06
+        },
+        {
+          "filename": "neg_user_17.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 18.5,
+          "e2e_latency_ms": 25.85
+        },
+        {
+          "filename": "neg_user_18.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 144.6,
+          "e2e_latency_ms": 152.03
+        },
+        {
+          "filename": "neg_user_19.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 144.4,
+          "e2e_latency_ms": 150.38
+        },
+        {
+          "filename": "neg_user_20.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 146.1,
+          "e2e_latency_ms": 152.5
+        },
+        {
+          "filename": "neg_user_21.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 138.4,
+          "e2e_latency_ms": 145.56
+        },
+        {
+          "filename": "neg_user_22.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 139.9,
+          "e2e_latency_ms": 146.41
+        },
+        {
+          "filename": "neg_user_23.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 143.0,
+          "e2e_latency_ms": 149.21
+        },
+        {
+          "filename": "neg_user_24.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 18.3,
+          "e2e_latency_ms": 24.62
+        },
+        {
+          "filename": "neg_user_25.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.3,
+          "e2e_latency_ms": 25.98
+        },
+        {
+          "filename": "neg_user_26.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 21.9,
+          "e2e_latency_ms": 31.52
+        },
+        {
+          "filename": "neg_user_27.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 20.1,
+          "e2e_latency_ms": 27.42
+        },
+        {
+          "filename": "neg_user_28.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.5,
+          "e2e_latency_ms": 26.89
+        },
+        {
+          "filename": "neg_user_29.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.9,
+          "e2e_latency_ms": 27.48
+        },
+        {
+          "filename": "neg_user_30.jpg",
+          "scene_gate_status": "NO_PRODUCT",
+          "scene_gate_reason": "FACE_DETECTED",
+          "decision": "NO_PRODUCT",
+          "decision_code": "FACE_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 19.8,
+          "e2e_latency_ms": 27.98
+        }
+      ]
+    },
+    "nonproduct_user": {
+      "image_count": 4,
+      "gate_counts": {
+        "READY": 4
+      },
+      "decision_counts": {
+        "PASS": 4
+      },
+      "total_detections": 0,
+      "total_onnx_detections": 0,
+      "detections_per_image": 0.0,
+      "onnx_detections_per_image": 0.0,
+      "e2e_latency_p50_ms": 275.78,
+      "e2e_latency_p95_ms": 278.52,
+      "reported_latency_p50_ms": 89.35,
+      "reported_latency_p95_ms": 90.69,
+      "by_detector": {},
+      "by_type": {},
+      "images": [
+        {
+          "filename": "user_book.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 88.6,
+          "e2e_latency_ms": 263.41
+        },
+        {
+          "filename": "user_laptop.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.8,
+          "e2e_latency_ms": 273.53
+        },
+        {
+          "filename": "user_mug.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 87.2,
+          "e2e_latency_ms": 278.61
+        },
+        {
+          "filename": "user_phone.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "PASS",
+          "decision_code": "ALL_CLEAR",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 90.1,
+          "e2e_latency_ms": 278.03
+        }
+      ]
+    },
+    "pos_control": {
+      "image_count": 15,
+      "gate_counts": {
+        "READY": 13,
+        "POOR_QUALITY": 2
+      },
+      "decision_counts": {
+        "DEFECTIVE": 14,
+        "REVIEW": 1
+      },
+      "total_detections": 14,
+      "total_onnx_detections": 14,
+      "detections_per_image": 0.933,
+      "onnx_detections_per_image": 0.933,
+      "e2e_latency_p50_ms": 279.16,
+      "e2e_latency_p95_ms": 289.22,
+      "reported_latency_p50_ms": 86.7,
+      "reported_latency_p95_ms": 94.67,
+      "by_detector": {
+        "ONNX": 14
+      },
+      "by_type": {
+        "PACKAGE_DAMAGE": 14
+      },
+      "images": [
+        {
+          "filename": "08e957bc-145Open_booox_jpg.rf.0f6fabf0ca6cd5792b560b6df4269eaf.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.934,
+              "severity": "CRITICAL",
+              "bbox": [
+                188.0,
+                7.6,
+                409.5,
+                490.2
+              ]
+            }
+          ],
+          "reported_latency_ms": 83.0,
+          "e2e_latency_ms": 278.1
+        },
+        {
+          "filename": "0918aba8-93Open_booox_jpg.rf.85860a24186d33ae1f3e2a6f9bc30f8a.jpg",
+          "scene_gate_status": "POOR_QUALITY",
+          "scene_gate_reason": "GLARE_DETECTED",
+          "decision": "DEFECTIVE",
+          "decision_code": "CONFIRMED_DEFECT_LOW_QUALITY",
+          "warnings": [
+            "low image quality"
+          ],
+          "low_image_quality": true,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.823,
+              "severity": "CRITICAL",
+              "bbox": [
+                53.9,
+                77.1,
+                608.5,
+                592.9
+              ]
+            }
+          ],
+          "reported_latency_ms": 83.6,
+          "e2e_latency_ms": 277.24
+        },
+        {
+          "filename": "0f9ef519-210Open_booox_jpg.rf.f3fb90e92682e2e7c4f899f3472e04fb.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.386,
+              "severity": "CRITICAL",
+              "bbox": [
+                186.7,
+                169.8,
+                640.0,
+                565.2
+              ]
+            }
+          ],
+          "reported_latency_ms": 94.1,
+          "e2e_latency_ms": 285.34
+        },
+        {
+          "filename": "1502951694_26b680ba1b34cde3d569c6beb7cb132e_jpg.rf.b23d801cc356395b09a4ad792d99b4ff.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.376,
+              "severity": "CRITICAL",
+              "bbox": [
+                94.5,
+                70.4,
+                640.0,
+                632.7
+              ]
+            }
+          ],
+          "reported_latency_ms": 82.6,
+          "e2e_latency_ms": 288.01
+        },
+        {
+          "filename": "1c4efa7f-149Open_booo_jpg.rf.2fb1df18406fd8cab9e27d8bae92fed4.jpg",
+          "scene_gate_status": "POOR_QUALITY",
+          "scene_gate_reason": "BLUR_DETECTED",
+          "decision": "DEFECTIVE",
+          "decision_code": "CONFIRMED_DEFECT_LOW_QUALITY",
+          "warnings": [
+            "low image quality"
+          ],
+          "low_image_quality": true,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.788,
+              "severity": "CRITICAL",
+              "bbox": [
+                3.9,
+                116.3,
+                613.0,
+                552.7
+              ]
+            }
+          ],
+          "reported_latency_ms": 86.7,
+          "e2e_latency_ms": 272.35
+        },
+        {
+          "filename": "1c8f84df-118Open_booox_jpg.rf.a20de8bf959828f2646aca4868e930d3.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.882,
+              "severity": "CRITICAL",
+              "bbox": [
+                201.0,
+                71.2,
+                433.4,
+                421.3
+              ]
+            }
+          ],
+          "reported_latency_ms": 85.8,
+          "e2e_latency_ms": 281.11
+        },
+        {
+          "filename": "2797b9f5-159Open_booox_jpg.rf.7556d1085aa1c40be846daf979f5e2f8.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "REVIEW",
+          "decision_code": "IMAGE_UNSUITABLE_FOR_INSPECTION",
+          "warnings": [
+            "low image quality"
+          ],
+          "low_image_quality": true,
+          "detections_count": 0,
+          "onnx_detections_count": 0,
+          "detections": [],
+          "reported_latency_ms": 87.2,
+          "e2e_latency_ms": 289.11
+        },
+        {
+          "filename": "2d04de00-275Open_booo_jpg.rf.22daccaa8e30e0e3c95ef73613d621fd.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.917,
+              "severity": "CRITICAL",
+              "bbox": [
+                200.1,
+                110.9,
+                374.3,
+                537.8
+              ]
+            }
+          ],
+          "reported_latency_ms": 96.0,
+          "e2e_latency_ms": 280.6
+        },
+        {
+          "filename": "2d651df8-144Open_booox_jpg.rf.a0f11627829235237b7ef9bcebe497e9.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.942,
+              "severity": "CRITICAL",
+              "bbox": [
+                173.1,
+                74.7,
+                431.7,
+                619.6
+              ]
+            }
+          ],
+          "reported_latency_ms": 85.7,
+          "e2e_latency_ms": 270.18
+        },
+        {
+          "filename": "2d851994-277Open_booo_jpg.rf.fc5dfa2e7d85c7b5822a4dc5a7817f0c.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.929,
+              "severity": "CRITICAL",
+              "bbox": [
+                197.9,
+                25.6,
+                399.5,
+                398.0
+              ]
+            }
+          ],
+          "reported_latency_ms": 91.1,
+          "e2e_latency_ms": 275.53
+        },
+        {
+          "filename": "2e48581a-46Open_booox_jpg.rf.2ed91eee197e48d9afb66e31d8347844.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.923,
+              "severity": "CRITICAL",
+              "bbox": [
+                117.0,
+                3.2,
+                375.9,
+                493.7
+              ]
+            }
+          ],
+          "reported_latency_ms": 85.0,
+          "e2e_latency_ms": 289.48
+        },
+        {
+          "filename": "3c3821f8-194Open_booox_jpg.rf.309775e16039408a5da19ab0c4e952b8.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.914,
+              "severity": "CRITICAL",
+              "bbox": [
+                91.2,
+                108.8,
+                547.3,
+                493.2
+              ]
+            }
+          ],
+          "reported_latency_ms": 92.0,
+          "e2e_latency_ms": 279.16
+        },
+        {
+          "filename": "5210f31b-186Open_booox_jpg.rf.dc16233882e0df5046857a65b43c8465.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.919,
+              "severity": "CRITICAL",
+              "bbox": [
+                194.5,
+                238.1,
+                562.6,
+                557.8
+              ]
+            }
+          ],
+          "reported_latency_ms": 83.1,
+          "e2e_latency_ms": 266.31
+        },
+        {
+          "filename": "562cdd2c-85Open_booox_jpg.rf.56333a359e8a7f8d6e789f20cf5eca03.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.906,
+              "severity": "CRITICAL",
+              "bbox": [
+                171.8,
+                22.1,
+                406.6,
+                528.0
+              ]
+            }
+          ],
+          "reported_latency_ms": 86.8,
+          "e2e_latency_ms": 279.98
+        },
+        {
+          "filename": "5c41d031-68Open_booox_jpg.rf.c32def2969059a60f506e7610aabd85b.jpg",
+          "scene_gate_status": "READY",
+          "scene_gate_reason": "PRODUCT_ALIGNED_AND_CLEAR",
+          "decision": "DEFECTIVE",
+          "decision_code": "CRITICAL_DEFECT_DETECTED",
+          "warnings": [],
+          "low_image_quality": false,
+          "detections_count": 1,
+          "onnx_detections_count": 1,
+          "detections": [
+            {
+              "defect_type": "PACKAGE_DAMAGE",
+              "detector": "ONNX",
+              "confidence": 0.929,
+              "severity": "CRITICAL",
+              "bbox": [
+                79.4,
+                0.0,
+                295.2,
+                458.6
+              ]
+            }
+          ],
+          "reported_latency_ms": 87.6,
+          "e2e_latency_ms": 277.82
+        }
+      ]
+    }
+  }
+}

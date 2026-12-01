@@ -16,6 +16,8 @@ Outcomes:
 
 from typing import Any, Dict, List, Optional
 
+from app.core.config import settings
+
 
 class DefectDecisionEngine:
     POLICY_VERSION = "2026.1-industrial-qc"
@@ -39,6 +41,7 @@ class DefectDecisionEngine:
         reference_comparison: Optional[Any] = None,
         reviewer_actions: Optional[List[Dict[str, Any]]] = None,
         profile_name: Optional[str] = "METAL_SHEET",
+        scene_gate: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         if isinstance(reference_comparison, str):
             profile_name = reference_comparison
@@ -63,36 +66,9 @@ class DefectDecisionEngine:
                         "human_review_required": False,
                     }
 
-        # 2. Optical Quality Gate Evaluation
-        quality_status = (quality_gate or {}).get("quality_status") or (quality_gate or {}).get("status", "SUITABLE")
-        if quality_status == "UNSUITABLE":
-            reasons.append("Image optical quality is UNSUITABLE (blur, glare, or poor framing). Automatic PASS prohibited.")
-            return {
-                "outcome": "REVIEW",
-                "decision_code": "IMAGE_UNSUITABLE_FOR_INSPECTION",
-                "policy_version": self.POLICY_VERSION,
-                "primary_reason": "Inspection frame optical quality does not meet minimum industrial standards. Recapture or manual review required.",
-                "reasons": reasons + (quality_gate.get("issues", []) if quality_gate else []),
-                "rule_violations": ["OPTICAL_STANDARDS_VIOLATED", "IMAGE_UNSUITABLE_FOR_INSPECTION"],
-                "confidence_band": "LOW",
-                "human_review_required": True,
-            }
-
         # Filter out detections rejected by a reviewer
         active_dets = [d for d in detections if d.get("reviewer_status") != "REJECTED"]
 
-        # 3. Reference Tolerance Check
-        if reference_comparison and isinstance(reference_comparison, dict):
-            tol = reference_comparison.get("tolerance_evaluation", {})
-            if tol.get("overall_status") == "REJECT":
-                rule_violations.append("GOLDEN_REFERENCE_TOLERANCE_EXCEEDED")
-                reasons.append(
-                    f"Golden reference comparison exceeded tolerance: anomaly area {reference_comparison.get('anomaly_area_ratio', 0) * 100:.2f}% "
-                    f"(max: {reference_comparison.get('anomaly_area_tolerance', 0) * 100:.2f}%), "
-                    f"mean Delta-E {reference_comparison.get('mean_delta_e', 0):.1f} (max: {reference_comparison.get('max_color_delta_e_tolerance', 0):.1f})."
-                )
-
-        # 4. Critical & High Severity Automated Defects
         def is_confirmed_or_model(d):
             if d.get("reviewer_status") in ("CONFIRMED", "RELABELED"):
                 return True
@@ -106,15 +82,98 @@ class DefectDecisionEngine:
             # OPENCV_PROPOSAL is never auto-confirmed as disqualifying defect without reviewer
             return False
 
+        # 2. Optical & Scene Quality Gate Evaluation
+        sg_status = (scene_gate or {}).get("status")
+        is_poor_quality = sg_status == "POOR_QUALITY"
+        quality_status = (quality_gate or {}).get("quality_status") or (quality_gate or {}).get("status", "SUITABLE")
+        warnings_list: List[str] = []
+        low_quality_flag = False
+
+        if is_poor_quality or quality_status == "UNSUITABLE":
+            # Confirmed model detection with conf >= 0.6 overrides POOR_QUALITY -> DEFECTIVE with low-quality warning
+            high_conf_confirmed = [
+                d for d in active_dets
+                if is_confirmed_or_model(d)
+                and d.get("confidence", 0) >= 0.60
+                and (d.get("defect_type") == "PACKAGE_DAMAGE" or d.get("severity") in ("CRITICAL", "HIGH"))
+            ]
+            if high_conf_confirmed:
+                low_quality_flag = True
+                warnings_list.append("low image quality")
+                for hd in high_conf_confirmed:
+                    rule_violations.append(f"HIGH_CONF_{hd.get('defect_type', 'DEFECT')}_DETECTED")
+                    reasons.append(
+                        f"Confirmed model defect detected: {hd.get('defect_type')} (confidence: {hd.get('confidence', 0) * 100:.0f}%)."
+                    )
+                reasons.append("Warning: low image quality (" + ((scene_gate or {}).get("reason") or "IMAGE_UNSUITABLE") + ").")
+                return {
+                    "outcome": "DEFECTIVE",
+                    "decision_code": "CONFIRMED_DEFECT_LOW_QUALITY",
+                    "policy_version": self.POLICY_VERSION,
+                    "primary_reason": f"Confirmed {high_conf_confirmed[0].get('defect_type')} defect detected (low image quality warning).",
+                    "reasons": reasons,
+                    "warnings": warnings_list,
+                    "low_image_quality": True,
+                    "rule_violations": ["LOW_IMAGE_QUALITY_WARNING"] + rule_violations,
+                    "confidence_band": "HIGH",
+                    "human_review_required": False,
+                }
+
+            if is_poor_quality:
+                sg_reason = (scene_gate or {}).get("reason", "POOR_QUALITY")
+                sg_msg = (scene_gate or {}).get("message") or "Image quality too poor for reliable inspection. Please retake photo."
+                return {
+                    "outcome": "RETAKE_PHOTO",
+                    "decision_code": f"RETAKE_PHOTO_{sg_reason}",
+                    "policy_version": self.POLICY_VERSION,
+                    "primary_reason": sg_msg,
+                    "reasons": [sg_msg],
+                    "warnings": ["low image quality"],
+                    "low_image_quality": True,
+                    "rule_violations": ["OPTICAL_STANDARDS_VIOLATED", sg_reason],
+                    "confidence_band": "LOW",
+                    "human_review_required": False,
+                }
+
+            reasons.append("Image optical quality is UNSUITABLE (blur, glare, or poor framing). Automatic PASS prohibited.")
+            return {
+                "outcome": "REVIEW",
+                "decision_code": "IMAGE_UNSUITABLE_FOR_INSPECTION",
+                "policy_version": self.POLICY_VERSION,
+                "primary_reason": "Inspection frame optical quality does not meet minimum industrial standards. Recapture or manual review required.",
+                "reasons": reasons + (quality_gate.get("issues", []) if quality_gate else []),
+                "warnings": ["low image quality"],
+                "low_image_quality": True,
+                "rule_violations": ["OPTICAL_STANDARDS_VIOLATED", "IMAGE_UNSUITABLE_FOR_INSPECTION"],
+                "confidence_band": "LOW",
+                "human_review_required": True,
+            }
+
+        # 3. Reference Tolerance Check
+        if reference_comparison and isinstance(reference_comparison, dict):
+            tol = reference_comparison.get("tolerance_evaluation", {})
+            if tol.get("overall_status") == "REJECT":
+                rule_violations.append("GOLDEN_REFERENCE_TOLERANCE_EXCEEDED")
+                reasons.append(
+                    f"Golden reference comparison exceeded tolerance: anomaly area {reference_comparison.get('anomaly_area_ratio', 0) * 100:.2f}% "
+                    f"(max: {reference_comparison.get('anomaly_area_tolerance', 0) * 100:.2f}%), "
+                    f"mean Delta-E {reference_comparison.get('mean_delta_e', 0):.1f} (max: {reference_comparison.get('max_color_delta_e_tolerance', 0):.1f})."
+                )
+
+        # 4. Critical & High Severity Automated Defects
+        pkg_conf_thr = float(settings.DEFECT_MODEL_CONF_THRESHOLD)
         critical_defects = [
             d for d in active_dets
             if (d.get("severity") == "CRITICAL" or d.get("is_critical"))
-            and (d.get("confidence", 0) >= 0.40 and is_confirmed_or_model(d))
+            and (d.get("confidence", 0) >= (pkg_conf_thr if d.get("defect_type") == "PACKAGE_DAMAGE" else 0.40) and is_confirmed_or_model(d))
         ]
         high_defects = [
             d for d in active_dets
             if d.get("severity") == "HIGH"
-            and (d.get("confidence", 0) >= 0.45 and is_confirmed_or_model(d))
+            and (
+                d.get("confidence", 0) >= (pkg_conf_thr if d.get("defect_type") == "PACKAGE_DAMAGE" else 0.45)
+                and is_confirmed_or_model(d)
+            )
         ]
         medium_defects = [
             d for d in active_dets
