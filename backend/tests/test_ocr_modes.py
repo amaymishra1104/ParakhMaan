@@ -29,3 +29,39 @@ def test_inkjet_roi_triggers_only_for_anchors_with_missing_values():
     assert "MRP Rs. 165.00 (Incl. of all taxes)" not in anchor_texts
     assert "Date of Packaging:" in anchor_texts
     assert "USE BY:" in anchor_texts
+
+
+def test_vertical_box_sideways_rotation_fallback(tmp_path, monkeypatch):
+    """If upright OCR returns >=4 mostly-vertical boxes, _determine_best_orientation(force_check=True) must run."""
+    import cv2
+    import numpy as np
+
+    img = np.full((600, 900, 3), 245, dtype=np.uint8)
+    for idx, txt in enumerate([
+        "PARAG MILK FOODS",
+        "Net Weight: 200 g",
+        "MRP Rs. 165.00",
+        "PKD: 06/AUG/26",
+        "EXP: 06/AUG/27",
+    ]):
+        cv2.putText(img, txt, (80, 120 + idx * 80), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2)
+    # Rotate upright text 90 deg clockwise so upright scan sees 5 tall/vertical boxes
+    rotated = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+    p = str(tmp_path / "sideways.jpg")
+    cv2.imwrite(p, rotated)
+
+    svc = OCRService()
+    calls = []
+    orig_det = svc._determine_best_orientation
+
+    def spy_det(arr, force_check=False):
+        calls.append(force_check)
+        return 270
+
+    monkeypatch.setattr(svc, "_determine_best_orientation", spy_det)
+    spans = svc.extract_text(p, mode="quick")
+    assert calls == [True]
+    assert svc.last_best_angle == 270
+    assert len(spans) >= 5
+    assert callable(orig_det)
+

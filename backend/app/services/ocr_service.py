@@ -124,7 +124,7 @@ class OCRService:
         ys = [pt[1] for pt in unrot]
         return [max(0.0, min(xs)), max(0.0, min(ys)), min(float(orig_w), max(xs)), min(float(orig_h), max(ys))]
 
-    def _determine_best_orientation(self, img: np.ndarray) -> int:
+    def _determine_best_orientation(self, img: np.ndarray, force_check: bool = False) -> int:
         """
         Determines the optimal 0°, 90°, 180°, or 270° orientation using rapid thumbnail evaluation.
         """
@@ -139,8 +139,8 @@ class OCRService:
         # Quick check at 0 degrees
         res_0, _ = self._rapid_ocr(thumb)
         score_0 = sum(item[2] for item in res_0) if res_0 else 0.0
-        # If 0 deg already has confident detections (>= 4 lines, score >= 3.0), maintain orientation
-        if res_0 and len(res_0) >= 4 and score_0 >= 3.0:
+        # If 0 deg already has confident horizontal detections (>= 4 lines, score >= 3.0), keep 0 deg
+        if not force_check and res_0 and len(res_0) >= 4 and score_0 >= 3.0:
             return 0
 
         scores = {0: score_0}
@@ -361,9 +361,18 @@ class OCRService:
                 best_angle = 0
                 ocr_target = enhanced_img
 
-                # If low confidence or sparse text lines (< 4 lines), conditionally check thumbnail orientation
-                if enable_rotation_fallback and (not results or len(results) < 4):
-                    best_angle = self._determine_best_orientation(enhanced_img)
+                # Trigger orientation fallback if sparse (<4 upright spans) OR majority of detected boxes are vertical (sideways pack)
+                vertical_boxes = 0
+                if results:
+                    for item in results:
+                        pts = item[0]
+                        bw = max(p[0] for p in pts) - min(p[0] for p in pts)
+                        bh = max(p[1] for p in pts) - min(p[1] for p in pts)
+                        if bh > 1.2 * max(1.0, bw):
+                            vertical_boxes += 1
+                mostly_sideways = bool(results and len(results) < 25 and vertical_boxes > len(results) * 0.5)
+                if enable_rotation_fallback and (not results or len(results) < 4 or mostly_sideways):
+                    best_angle = self._determine_best_orientation(enhanced_img, force_check=mostly_sideways)
                     if best_angle != 0:
                         if best_angle == 90:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_90_CLOCKWISE)
