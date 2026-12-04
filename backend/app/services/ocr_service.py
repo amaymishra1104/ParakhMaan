@@ -124,9 +124,32 @@ class OCRService:
         ys = [pt[1] for pt in unrot]
         return [max(0.0, min(xs)), max(0.0, min(ys)), min(float(orig_w), max(xs)), min(float(orig_h), max(ys))]
 
-    def _determine_best_orientation(self, img: np.ndarray, force_check: bool = False) -> int:
+    @staticmethod
+    def _score_horizontal_spans(results: Optional[List[Any]]) -> tuple[float, int]:
+        """Return (horizontal_confidence_sum, horizontal_box_count) preferring bw >= 0.9*bh."""
+        if not results:
+            return 0.0, 0
+        h_conf = 0.0
+        h_cnt = 0
+        for item in results:
+            pts = item[0]
+            conf = float(item[2])
+            bw = max(p[0] for p in pts) - min(p[0] for p in pts)
+            bh = max(p[1] for p in pts) - min(p[1] for p in pts)
+            if bw >= 0.9 * max(1.0, bh):
+                h_conf += conf
+                h_cnt += 1
+        return h_conf, h_cnt
+
+    def _determine_best_orientation(
+        self,
+        img: np.ndarray,
+        force_check: bool = False,
+    ) -> int:
         """
         Determines the optimal 0°, 90°, 180°, or 270° orientation using rapid thumbnail evaluation.
+        Scores predominantly horizontal text boxes so dense vertical spans cannot outvote
+        upright text.
         """
         if self._rapid_ocr is None:
             return 0
@@ -134,29 +157,37 @@ class OCRService:
         h, w = img.shape[:2]
         thumb_dim = 320
         scale = thumb_dim / float(max(h, w))
-        thumb = cv2.resize(img, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA)
+        thumb = cv2.resize(img, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
 
-        # Quick check at 0 degrees
-        res_0, _ = self._rapid_ocr(thumb)
-        score_0 = sum(item[2] for item in res_0) if res_0 else 0.0
-        # If 0 deg already has confident horizontal detections (>= 4 lines, score >= 3.0), keep 0 deg
-        if not force_check and res_0 and len(res_0) >= 4 and score_0 >= 3.0:
-            return 0
+        rot_map = {
+            90: cv2.ROTATE_90_CLOCKWISE,
+            180: cv2.ROTATE_180,
+            270: cv2.ROTATE_90_COUNTERCLOCKWISE,
+        }
 
-        scores = {0: score_0}
-        rot_configs = [
-            (90, cv2.ROTATE_90_CLOCKWISE),
-            (180, cv2.ROTATE_180),
-            (270, cv2.ROTATE_90_COUNTERCLOCKWISE),
-        ]
-        for angle, flag in rot_configs:
-            rot_thumb = cv2.rotate(thumb, flag)
+        if not force_check:
+            res_0, _ = self._rapid_ocr(thumb)
+            h_score_0, h_cnt_0 = self._score_horizontal_spans(res_0)
+            if h_cnt_0 >= 4 and h_score_0 >= 3.0:
+                return 0
+            angles_to_try = [90, 180, 270]
+            scores = {0: h_score_0}
+        else:
+            # Skip redundant 0/180 checks when full-res pass already showed >50% vertical boxes
+            h_score_0 = 0.0
+            scores = {0: 0.0}
+            angles_to_try = [90, 270]
+
+        for angle in angles_to_try:
+            rot_thumb = cv2.rotate(thumb, rot_map[angle])
             r, _ = self._rapid_ocr(rot_thumb)
-            scores[angle] = sum(item[2] for item in r) if r else 0.0
+            h_sc, _ = self._score_horizontal_spans(r)
+            scores[angle] = h_sc
 
         best_angle = max(scores, key=scores.get)
-        # Only switch if rotated score is distinctly superior
-        if scores[best_angle] > score_0 * 1.25 and scores[best_angle] >= 1.5:
+        if force_check:
+            return best_angle if scores[best_angle] >= 1.5 else 0
+        if scores[best_angle] > max(0.5, h_score_0) * 1.25 and scores[best_angle] >= 1.5:
             return best_angle
         return 0
 
@@ -254,7 +285,10 @@ class OCRService:
             adapt_bgr = cv2.cvtColor(adapt, cv2.COLOR_GRAY2BGR)
 
             vert_count = sum(1 for s in cl if (s.bbox[3] - s.bbox[1]) > 1.35 * max(1.0, s.bbox[2] - s.bbox[0]))
-            try_angles = [90, 270] if vert_count > len(cl) / 2.0 else [0]
+            if vert_count > len(cl) / 2.0:
+                try_angles = [self.last_best_angle] if getattr(self, "last_best_angle", 0) in (90, 270) else [90, 270]
+            else:
+                try_angles = [0]
             best_res: List[Any] = []
             best_ang = try_angles[0]
             for ang in try_angles:
@@ -361,8 +395,10 @@ class OCRService:
                 best_angle = 0
                 ocr_target = enhanced_img
 
-                # Trigger orientation fallback if sparse (<4 upright spans) OR majority of detected boxes are vertical (sideways pack)
+                # Trigger orientation fallback if sparse (<4 upright horizontal spans) OR majority
+                # of detected boxes are vertical (sideways pack, with NO arbitrary <25 ceiling).
                 vertical_boxes = 0
+                horizontal_boxes = 0
                 if results:
                     for item in results:
                         pts = item[0]
@@ -370,9 +406,18 @@ class OCRService:
                         bh = max(p[1] for p in pts) - min(p[1] for p in pts)
                         if bh > 1.2 * max(1.0, bw):
                             vertical_boxes += 1
-                mostly_sideways = bool(results and len(results) < 25 and vertical_boxes > len(results) * 0.5)
-                if enable_rotation_fallback and (not results or len(results) < 4 or mostly_sideways):
-                    best_angle = self._determine_best_orientation(enhanced_img, force_check=mostly_sideways)
+                        else:
+                            horizontal_boxes += 1
+                mostly_sideways = bool(results and vertical_boxes > len(results) * 0.5)
+                few_upright = horizontal_boxes < 4
+                should_check_rot = (
+                    few_upright if resolved_mode == "quick" else (not results or len(results) < 4 or mostly_sideways)
+                )
+                if enable_rotation_fallback and should_check_rot:
+                    best_angle = self._determine_best_orientation(
+                        enhanced_img,
+                        force_check=mostly_sideways,
+                    )
                     if best_angle != 0:
                         if best_angle == 90:
                             ocr_target = cv2.rotate(enhanced_img, cv2.ROTATE_90_CLOCKWISE)

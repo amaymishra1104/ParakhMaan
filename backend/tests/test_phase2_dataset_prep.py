@@ -3,6 +3,7 @@ import os
 import numpy as np
 import cv2
 
+from scripts.evaluate_user_dataset import evaluate_split
 from scripts.prepare_user_dataset import (
     build_html_review,
     cluster_products,
@@ -107,3 +108,43 @@ def test_build_html_review_offline_self_contained(tmp_path):
     assert "Export image_to_product CSV" in text
     assert "http://" not in text and "https://" not in text
     assert "PROD_001" in text
+
+
+def test_evaluate_split_ignores_unverified_and_flags_inconclusive(tmp_path):
+    img = np.full((600, 600, 3), 240, dtype=np.uint8)
+    cv2.putText(img, "MRP Rs. 100.00", (60, 200), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2)
+    cv2.imwrite(str(tmp_path / "IMG_5446.jpg"), img)
+
+    with open(tmp_path / "image_to_product.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["filename", "file_number", "product_id", "split", "seen_status", "matched_seen_file", "seen_hamming_dist", "mapping_status"])
+        w.writeheader()
+        w.writerow({"filename": "IMG_5446.jpg", "file_number": "5446", "product_id": "PROD_1", "split": "test", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": "0.5", "mapping_status": "UNVERIFIED"})
+
+    with open(tmp_path / "ocr_ground_truth_review.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["product_id", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "photos_used", "verification_status"])
+        w.writeheader()
+        w.writerow({"product_id": "PROD_1", "split": "test", "seen_status": "UNSEEN", "field": "mrp", "true_value": "100.00", "visible_in_photos": "yes", "readable": "yes", "photos_used": "IMG_5446.jpg", "verification_status": "UNVERIFIED"})
+
+    res = evaluate_split(str(tmp_path), target_split="test", ocr_mode="quick", use_quality_gate=False)
+    assert res["status"] == "INCONCLUSIVE"
+    assert res["label_counts"]["unverified_rows"] == 1
+    assert res["label_counts"]["verified_rows"] == 0
+    assert res["per_field"]["mrp"]["denom"] == 0
+    assert res["per_field"]["mrp"]["precision"] is None
+    assert res["per_field"]["mrp"]["recall"] is None
+
+
+def test_evaluate_split_blocks_tuned_seen_in_test(tmp_path):
+    with open(tmp_path / "image_to_product.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["filename", "file_number", "product_id", "split", "seen_status", "matched_seen_file", "seen_hamming_dist", "mapping_status"])
+        w.writeheader()
+        w.writerow({"filename": "IMG_5405.jpg", "file_number": "5405", "product_id": "PROD_1", "split": "test", "seen_status": "TUNED/SEEN", "matched_seen_file": "IMG_5405.jpg", "seen_hamming_dist": "0.0", "mapping_status": "UNVERIFIED"})
+
+    with open(tmp_path / "ocr_ground_truth_review.csv", "w", newline="", encoding="utf-8") as fh:
+        w = csv.DictWriter(fh, fieldnames=["product_id", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "photos_used", "verification_status"])
+        w.writeheader()
+
+    import pytest
+    with pytest.raises(ValueError, match="TUNED/SEEN"):
+        evaluate_split(str(tmp_path), target_split="test")
+
