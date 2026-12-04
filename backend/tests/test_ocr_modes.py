@@ -65,3 +65,37 @@ def test_vertical_box_sideways_rotation_fallback(tmp_path, monkeypatch):
     assert len(spans) >= 5
     assert callable(orig_det)
 
+
+def test_score_horizontal_spans_prefers_upright_over_vertical():
+    vertical = [([[10, 10], [30, 10], [30, 120], [10, 120]], "SIDEWAYS", 0.95) for _ in range(30)]
+    horizontal = [([[10, 10], [160, 10], [160, 32], [10, 32]], "UPRIGHT LINE", 0.90) for _ in range(8)]
+    assert OCRService._score_horizontal_spans(vertical) == (0.0, 0)
+    h_score, h_cnt = OCRService._score_horizontal_spans(horizontal)
+    assert h_cnt == 8
+    assert h_score > 7.0
+
+
+def test_quick_mode_skips_rotation_when_upright_spans_present(tmp_path, monkeypatch):
+    import cv2
+    import numpy as np
+
+    img = np.full((600, 900, 3), 245, dtype=np.uint8)
+    for idx, txt in enumerate([
+        "PARAG MILK FOODS LTD",
+        "Net Weight: 200 g",
+        "MRP Rs. 165.00",
+        "PKD: 06/AUG/26",
+        "FSSAI: 10012022001320",
+    ]):
+        cv2.putText(img, txt, (60, 110 + idx * 80), cv2.FONT_HERSHEY_SIMPLEX, 0.95, (20, 20, 20), 2)
+    p = str(tmp_path / "upright.jpg")
+    cv2.imwrite(p, img)
+
+    svc = OCRService()
+    called = []
+    monkeypatch.setattr(svc, "_determine_best_orientation", lambda *a, **k: called.append(True) or 0)
+    spans = svc.extract_text(p, mode="quick")
+    assert called == []
+    assert len(spans) >= 4
+
+
