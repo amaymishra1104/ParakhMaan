@@ -445,9 +445,9 @@ npm run dev
 
 ---
 
-## ⚙️ Environment Configuration
+## ⚙️ Environment Configuration & Security Defaults
 
-All settings can be configured via environment variables or a `.env` file in the `backend/` directory:
+All settings can be configured via environment variables or a `.env` file in the `backend/` directory (see `.env.example` and `backend/.env.example`).
 
 | Variable | Default Value | Description |
 | :--- | :--- | :--- |
@@ -455,10 +455,28 @@ All settings can be configured via environment variables or a `.env` file in the
 | `DEFECT_MODEL_PATH` | `app/models_cv/parakhmaan_defect_v1.onnx` | Path to trained ONNX model artifact |
 | `DEFECT_CONFIDENCE_THRESHOLD` | `0.35` | Minimum confidence score to register a defect detection |
 | `DEFECT_IOU_THRESHOLD` | `0.40` | IoU threshold for Non-Maximum Suppression (NMS) fusion |
-| `SECRET_KEY` | *(Configurable)* | Cryptographic secret for JWT authentication |
-| `DATABASE_URL` | `sqlite:///./parakhmaan.db` | SQLAlchemy database URI (SQLite default, PostgreSQL compatible) |
+| `SECRET_KEY` | *(Auto-generated per start)* | Cryptographic JWT signing key. `START_APPLICATION.bat` and `start_application.ps1` generate and persist a random key in `backend/.env` if missing so restarts do not log users out. |
+| `REQUIRE_AUTH` | `false` *(dev)* / **`true` (prod)** | When `true`, unauthenticated requests without a Bearer token return `401 Unauthorized` instead of falling back to the demo inspector. |
+| `DEMO_MODE` | `true` *(dev)* / **`false` (prod)** | When `true`, `/api/v1/auth/login` auto-seeds the demo RBAC accounts listed below on first login. Disable in production. |
+| `DEMO_PASSWORD` | `demo` | Password used for local seeded demo accounts when `DEMO_MODE=true`. |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | Base URL embedded into each PDF's verification QR code (`/verify?inspection_id=...`). |
+| `CORS_ORIGINS` | `localhost:3000,127.0.0.1:3000,localhost:3001,127.0.0.1:3001` | Explicit allowed CORS origins (never `*`). |
+| `AUDIT_ED25519_PRIVATE_KEY` | *(Optional)* | Base64 (32-byte raw seed) or PEM Ed25519 private key to cryptographically sign `audit_log.entry_hash` rows. |
+| `AUDIT_ED25519_PUBLIC_KEY` | *(Optional)* | Ed25519 public key used by `/api/v1/audit/verify` (derived automatically if private key is set). |
+| `DATABASE_URL` | `sqlite:///./legal_metrology.db` | SQLAlchemy database URI (SQLite default, PostgreSQL compatible) |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Endpoint for optional local LLM integration |
 | `OLLAMA_MODEL` | `qwen2.5:7b` | Model name for local LLM statutory declaration extraction |
+
+### Demo Officer Credentials (`DEMO_MODE=true`)
+
+| Role | Email | Password | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Inspector** | `inspector@gov.in` | `demo` | Create inspections, upload/capture images, process OCR & rule engine, finalize & download PDF/DOCX |
+| **Supervisor** | `supervisor@gov.in` | `demo` | Inspector actions plus supervisory sign-off & audit review |
+| **Admin** | `admin@gov.in` | `demo` | Full administrative access including `/llm/config` updates |
+| **Viewer (RO)** | `viewer@gov.in` | `demo` | Read-only inspection viewing & verification (`POST` create/upload/finalize blocked with `403`) |
+
+> **Phone QR Scanning on LAN:** To let a phone on the same Wi-Fi scan the PDF QR code and open `/verify`, find your laptop's LAN IP (`ipconfig` on Windows, e.g. `192.168.1.42`) and set `PUBLIC_BASE_URL=http://192.168.1.42:3000` (and `NEXT_PUBLIC_API_URL=http://192.168.1.42:8000/api/v1` when starting the frontend). `PUBLIC_BASE_URL` is automatically appended to allowed CORS origins.
 
 ---
 

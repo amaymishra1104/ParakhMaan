@@ -289,7 +289,8 @@ class PDFReportService:
         elements.append(Paragraph(f"<b>Inspector Remarks:</b> {self._sanitize_pdf_text(remarks)}", body_style))
         elements.append(Spacer(1, 12))
         
-        verify_url = f"{settings.PUBLIC_VERIFY_BASE_URL.rstrip('/')}/verify?inspection_id={insp_id}"
+        base_verify_url = (settings.PUBLIC_BASE_URL or settings.PUBLIC_VERIFY_BASE_URL or "http://localhost:3000").rstrip("/")
+        verify_url = f"{base_verify_url}/verify?inspection_id={insp_id}"
         qr_cell = Paragraph("<b>Official Digital Seal:</b><br/>[GOVERNMENT OF INDIA SECURE AUDIT LEDGER]", body_style)
         try:
             from reportlab.graphics.barcode import qr

@@ -16,8 +16,22 @@ $env:ENABLE_OCR_SIDECAR = "false"
 $env:DEFECT_DETECTOR_BACKEND = "hybrid"
 $env:LLM_ENABLED = "false"
 
+# Ensure backend\.env has a persistent non-empty SECRET_KEY so restarts keep sessions valid
+$envFile = Join-Path $backendDir ".env"
+python -c "import pathlib, secrets, re
+p = pathlib.Path(r'$envFile')
+lines = p.read_text(encoding='utf-8').splitlines() if p.exists() else []
+has_key = any(re.match(r'^SECRET_KEY\s*=\s*[\"\']?[A-Za-z0-9_\-]{16,}', l) for l in lines)
+if not has_key:
+    new_key = secrets.token_hex(32)
+    filtered = [l for l in lines if not l.startswith('SECRET_KEY=')]
+    filtered.append(f'SECRET_KEY=\"{new_key}\"')
+    p.write_text('\n'.join(filtered) + '\n', encoding='utf-8')
+    print('[INFO] Persisted new random SECRET_KEY to backend/.env')
+"
+
 try {
-    python -c "import fastapi, rapidocr_onnxruntime, openpyxl, docx" 2>$null
+    python -c "import fastapi, rapidocr_onnxruntime, openpyxl, docx, bcrypt, pillow_heif, reportlab" 2>$null
     if ($LASTEXITCODE -ne 0) {
         Write-Host "Installing missing backend dependencies..." -ForegroundColor Cyan
         pip install -r (Join-Path $backendDir "requirements.txt")
