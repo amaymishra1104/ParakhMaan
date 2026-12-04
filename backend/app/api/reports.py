@@ -4,6 +4,7 @@ from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 from app.core.database import get_db
 from app.models.all_models import Inspection
+from app.services.audit_ledger_service import append_audit_entry, sha256_file
 from app.services.pdf_report_service import pdf_report_service
 from app.services.editable_report_service import editable_report_service
 
@@ -52,7 +53,18 @@ def get_pdf_report(id: str, db: Session = Depends(get_db)):
     insp_dict = _build_insp_dict(insp)
     path = pdf_report_service.generate_inspection_report(insp_dict)
     insp.report_path = path
+    pdf_sha = sha256_file(path) or ""
+    prev_sha = insp.report_sha256
+    insp.report_sha256 = pdf_sha
     db.commit()
+    if pdf_sha and pdf_sha != prev_sha:
+        append_audit_entry(
+            db,
+            user="report_service",
+            action="PDF_REPORT_GENERATED",
+            record_id=insp.id,
+            payload_hash=pdf_sha,
+        )
 
     return FileResponse(
         path,

@@ -621,7 +621,7 @@ async def analyze_video(
 ):
     insp = _get_defect_inspection(db, id)
     max_frames = max(1, min(int(max_frames), 120))
-    video_path = await storage_service.save_upload(file, id)
+    video_path = await storage_service.save_video_upload(file, id)
     try:
         return await run_in_threadpool(
             _process_video, db, insp, video_path, file.filename or "video.mp4", sample_fps, max_frames, current_user.id, sensitive_mode

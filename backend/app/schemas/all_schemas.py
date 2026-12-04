@@ -53,6 +53,7 @@ class ImageResponse(BaseModel):
     surface_type: str
     file_path: str
     original_filename: str
+    sha256_hash: Optional[str] = None
     quality_score: float
     quality_metadata: Optional[Dict[str, Any]] = None
     ocr_raw_data: Optional[List[Dict[str, Any]]] = None
@@ -202,6 +203,7 @@ class InspectionResponse(BaseModel):
     package_shape: Optional[str] = "RECTANGULAR"
     final_remarks: Optional[str] = None
     report_path: Optional[str] = None
+    report_sha256: Optional[str] = None
     image_count: int = 0
     created_at: datetime
     updated_at: datetime
@@ -227,6 +229,7 @@ class InspectionDetailResponse(BaseModel):
     package_shape: Optional[str] = "RECTANGULAR"
     final_remarks: Optional[str] = None
     report_path: Optional[str] = None
+    report_sha256: Optional[str] = None
     images: List[ImageResponse] = []
     declarations: List[DeclarationResponse] = []
     compliance_results: List[ComplianceResultResponse] = []
@@ -290,6 +293,7 @@ class DefectInspectionDetailResponse(BaseModel):
     notes: Optional[str] = None
     final_remarks: Optional[str] = None
     report_path: Optional[str] = None
+    report_sha256: Optional[str] = None
     images: List[ImageResponse] = []
     defect_detections: List[DefectDetectionResponse] = []
     reviewer_actions: List[ReviewActionResponse] = []

@@ -435,6 +435,15 @@ export const api = {
     return `${getApiBase()}/reports/${id}/csv`;
   },
 
+  async verifyDocumentIntegrity(inspectionId: string, pdfSha256?: string): Promise<any> {
+    const qs = pdfSha256 ? `?pdf_sha256=${encodeURIComponent(pdfSha256)}` : '';
+    return fetchJson(`${getApiBase()}/audit/verify/document/${encodeURIComponent(inspectionId)}${qs}`);
+  },
+
+  async verifyAuditChain(): Promise<any> {
+    return fetchJson(`${getApiBase()}/audit/verify`);
+  },
+
   // Inspector Statutory Tools
   async getRulesDatabase(): Promise<any> {
     return fetchJson(`${API_BASE}/tools/rules-database`);

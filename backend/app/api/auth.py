@@ -1,28 +1,49 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from sqlalchemy.orm import Session
+
+from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import verify_password, get_password_hash, create_access_token, decode_access_token
+from app.core.rate_limit import get_client_ip, rate_limiter
+from app.core.security import (
+    create_access_token,
+    decode_access_token,
+    get_password_hash,
+    is_legacy_hash,
+    verify_password,
+)
 from app.models.all_models import User
-from app.schemas.all_schemas import Token, LoginRequest, UserCreate, UserResponse
+from app.schemas.all_schemas import LoginRequest, Token, UserCreate, UserResponse
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 security_scheme = HTTPBearer(auto_error=False)
 
+_DEMO_ACCOUNTS = {
+    "inspector@gov.in": ("INSPECTOR", "Senior Legal Metrology Inspector", "LM-DL-8821"),
+    "supervisor@gov.in": ("SUPERVISOR", "Legal Metrology Supervisor", "LM-IND-02"),
+    "admin@gov.in": ("ADMIN", "Legal Metrology Administrator", "LM-ADM-01"),
+    "viewer@gov.in": ("VIEWER", "Legal Metrology Viewer", "LM-VW-01"),
+}
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
 ) -> User:
     if not credentials:
-        # For development/demo convenience, return or create a default inspector if no token passed
+        if settings.REQUIRE_AUTH or not settings.DEMO_MODE:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Authentication required. Missing Bearer token.",
+            )
         default_user = db.query(User).filter(User.email == "inspector@gov.in").first()
         if not default_user:
             default_user = User(
                 email="inspector@gov.in",
                 full_name="Senior Legal Metrology Inspector",
-                hashed_password=get_password_hash("inspector123"),
+                hashed_password=get_password_hash(settings.DEMO_PASSWORD),
                 role="INSPECTOR",
-                badge_number="LM-DL-8821"
+                badge_number="LM-DL-8821",
             )
             db.add(default_user)
             db.commit()
@@ -34,12 +55,12 @@ def get_current_user(
     if not payload or "sub" not in payload:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid or expired authentication credentials"
+            detail="Invalid or expired authentication credentials",
         )
-    
+
     user = db.query(User).filter(User.id == payload["sub"]).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="User not found")
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive")
     return user
 
 
@@ -52,41 +73,46 @@ def require_roles(*allowed_roles: str):
         if user_role not in normalized:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail=f"Role '{user_role}' cannot perform this action. Required role: {', '.join(sorted(normalized))}"
+                detail=f"Role '{user_role}' cannot perform this action. Required role: {', '.join(sorted(normalized))}",
             )
         return current_user
 
     return _role_guard
 
+
 @router.post("/login", response_model=Token)
-def login(req: LoginRequest, db: Session = Depends(get_db)):
+def login(req: LoginRequest, request: Request, db: Session = Depends(get_db)):
+    rate_limiter.check(
+        "login",
+        get_client_ip(request),
+        settings.LOGIN_RATE_LIMIT_MAX,
+        settings.RATE_LIMIT_WINDOW_SEC,
+    )
+
     user = db.query(User).filter(User.email == req.email).first()
     if not user:
-        # If demo user, auto-create for convenience
-        if req.email in ["inspector@gov.in", "supervisor@gov.in", "admin@gov.in", "viewer@gov.in"]:
-            if "supervisor" in req.email:
-                role = "SUPERVISOR"
-            elif "admin" in req.email:
-                role = "ADMIN"
-            elif "viewer" in req.email:
-                role = "VIEWER"
-            else:
-                role = "INSPECTOR"
+        if settings.DEMO_MODE and req.email in _DEMO_ACCOUNTS and req.password == settings.DEMO_PASSWORD:
+            role, full_name, badge = _DEMO_ACCOUNTS[req.email]
             user = User(
                 email=req.email,
-                full_name=f"Legal Metrology {role.capitalize()}",
-                hashed_password=get_password_hash(req.password),
+                full_name=full_name,
+                hashed_password=get_password_hash(settings.DEMO_PASSWORD),
                 role=role,
-                badge_number="LM-IND-01"
+                badge_number=badge,
             )
             db.add(user)
             db.commit()
             db.refresh(user)
         else:
             raise HTTPException(status_code=400, detail="Incorrect email or password")
-    
+
     if not verify_password(req.password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect email or password")
+
+    # Opportunistically upgrade legacy SHA-256 password hashes to bcrypt
+    if is_legacy_hash(user.hashed_password):
+        user.hashed_password = get_password_hash(req.password)
+        db.commit()
 
     token = create_access_token(subject=user.id, role=user.role)
     return {
@@ -97,27 +123,33 @@ def login(req: LoginRequest, db: Session = Depends(get_db)):
             "email": user.email,
             "full_name": user.full_name,
             "role": user.role,
-            "badge_number": user.badge_number
-        }
+            "badge_number": user.badge_number,
+        },
     }
+
 
 @router.post("/register", response_model=UserResponse)
 def register(req: UserCreate, db: Session = Depends(get_db)):
     existing = db.query(User).filter(User.email == req.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="User with this email already exists")
-    
+
+    # Self-registration cannot grant privileged SUPERVISOR/ADMIN roles
+    requested_role = (req.role or "INSPECTOR").upper()
+    safe_role = requested_role if requested_role in ("VIEWER", "INSPECTOR") else "VIEWER"
+
     user = User(
         email=req.email,
         full_name=req.full_name,
         hashed_password=get_password_hash(req.password),
-        role=req.role,
-        badge_number=req.badge_number
+        role=safe_role,
+        badge_number=req.badge_number,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
     return user
+
 
 @router.get("/me", response_model=UserResponse)
 def get_me(current_user: User = Depends(get_current_user)):
