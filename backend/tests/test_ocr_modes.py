@@ -99,3 +99,25 @@ def test_quick_mode_skips_rotation_when_upright_spans_present(tmp_path, monkeypa
     assert len(spans) >= 4
 
 
+def test_pack_region_crop_trims_uniform_borders():
+    import numpy as np
+    import cv2
+
+    # 1000x1000 plain background with a centered 560x560 textured pack
+    canvas = np.full((1000, 1000, 3), 235, dtype=np.uint8)
+    cv2.rectangle(canvas, (220, 220), (780, 780), (30, 30, 30), 4)
+    cv2.putText(canvas, "NET QTY 200g", (280, 480), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2)
+    cv2.putText(canvas, "MRP Rs. 165.00", (280, 560), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2)
+
+    svc = OCRService()
+    cropped, (ox, oy) = svc._crop_pack_region(canvas)
+    assert ox > 100 and oy > 100
+    assert cropped.shape[0] < 750 and cropped.shape[1] < 750
+
+
+def test_inkjet_box_reuse_overlap_helper():
+    assert OCRService._box_overlap_ratio([10, 10, 110, 50], [12, 12, 108, 48]) > 0.85
+    assert OCRService._box_overlap_ratio([10, 10, 50, 50], [200, 200, 250, 250]) == 0.0
+
+
+
