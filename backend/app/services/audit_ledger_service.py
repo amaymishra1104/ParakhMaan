@@ -1,5 +1,6 @@
-"""Append-only SHA-256 hash-chain audit ledger and artifact integrity verification."""
+"""Append-only SHA-256 hash-chain audit ledger, optional Ed25519 signing, and artifact integrity verification."""
 
+import base64
 import hashlib
 import json
 import os
@@ -9,10 +10,62 @@ from typing import Any, Dict, List, Optional
 
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.models.all_models import AuditLog, Image as ImageModel, Inspection
 
 GENESIS_HASH = "0" * 64
 _LEDGER_LOCK = threading.Lock()
+
+
+def _load_ed25519_private_key():
+    raw_val = (settings.AUDIT_ED25519_PRIVATE_KEY or os.getenv("AUDIT_ED25519_PRIVATE_KEY", "")).strip()
+    if not raw_val:
+        return None
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+
+    if "BEGIN " in raw_val:
+        return serialization.load_pem_private_key(raw_val.replace("\\n", "\n").encode("utf-8"), password=None)
+    if len(raw_val) == 64 and all(c in "0123456789abcdefABCDEF" for c in raw_val):
+        return Ed25519PrivateKey.from_private_bytes(bytes.fromhex(raw_val))
+    return Ed25519PrivateKey.from_private_bytes(base64.b64decode(raw_val))
+
+
+def _load_ed25519_public_key():
+    raw_val = (settings.AUDIT_ED25519_PUBLIC_KEY or os.getenv("AUDIT_ED25519_PUBLIC_KEY", "")).strip()
+    if raw_val:
+        from cryptography.hazmat.primitives import serialization
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+
+        if "BEGIN " in raw_val:
+            return serialization.load_pem_public_key(raw_val.replace("\\n", "\n").encode("utf-8"))
+        if len(raw_val) == 64 and all(c in "0123456789abcdefABCDEF" for c in raw_val):
+            return Ed25519PublicKey.from_public_bytes(bytes.fromhex(raw_val))
+        return Ed25519PublicKey.from_public_bytes(base64.b64decode(raw_val))
+    priv = _load_ed25519_private_key()
+    return priv.public_key() if priv is not None else None
+
+
+def sign_entry_hash(entry_hash: str) -> Optional[str]:
+    priv = _load_ed25519_private_key()
+    if priv is None:
+        return None
+    sig = priv.sign(entry_hash.encode("utf-8"))
+    return base64.b64encode(sig).decode("ascii")
+
+
+def verify_entry_signature(entry_hash: str, signature_b64: Optional[str], pub_key=None) -> Optional[bool]:
+    """Return True/False when verification ran, or None when no public key is available."""
+    pub = pub_key or _load_ed25519_public_key()
+    if pub is None or not signature_b64:
+        return None
+    from cryptography.exceptions import InvalidSignature
+
+    try:
+        pub.verify(base64.b64decode(signature_b64), entry_hash.encode("utf-8"))
+        return True
+    except (InvalidSignature, ValueError, Exception):
+        return False
 
 
 def sha256_bytes(data: bytes) -> str:
@@ -63,6 +116,7 @@ def append_audit_entry(
         record_str = str(record_id)
         p_hash = str(payload_hash)
         entry_hash = compute_entry_hash(ts, user_str, action_str, record_str, p_hash, prev_hash)
+        sig = sign_entry_hash(entry_hash)
 
         row = AuditLog(
             timestamp=ts,
@@ -72,6 +126,7 @@ def append_audit_entry(
             payload_hash=p_hash,
             prev_hash=prev_hash,
             entry_hash=entry_hash,
+            signature=sig,
         )
         db.add(row)
         db.commit()
@@ -80,9 +135,11 @@ def append_audit_entry(
 
 
 def verify_audit_chain(db: Session) -> Dict[str, Any]:
-    """Recompute every entry_hash and prev_hash across audit_log; report first broken entry."""
+    """Recompute every entry_hash, prev_hash, and optional Ed25519 signature across audit_log."""
     rows: List[AuditLog] = db.query(AuditLog).order_by(AuditLog.id.asc()).all()
     expected_prev = GENESIS_HASH
+    pub_key = _load_ed25519_public_key()
+    signatures_verified = 0
 
     for row in rows:
         expected_entry = compute_entry_hash(
@@ -97,6 +154,8 @@ def verify_audit_chain(db: Session) -> Dict[str, Any]:
             return {
                 "valid": False,
                 "total_entries": len(rows),
+                "ed25519_enabled": pub_key is not None,
+                "signatures_verified": signatures_verified,
                 "first_broken_entry": {
                     "id": row.id,
                     "action": row.action,
@@ -111,6 +170,8 @@ def verify_audit_chain(db: Session) -> Dict[str, Any]:
             return {
                 "valid": False,
                 "total_entries": len(rows),
+                "ed25519_enabled": pub_key is not None,
+                "signatures_verified": signatures_verified,
                 "first_broken_entry": {
                     "id": row.id,
                     "action": row.action,
@@ -121,11 +182,31 @@ def verify_audit_chain(db: Session) -> Dict[str, Any]:
                 },
                 "latest_entry_hash": rows[-1].entry_hash if rows else None,
             }
+        if pub_key is not None and row.signature:
+            sig_ok = verify_entry_signature(row.entry_hash, row.signature, pub_key=pub_key)
+            if sig_ok is False:
+                return {
+                    "valid": False,
+                    "total_entries": len(rows),
+                    "ed25519_enabled": True,
+                    "signatures_verified": signatures_verified,
+                    "first_broken_entry": {
+                        "id": row.id,
+                        "action": row.action,
+                        "record_id": row.record_id,
+                        "reason": "ED25519_SIGNATURE_INVALID",
+                    },
+                    "latest_entry_hash": rows[-1].entry_hash if rows else None,
+                }
+            if sig_ok is True:
+                signatures_verified += 1
         expected_prev = row.entry_hash
 
     return {
         "valid": True,
         "total_entries": len(rows),
+        "ed25519_enabled": pub_key is not None,
+        "signatures_verified": signatures_verified,
         "first_broken_entry": None,
         "latest_entry_hash": rows[-1].entry_hash if rows else None,
     }

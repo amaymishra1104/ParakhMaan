@@ -170,6 +170,7 @@ class AuditLog(Base):
     payload_hash = Column(String(64), nullable=False)
     prev_hash = Column(String(64), nullable=False)
     entry_hash = Column(String(64), nullable=False)
+    signature = Column(String(256), nullable=True)
 
 class DefectDetection(Base):
     __tablename__ = "defect_detections"

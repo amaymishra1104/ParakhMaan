@@ -24,6 +24,7 @@ _ADDED_COLUMNS = [
     ("inspections", "package_shape", "VARCHAR(50) DEFAULT 'RECTANGULAR'"),
     ("inspections", "report_sha256", "VARCHAR(64)"),
     ("images", "sha256_hash", "VARCHAR(64)"),
+    ("audit_log", "signature", "VARCHAR(256)"),
 ]
 
 def run_lightweight_migrations() -> None:

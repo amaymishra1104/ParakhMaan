@@ -45,6 +45,7 @@ def list_audit_entries(
             "payload_hash": r.payload_hash,
             "prev_hash": r.prev_hash,
             "entry_hash": r.entry_hash,
+            "signature": r.signature,
         }
         for r in rows
     ]

@@ -11,9 +11,10 @@
 
 ## 2. Tamper-Evident Audit Ledger (`audit_log`)
 - Every key inspection event (`INSPECTION_CREATED`, `IMAGE_UPLOADED`, `CAMERA_CAPTURED`, `RULE_ENGINE_EVALUATED`, `INSPECTION_FINALIZED`, `PDF_REPORT_GENERATED`) appends a row to `audit_log`:
-  `id, timestamp, user, action, record_id, payload_hash, prev_hash, entry_hash`
+  `id, timestamp, user, action, record_id, payload_hash, prev_hash, entry_hash, signature`
   where `entry_hash = SHA-256(timestamp|user|action|record_id|payload_hash|prev_hash)`.
-- Each final PDF embeds a QR code pointing to `/verify?inspection_id=<id>`, and the finished PDF's SHA-256 is recorded in both `inspections.report_sha256` and `audit_log` (`PDF_REPORT_GENERATED`).
+- **Optional Ed25519 Signing (`AUDIT_ED25519_PRIVATE_KEY` / `AUDIT_ED25519_PUBLIC_KEY`):** When configured from environment variables, every `entry_hash` is signed with Ed25519 and stored in `audit_log.signature`. `/api/v1/audit/verify` verifies both the hash chain and every Ed25519 signature.
+- Each final PDF embeds a QR code pointing to `${PUBLIC_BASE_URL}/verify?inspection_id=<id>`, and the finished PDF's SHA-256 is recorded in both `inspections.report_sha256` and `audit_log` (`PDF_REPORT_GENERATED`).
 - `GET /api/v1/audit/verify` recomputes the full hash chain and returns the first broken entry. `GET /api/v1/audit/verify/document/{inspection_id}` checks the chain, all uploaded photos on disk, and the PDF report on disk (or a user-supplied local PDF SHA-256) and reports `unchanged` or `modified`.
 
 ## 3. What This Ledger Protects Against — and What It Does Not
@@ -22,9 +23,10 @@
 1. **Post-hoc row tampering in `audit_log`:** Modifying any field (`user`, `action`, `record_id`, `payload_hash`, `timestamp`, `prev_hash`) or deleting an interior row invalidates `entry_hash` or breaks `prev_hash` linkage, immediately failing `/api/v1/audit/verify`.
 2. **Photo tampering or substitution on disk:** Altering or replacing an uploaded package photo changes its SHA-256 and fails verification against `images.sha256_hash` and `audit_log`.
 3. **PDF report tampering:** Modifying any byte in a generated PDF report changes its SHA-256 and causes the QR `/verify` page to report `modified`.
+4. **Rebuilt-chain forgery when Ed25519 signing is active:** Even if an attacker modifies DB rows and recomputes all `prev_hash`/`entry_hash` values, they cannot forge valid `audit_log.signature` values without `AUDIT_ED25519_PRIVATE_KEY`.
 
 ### Not Protected (Threat Model Boundaries)
-1. **Full host / database + code compromise:** Because hash verification uses the same local SQLite/SQL database without external signing or off-host anchoring, an attacker with full filesystem/DB admin access could rewrite the entire `audit_log` chain from genesis AND update stored hashes simultaneously.
+1. **Full database write attacker (when Ed25519 / external anchoring are disabled):** A full database write attacker could rebuild the hash chain from genesis and update `images.sha256_hash` / `inspections.report_sha256` simultaneously if the verification relies solely on local SHA-256 hashes inside the same compromised database (or if the Ed25519 private key also resides on the compromised host). Mitigate by keeping `AUDIT_ED25519_PRIVATE_KEY` in a separate KMS/signing boundary or periodically replicating `latest_entry_hash` to external append-only storage.
 2. **Pre-upload capture integrity (analog hole):** Hashing occurs when the server receives the upload; it guarantees the server still holds the exact sanitized image it ingested, not that the camera itself was unspoofed prior to upload.
 3. **In-memory rate limiting across workers:** `SlidingWindowRateLimiter` is per-process in-memory; multi-worker production deployments should place Redis-backed rate limiting or an API gateway in front of Uvicorn.
 4. **TLS termination:** TLS/HTTPS must be terminated by a reverse proxy (Nginx/Caddy/ALB) in production so Bearer tokens and photos are encrypted in transit.

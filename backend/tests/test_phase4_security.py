@@ -215,3 +215,58 @@ def test_audit_chain_pdf_qr_and_tamper_detection():
         assert client.get("/api/v1/audit/verify").json()["valid"] is True
     finally:
         db.close()
+
+
+def test_ed25519_signing_and_tamper_detection(monkeypatch):
+    import base64
+    from cryptography.hazmat.primitives import serialization
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+    from app.services.audit_ledger_service import append_audit_entry, compute_entry_hash
+
+    priv = Ed25519PrivateKey.generate()
+    priv_raw = priv.private_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PrivateFormat.Raw,
+        encryption_algorithm=serialization.NoEncryption(),
+    )
+    pub_raw = priv.public_key().public_bytes(
+        encoding=serialization.Encoding.Raw,
+        format=serialization.PublicFormat.Raw,
+    )
+    monkeypatch.setattr(settings, "AUDIT_ED25519_PRIVATE_KEY", base64.b64encode(priv_raw).decode("ascii"))
+    monkeypatch.setattr(settings, "AUDIT_ED25519_PUBLIC_KEY", base64.b64encode(pub_raw).decode("ascii"))
+
+    db = SessionLocal()
+    row_id = None
+    try:
+        row = append_audit_entry(
+            db,
+            user="ed25519@gov.in",
+            action="ED25519_TEST",
+            record_id="rec-ed-1",
+            payload_hash="a" * 64,
+        )
+        row_id = row.id
+        assert row.signature
+
+        v_ok = client.get("/api/v1/audit/verify").json()
+        assert v_ok["valid"] is True
+        assert v_ok["ed25519_enabled"] is True
+        assert v_ok["signatures_verified"] >= 1
+
+        # Simulate a full DB write attacker rebuilding the SHA-256 chain without the private key
+        row.payload_hash = "b" * 64
+        row.entry_hash = compute_entry_hash(
+            row.timestamp, row.user, row.action, row.record_id, row.payload_hash, row.prev_hash
+        )
+        db.commit()
+
+        v_forged = client.get("/api/v1/audit/verify").json()
+        assert v_forged["valid"] is False
+        assert v_forged["first_broken_entry"]["id"] == row.id
+        assert v_forged["first_broken_entry"]["reason"] == "ED25519_SIGNATURE_INVALID"
+    finally:
+        if row_id is not None:
+            db.query(AuditLog).filter(AuditLog.id == row_id).delete()
+            db.commit()
+        db.close()
