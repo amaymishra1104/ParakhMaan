@@ -354,7 +354,7 @@ class OCRService:
             return 0
 
         h, w = img.shape[:2]
-        thumb_dim = 320
+        thumb_dim = 480
         scale = thumb_dim / float(max(h, w))
         thumb = cv2.resize(img, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
 
@@ -363,7 +363,7 @@ class OCRService:
             h_score_0, h_cnt_0 = self._score_horizontal_spans(res_0)
             if h_cnt_0 >= 4 and h_score_0 >= 3.0:
                 return 0
-            angles_to_try = [90, 180, 270]
+            angles_to_try = [90, 270, 180]
             scores = {0: h_score_0}
         else:
             h_score_0 = 0.0
@@ -373,8 +373,11 @@ class OCRService:
         for angle in angles_to_try:
             rot_thumb = self._rotate_image(thumb, angle)
             r, _ = self._rapid_ocr(rot_thumb, use_cls=False)
-            h_sc, _ = self._score_horizontal_spans(r)
+            h_sc, h_cnt = self._score_horizontal_spans(r)
             scores[angle] = h_sc
+            # Short-circuit sideways checks as soon as 90 or 270 gives clear horizontal text
+            if angle in (90, 270) and h_score_0 < 1.0 and h_cnt >= 6 and h_sc >= 5.0:
+                return angle
 
         best_angle = max(scores, key=scores.get)
         if force_check:
