@@ -120,4 +120,38 @@ def test_inkjet_box_reuse_overlap_helper():
     assert OCRService._box_overlap_ratio([10, 10, 50, 50], [200, 200, 250, 250]) == 0.0
 
 
+def test_linux_non_winocr_320px_orientation_fallback(tmp_path, monkeypatch):
+    """When winocr is unavailable (Linux/Docker), 320px RapidOCR fallback selects upright angle."""
+    import time
+    import cv2
+    import numpy as np
+
+    img = np.full((600, 900, 3), 245, dtype=np.uint8)
+    for idx, txt in enumerate([
+        "PARAG MILK FOODS LTD",
+        "Net Weight: 200 g",
+        "MRP Rs. 165.00",
+        "PKD: 06/AUG/26",
+        "FSSAI: 10012022001320",
+    ]):
+        cv2.putText(img, txt, (60, 120 + idx * 80), cv2.FONT_HERSHEY_SIMPLEX, 1.0, (20, 20, 20), 2)
+
+    rotated = cv2.rotate(img, cv2.ROTATE_90_CLOCKWISE)
+    p = str(tmp_path / "linux_sideways.jpg")
+    cv2.imwrite(p, rotated)
+
+    svc = OCRService()
+    # Force non-winocr path (simulating Linux/Docker)
+    monkeypatch.setattr(svc, "_winocr_best_orientation", lambda *a, **k: None)
+    t0 = time.perf_counter()
+    spans = svc.extract_text(p, mode="accurate")
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+
+    assert svc.last_best_angle in (90, 270)
+    assert len(spans) >= 4
+    joined = " ".join(s.get("text", "") for s in spans)
+    assert "MRP" in joined or "165" in joined
+    assert elapsed_ms < 25000.0
+
+
 

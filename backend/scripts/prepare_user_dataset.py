@@ -329,7 +329,7 @@ function renderStats() {{
   bar.innerHTML =
     `<span><b>Total Photos:</b> ${{SUMMARY.total_images}}</span>` +
     `<span><b>TUNED/SEEN:</b> ${{SUMMARY.tuned_seen_images}}</span>` +
-    `<span><b>UNSEEN (5446+):</b> ${{SUMMARY.unseen_images}}</span>` +
+    `<span><b>UNSEEN:</b> ${{SUMMARY.unseen_images}}</span>` +
     `<span><b>Products:</b> ${{PRODUCTS.length}} (${{SUMMARY.dev_products}} dev / ${{SUMMARY.test_products}} test)</span>` +
     `<span><b>Verified Rows:</b> ${{verCount}} / ${{totFields}}</span>`;
 }}
@@ -512,6 +512,51 @@ renderProducts();
         fh.write(doc)
 
 
+def classify_seen_status(
+    filename: str,
+    fnum: int,
+    best_dist: float,
+    prev_seen_map: Optional[Dict[str, str]] = None,
+    visual_threshold: float = 0.08,
+) -> str:
+    """
+    Preserve earlier TUNED/SEEN flags, mark IMG_5405-5445 or visual matches to
+    dataset_images/ as TUNED/SEEN, and treat other non-matching photos as UNSEEN.
+    """
+    if prev_seen_map and prev_seen_map.get(filename) == "TUNED/SEEN":
+        return "TUNED/SEEN"
+    if best_dist <= visual_threshold or (5405 <= fnum <= 5445):
+        return "TUNED/SEEN"
+    return "UNSEEN"
+
+
+def sort_review_products_unseen_first(products: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Order products in review_tool.html so UNSEEN products appear before TUNED/SEEN."""
+    return sorted(products, key=lambda p: (0 if p.get("seen_status") == "UNSEEN" else 1, p.get("product_id", "")))
+
+
+def _load_previous_state(out_dir: str) -> Tuple[Dict[str, Dict[str, str]], Dict[Tuple[str, str], Dict[str, str]]]:
+    prev_map: Dict[str, Dict[str, str]] = {}
+    map_csv = os.path.join(out_dir, "image_to_product.csv")
+    if os.path.exists(map_csv):
+        with open(map_csv, "r", newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                fname = (row.get("filename") or "").strip()
+                if fname:
+                    prev_map[fname] = row
+
+    prev_gt: Dict[Tuple[str, str], Dict[str, str]] = {}
+    gt_csv = os.path.join(out_dir, "ocr_ground_truth_review.csv")
+    if os.path.exists(gt_csv):
+        with open(gt_csv, "r", newline="", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                pid = (row.get("product_id") or "").strip()
+                field = (row.get("field") or "").strip()
+                if pid and field:
+                    prev_gt[(pid, field)] = row
+    return prev_map, prev_gt
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-dir", default=os.path.join(REPO_ROOT, "dataset_user"))
@@ -525,6 +570,9 @@ def main() -> None:
     bench_dir = os.path.join(BACKEND_DIR, "storage", "benchmarks")
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(bench_dir, exist_ok=True)
+
+    prev_map_rows, prev_gt_rows = _load_previous_state(out_dir)
+    prev_seen_map = {k: (v.get("seen_status") or "") for k, v in prev_map_rows.items()}
 
     # 1. Index TUNED/SEEN images in dataset_images/
     seen_hashes: List[Tuple[str, np.ndarray]] = []
@@ -567,9 +615,8 @@ def main() -> None:
                 best_dist = d
                 best_seen_file = s_name
 
-        # Mark as TUNED/SEEN if visually identical to dataset_images/ OR filename <= IMG_5445
-        is_seen = bool(best_dist <= 0.08 or (0 < fnum <= 5445))
-        seen_status = "TUNED/SEEN" if is_seen else "UNSEEN"
+        # Preserve earlier TUNED/SEEN flags, flag dataset_images/ matches or IMG_5405-5445, else UNSEEN
+        seen_status = classify_seen_status(fname, fnum, best_dist, prev_seen_map=prev_seen_map)
 
         pipe = run_image_ocr_pipeline(p, image_id=fname, surface_type="UNKNOWN", ocr_mode="accurate", use_quality_gate=True)
         spans = pipe["ocr_spans"]
@@ -659,6 +706,7 @@ def main() -> None:
         prod_photos_ui = []
         for k in idxs:
             rec = records[k]
+            prev_m_status = (prev_map_rows.get(rec["filename"], {}).get("mapping_status") or "UNVERIFIED")
             map_rows.append({
                 "filename": rec["filename"],
                 "file_number": rec["file_number"],
@@ -667,7 +715,7 @@ def main() -> None:
                 "seen_status": rec["seen_status"],
                 "matched_seen_file": rec["matched_seen_file"],
                 "seen_hamming_dist": rec["seen_hamming_dist"],
-                "mapping_status": "UNVERIFIED",
+                "mapping_status": prev_m_status,
             })
             prod_photos_ui.append({
                 "filename": rec["filename"],
@@ -678,11 +726,12 @@ def main() -> None:
                 "seen_hamming_dist": rec["seen_hamming_dist"],
                 "sharpness_score": rec["quality_meta"].get("sharpness_score"),
                 "retake_required": rec["retake_required"],
-                "mapping_status": "UNVERIFIED",
+                "mapping_status": prev_m_status,
                 "thumb_data_url": rec["thumb_data_url"],
             })
 
         all_fnames = ", ".join(records[k]["filename"] for k in idxs)
+        prod_files_set = {records[k]["filename"] for k in idxs}
         prod_fields_ui = []
         for fname_field in REVIEW_FIELDS:
             decl = merged_map.get(fname_field)
@@ -690,6 +739,16 @@ def main() -> None:
             src_img = str(decl.get("image_id") or "") if decl else all_fnames
             vis_default = "yes" if prefill else ""
             read_default = "yes" if prefill else ""
+            prev_gt = prev_gt_rows.get((pid, fname_field))
+            if prev_gt and prev_gt.get("verification_status") == "VERIFIED":
+                prev_photos = {s.strip() for s in (prev_gt.get("photos_used") or "").split(",") if s.strip()}
+                if prev_photos & prod_files_set:
+                    row = dict(prev_gt)
+                    row["split"] = split
+                    row["seen_status"] = p_seen
+                    gt_rows.append(row)
+                    prod_fields_ui.append(dict(row))
+                    continue
             row = {
                 "product_id": pid,
                 "split": split,
@@ -741,7 +800,8 @@ def main() -> None:
         "file_numbers": file_numbers,
     }
     html_user = os.path.join(out_dir, "review_tool.html")
-    build_html_review(html_user, review_products, summary_stats)
+    review_products_ordered = sort_review_products_unseen_first(review_products)
+    build_html_review(html_user, review_products_ordered, summary_stats)
 
     # Also save split manifest JSON in benchmarks/ (contains metadata/split only, NO raw test OCR text)
     manifest = {

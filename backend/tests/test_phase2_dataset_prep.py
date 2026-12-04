@@ -6,11 +6,13 @@ import cv2
 from scripts.evaluate_user_dataset import evaluate_split
 from scripts.prepare_user_dataset import (
     build_html_review,
+    classify_seen_status,
     cluster_products,
     compute_dhash,
     compute_hsv_hist,
     extract_file_number,
     hamming_dist,
+    sort_review_products_unseen_first,
 )
 
 
@@ -147,4 +149,25 @@ def test_evaluate_split_blocks_tuned_seen_in_test(tmp_path):
     import pytest
     with pytest.raises(ValueError, match="TUNED/SEEN"):
         evaluate_split(str(tmp_path), target_split="test")
+
+
+def test_keep_tuned_seen_flags_and_unseen_first_sort():
+    prev_seen = {"IMG_5448.HEIC": "TUNED/SEEN"}
+    # Range 5405-5445 -> TUNED/SEEN
+    assert classify_seen_status("IMG_5415.HEIC", 5415, 0.5, prev_seen) == "TUNED/SEEN"
+    # Earlier TUNED/SEEN flag preserved
+    assert classify_seen_status("IMG_5448.HEIC", 5448, 0.5, prev_seen) == "TUNED/SEEN"
+    # Outside 5405-5445 (including smaller numbers like IMG_0010.JPG) without visual match -> UNSEEN
+    assert classify_seen_status("IMG_0010.JPG", 10, 0.45, prev_seen) == "UNSEEN"
+    assert classify_seen_status("IMG_5501.HEIC", 5501, 0.45, prev_seen) == "UNSEEN"
+    # Visual similarity match to dataset_images -> TUNED/SEEN
+    assert classify_seen_status("IMG_5502.HEIC", 5502, 0.04, prev_seen) == "TUNED/SEEN"
+
+    ordered = sort_review_products_unseen_first([
+        {"product_id": "PROD_001", "seen_status": "TUNED/SEEN"},
+        {"product_id": "PROD_002", "seen_status": "UNSEEN"},
+        {"product_id": "PROD_003", "seen_status": "TUNED/SEEN"},
+        {"product_id": "PROD_004", "seen_status": "UNSEEN"},
+    ])
+    assert [p["product_id"] for p in ordered] == ["PROD_002", "PROD_004", "PROD_001", "PROD_003"]
 
