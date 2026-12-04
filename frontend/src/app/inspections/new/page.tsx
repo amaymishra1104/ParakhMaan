@@ -76,6 +76,8 @@ export default function NewInspectionPage() {
           isBase64: false
         }
       ]);
+    } catch (err: any) {
+      setError(err?.message || `Failed to load preview for ${file.name}.`);
     } finally {
       setLoadingPreview(false);
     }
@@ -128,24 +130,34 @@ export default function NewInspectionPage() {
         pack_depth_mm: Number.isFinite(dMm) ? dMm : undefined,
       });
 
-      // 2. Upload/Attach each surface image
+      // 2. Upload/Attach each surface image & inspect quality gate immediately
+      const retakeReasons: string[] = [];
       for (let i = 0; i < surfaces.length; i++) {
         const surf = surfaces[i];
         const basePct = 20 + Math.round((i / surfaces.length) * 60);
         setScanPercent(basePct);
         setScanStage(
-          `Scanning ${surf.surfaceType} surface (${i + 1}/${surfaces.length}) in ${ocrMode.toUpperCase()} OCR mode...`
+          `Uploading & scanning ${surf.surfaceType} surface (${i + 1}/${surfaces.length}) in ${ocrMode.toUpperCase()} OCR mode...`
         );
+        let uploadedImg: any = null;
         if (surf.isBase64 && surf.base64Data) {
-          await api.captureCameraImage(insp.id, surf.base64Data, surf.surfaceType);
+          uploadedImg = await api.captureCameraImage(insp.id, surf.base64Data, surf.surfaceType);
         } else if (surf.file) {
-          await api.uploadImage(insp.id, surf.file, surf.surfaceType, ocrMode);
+          uploadedImg = await api.uploadImage(insp.id, surf.file, surf.surfaceType, ocrMode);
+        }
+        if (uploadedImg?.quality_metadata?.retake_required) {
+          const reason = (uploadedImg.quality_metadata.issues || []).join('; ') || 'Low sharpness or resolution';
+          retakeReasons.push(`${surf.surfaceType}: ${reason}`);
         }
       }
 
       // 3. Trigger Deterministic AI Compliance Engine
       setScanPercent(88);
-      setScanStage('Evaluating Legal Metrology rules & generating PDF report...');
+      setScanStage(
+        retakeReasons.length > 0
+          ? `Retake required on ${retakeReasons.length} surface(s) — finalizing inspection record...`
+          : 'Evaluating Legal Metrology rules & generating PDF report...'
+      );
       const processedInsp = await api.processInspection(insp.id);
       setScanPercent(100);
 

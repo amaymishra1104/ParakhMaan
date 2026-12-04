@@ -16,8 +16,9 @@ from app.schemas.all_schemas import (
     InspectionCreate, InspectionUpdate, InspectionResponse, InspectionDetailResponse,
     InspectionFinalizeRequest, ImageResponse
 )
-from app.services.storage_service import storage_service
+from app.services.storage_service import MAX_UPLOAD_BYTES, storage_service
 from app.services.image_io import convert_file_to_jpeg_if_heif, decode_heif_to_pil, is_heif_data
+from app.services.inspection_pipeline import run_image_ocr_pipeline
 from app.services.image_quality import image_quality_analyzer
 from app.services.ocr_service import ocr_service
 from app.services.declaration_service import declaration_extractor
@@ -38,6 +39,11 @@ async def generate_image_preview(file: UploadFile = File(...)):
     from PIL import Image as PILImage, ImageOps
 
     content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+    if len(content) > MAX_UPLOAD_BYTES:
+        max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise HTTPException(status_code=413, detail=f"Uploaded file exceeds maximum allowed size of {max_mb} MB.")
     try:
         if is_heif_data(file.filename, content):
             pil_im = decode_heif_to_pil(content)
@@ -199,16 +205,17 @@ async def upload_inspection_image(
     # Save image to storage
     file_path = await storage_service.save_upload(file, id)
 
-    # Perform OpenCV image quality analysis
-    quality_meta = image_quality_analyzer.analyze(file_path)
-
-    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
-    if quality_meta.get("retake_required"):
-        ocr_spans = []
-    else:
-        ocr_spans = ocr_service.extract_text(
-            file_path, image_id=None, surface_type=surface_type, mode=ocr_mode
-        )
+    # Execute shared image quality retake gate + OCR pipeline (same function used by offline eval)
+    pipe_res = run_image_ocr_pipeline(
+        file_path=file_path,
+        image_id=None,
+        surface_type=surface_type,
+        ocr_mode=ocr_mode,
+        use_quality_gate=True,
+        convert_heif=False,
+    )
+    quality_meta = pipe_res["quality_meta"]
+    ocr_spans = pipe_res["ocr_spans"]
 
     image = ImageModel(
         inspection_id=id,
@@ -269,14 +276,16 @@ def capture_camera_image(
 
     file_path = storage_service.save_bytes(image_bytes, id, f"cam_{surface_type.lower()}.jpg")
 
-    # Quality check
-    quality_meta = image_quality_analyzer.analyze(file_path)
-
-    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
-    if quality_meta.get("retake_required"):
-        ocr_spans = []
-    else:
-        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+    pipe_res = run_image_ocr_pipeline(
+        file_path=file_path,
+        image_id=None,
+        surface_type=surface_type,
+        ocr_mode="accurate",
+        use_quality_gate=True,
+        convert_heif=False,
+    )
+    quality_meta = pipe_res["quality_meta"]
+    ocr_spans = pipe_res["ocr_spans"]
 
     image = ImageModel(
         inspection_id=id,
@@ -621,19 +630,19 @@ def reprocess_inspection(
 
     for img in insp.images:
         if os.path.exists(img.file_path):
-            converted_path = convert_file_to_jpeg_if_heif(img.file_path)
-            if converted_path != img.file_path:
-                img.file_path = converted_path
-            quality_meta = image_quality_analyzer.analyze(img.file_path)
+            pipe_res = run_image_ocr_pipeline(
+                file_path=img.file_path,
+                image_id=img.id,
+                surface_type=img.surface_type,
+                ocr_mode=ocr_mode,
+                use_quality_gate=True,
+                convert_heif=True,
+            )
+            img.file_path = pipe_res["file_path"]
+            quality_meta = pipe_res["quality_meta"]
             img.quality_score = quality_meta["quality_score"]
             img.quality_metadata = quality_meta
-            if quality_meta.get("retake_required"):
-                img.ocr_raw_data = []
-            else:
-                spans = ocr_service.extract_text(
-                    img.file_path, image_id=img.id, surface_type=img.surface_type, mode=ocr_mode
-                )
-                img.ocr_raw_data = spans
+            img.ocr_raw_data = pipe_res["ocr_spans"]
     db.commit()
 
     return process_inspection_pipeline(id, db, current_user)

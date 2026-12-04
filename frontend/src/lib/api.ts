@@ -20,7 +20,102 @@ import {
 } from './types';
 
 export const API_BASE = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
-export const BACKEND_BASE = API_BASE.replace('/api/v1', '');
+export const BACKEND_BASE = API_BASE.replace(/\/api\/v1\/?$/, '');
+
+const DEFAULT_TIMEOUT_MS = 25000;
+const LONG_SCAN_TIMEOUT_MS = 120000;
+let activeApiBase = API_BASE;
+
+export class ApiError extends Error {
+  status: number;
+  detail: string;
+
+  constructor(status: number, detail: string) {
+    super(detail);
+    this.name = 'ApiError';
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+export function getApiBase(): string {
+  return activeApiBase || API_BASE;
+}
+
+export function getBackendBase(): string {
+  const base = getApiBase();
+  if (base.startsWith('/')) {
+    return typeof window !== 'undefined' ? window.location.origin : BACKEND_BASE;
+  }
+  return base.replace(/\/api\/v1\/?$/, '');
+}
+
+function getCandidateApiBases(): string[] {
+  const candidates: string[] = [];
+  if (activeApiBase) candidates.push(activeApiBase);
+  if (process.env.NEXT_PUBLIC_API_URL) candidates.push(process.env.NEXT_PUBLIC_API_URL);
+  if (typeof window !== 'undefined' && window.location?.hostname) {
+    const proto = window.location.protocol === 'https:' ? 'https:' : 'http:';
+    const host = window.location.hostname;
+    candidates.push(`${proto}//${host}:8000/api/v1`);
+    candidates.push(`${proto}//${host}:8080/api/v1`);
+  }
+  candidates.push('http://127.0.0.1:8000/api/v1');
+  candidates.push('http://localhost:8000/api/v1');
+  candidates.push('http://127.0.0.1:8080/api/v1');
+  candidates.push('http://localhost:8080/api/v1');
+  if (typeof window !== 'undefined') candidates.push('/api/v1');
+  return Array.from(new Set(candidates));
+}
+
+function extractApiEndpoint(url: string): { isApiCall: boolean; endpoint: string } {
+  for (const prefix of [
+    activeApiBase,
+    API_BASE,
+    'http://localhost:8000/api/v1',
+    'http://127.0.0.1:8000/api/v1',
+    'http://localhost:8080/api/v1',
+    'http://127.0.0.1:8080/api/v1',
+    '/api/v1',
+  ]) {
+    if (prefix && url.startsWith(prefix)) {
+      return { isApiCall: true, endpoint: url.substring(prefix.length) };
+    }
+  }
+  return { isApiCall: false, endpoint: url };
+}
+
+async function parseErrorDetail(res: Response): Promise<string> {
+  let errorDetail = `HTTP Error ${res.status}: ${res.statusText}`;
+  try {
+    const errJson = await res.json();
+    if (errJson?.detail) {
+      errorDetail = typeof errJson.detail === 'string' ? errJson.detail : JSON.stringify(errJson.detail);
+    }
+  } catch {
+    // ignore non-JSON body
+  }
+  return errorDetail;
+}
+
+async function fetchWithTimeout(
+  targetUrl: string,
+  init: RequestInit,
+  timeoutMs: number
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(targetUrl, { ...init, signal: controller.signal });
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw new ApiError(408, `Request timed out after ${Math.round(timeoutMs / 1000)}s while waiting for server response.`);
+    }
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 function getAuthHeaders(): Record<string, string> {
   if (typeof window === 'undefined') return {};
@@ -33,130 +128,84 @@ export function getStorageUrl(filePath?: string): string {
   if (filePath.startsWith('http') || filePath.startsWith('data:')) return filePath;
   const norm = filePath.replace(/\\/g, '/');
   const idx = norm.indexOf('storage');
-  return idx !== -1 ? `${BACKEND_BASE}/${norm.substring(idx)}` : filePath;
+  return idx !== -1 ? `${getBackendBase()}/${norm.substring(idx)}` : filePath;
 }
 
-async function postForm<T>(url: string, formData: FormData): Promise<T> {
-  let endpoint = url;
-  let isApiCall = false;
-  for (const prefix of [API_BASE, 'http://localhost:8000/api/v1', 'http://127.0.0.1:8000/api/v1', 'http://localhost:8080/api/v1', '/api/v1']) {
-    if (url.startsWith(prefix)) {
-      endpoint = url.substring(prefix.length);
-      isApiCall = true;
-      break;
-    }
-  }
+async function postForm<T>(
+  url: string,
+  formData: FormData,
+  timeoutMs: number = LONG_SCAN_TIMEOUT_MS
+): Promise<T> {
+  const { isApiCall, endpoint } = extractApiEndpoint(url);
 
   if (!isApiCall) {
-    const res = await fetch(url, { method: 'POST', headers: getAuthHeaders(), body: formData });
-    if (!res.ok) throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
+    const res = await fetchWithTimeout(url, { method: 'POST', headers: getAuthHeaders(), body: formData }, timeoutMs);
+    if (!res.ok) throw new ApiError(res.status, await parseErrorDetail(res));
     return res.json() as Promise<T>;
   }
 
-  const candidates: string[] = [];
-  if (process.env.NEXT_PUBLIC_API_URL) candidates.push(process.env.NEXT_PUBLIC_API_URL);
-  candidates.push('http://127.0.0.1:8000/api/v1');
-  candidates.push('http://localhost:8000/api/v1');
-  candidates.push('http://127.0.0.1:8080/api/v1');
-  candidates.push('http://localhost:8080/api/v1');
-  if (typeof window !== 'undefined') candidates.push('/api/v1');
-  const uniqueBases = Array.from(new Set(candidates));
-
   let lastError: any = null;
-  for (const base of uniqueBases) {
+  for (const base of getCandidateApiBases()) {
     const targetUrl = `${base}${endpoint}`;
     try {
-      const res = await fetch(targetUrl, { method: 'POST', headers: getAuthHeaders(), body: formData });
+      const res = await fetchWithTimeout(
+        targetUrl,
+        { method: 'POST', headers: getAuthHeaders(), body: formData },
+        timeoutMs
+      );
+      activeApiBase = base;
       if (!res.ok) {
-        let errorDetail = `HTTP Error ${res.status}: ${res.statusText}`;
-        try {
-          const errJson = await res.json();
-          if (errJson.detail) {
-            errorDetail = typeof errJson.detail === 'string' ? errJson.detail : JSON.stringify(errJson.detail);
-          }
-        } catch {
-          // ignore
-        }
-        throw new Error(errorDetail);
+        throw new ApiError(res.status, await parseErrorDetail(res));
       }
       return (await res.json()) as Promise<T>;
     } catch (err: any) {
       lastError = err;
-      if (err.message && err.message.startsWith('HTTP Error')) throw err;
+      if (err instanceof ApiError) throw err;
       continue;
     }
   }
-  throw lastError || new Error('Failed to connect to Legal Metrology Backend API (http://127.0.0.1:8000)');
+  throw lastError || new Error(`Failed to connect to Legal Metrology Backend API (${API_BASE})`);
 }
 
-async function fetchJson<T>(url: string, init?: RequestInit): Promise<T> {
+async function fetchJson<T>(
+  url: string,
+  init?: RequestInit,
+  timeoutMs: number = DEFAULT_TIMEOUT_MS
+): Promise<T> {
   const headers = {
     Accept: 'application/json',
     ...getAuthHeaders(),
     ...init?.headers,
   };
 
-  let endpoint = url;
-  let isApiCall = false;
-  for (const prefix of [API_BASE, 'http://localhost:8000/api/v1', 'http://127.0.0.1:8000/api/v1', 'http://localhost:8080/api/v1', '/api/v1']) {
-    if (url.startsWith(prefix)) {
-      endpoint = url.substring(prefix.length);
-      isApiCall = true;
-      break;
-    }
-  }
+  const { isApiCall, endpoint } = extractApiEndpoint(url);
 
   if (!isApiCall) {
-    const res = await fetch(url, {
-      ...init,
-      headers,
-    });
-    if (!res.ok) throw new Error(`HTTP Error ${res.status}: ${res.statusText}`);
+    const res = await fetchWithTimeout(url, { ...init, headers }, timeoutMs);
+    if (!res.ok) throw new ApiError(res.status, await parseErrorDetail(res));
     return res.json() as Promise<T>;
   }
 
-  const candidates: string[] = [];
-  if (process.env.NEXT_PUBLIC_API_URL) candidates.push(process.env.NEXT_PUBLIC_API_URL);
-  candidates.push('http://127.0.0.1:8000/api/v1');
-  candidates.push('http://localhost:8000/api/v1');
-  candidates.push('http://127.0.0.1:8080/api/v1');
-  candidates.push('http://localhost:8080/api/v1');
-  if (typeof window !== 'undefined') candidates.push('/api/v1');
-  const uniqueBases = Array.from(new Set(candidates));
-
   let lastError: any = null;
-  for (const base of uniqueBases) {
+  for (const base of getCandidateApiBases()) {
     const targetUrl = `${base}${endpoint}`;
     try {
-      const res = await fetch(targetUrl, {
-        ...init,
-        headers,
-      });
-
+      const res = await fetchWithTimeout(targetUrl, { ...init, headers }, timeoutMs);
+      activeApiBase = base;
       if (!res.ok) {
-        let errorDetail = `HTTP Error ${res.status}: ${res.statusText}`;
-        try {
-          const errorJson = await res.json();
-          if (errorJson.detail) {
-            errorDetail = typeof errorJson.detail === 'string' ? errorJson.detail : JSON.stringify(errorJson.detail);
-          }
-        } catch {
-          // ignore
-        }
-        throw new Error(errorDetail);
+        throw new ApiError(res.status, await parseErrorDetail(res));
       }
-
       return (await res.json()) as Promise<T>;
     } catch (err: any) {
       lastError = err;
-      if (err.message && err.message.startsWith('HTTP Error')) {
+      if (err instanceof ApiError) {
         throw err;
       }
       continue;
     }
   }
 
-  throw lastError || new Error('Failed to connect to Legal Metrology Backend API (http://127.0.0.1:8000)');
+  throw lastError || new Error(`Failed to connect to Legal Metrology Backend API (${API_BASE})`);
 }
 
 export const api = {
@@ -254,14 +303,17 @@ export const api = {
     if (!isHeif) {
       return URL.createObjectURL(file);
     }
-    try {
-      const formData = new FormData();
-      formData.append('file', file);
-      const res = await postForm<{ preview_data_url: string }>(`${API_BASE}/inspections/preview`, formData);
-      return res.preview_data_url || URL.createObjectURL(file);
-    } catch {
-      return URL.createObjectURL(file);
+    const formData = new FormData();
+    formData.append('file', file);
+    const res = await postForm<{ preview_data_url: string }>(
+      `${getApiBase()}/inspections/preview`,
+      formData,
+      DEFAULT_TIMEOUT_MS
+    );
+    if (!res.preview_data_url) {
+      throw new Error('Server returned empty preview for HEIC/HEIF file.');
     }
+    return res.preview_data_url;
   },
 
   async uploadImage(
@@ -274,7 +326,11 @@ export const api = {
     formData.append('file', file);
     formData.append('surface_type', surfaceType);
     formData.append('ocr_mode', ocrMode);
-    return postForm<PackageImage>(`${API_BASE}/inspections/${inspectionId}/images`, formData);
+    return postForm<PackageImage>(
+      `${getApiBase()}/inspections/${inspectionId}/images`,
+      formData,
+      LONG_SCAN_TIMEOUT_MS
+    );
   },
 
   async captureCameraImage(
@@ -282,26 +338,34 @@ export const api = {
     base64Data: string,
     surfaceType: string
   ): Promise<PackageImage> {
-    return fetchJson<PackageImage>(`${API_BASE}/inspections/${inspectionId}/images/capture`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        image_base64: base64Data,
-        surface_type: surfaceType,
-      }),
-    });
+    return fetchJson<PackageImage>(
+      `${getApiBase()}/inspections/${inspectionId}/images/capture`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          image_base64: base64Data,
+          surface_type: surfaceType,
+        }),
+      },
+      LONG_SCAN_TIMEOUT_MS
+    );
   },
 
   async processInspection(id: string): Promise<Inspection> {
-    return fetchJson<Inspection>(`${API_BASE}/inspections/${id}/process`, {
-      method: 'POST',
-    });
+    return fetchJson<Inspection>(
+      `${getApiBase()}/inspections/${id}/process`,
+      { method: 'POST' },
+      LONG_SCAN_TIMEOUT_MS
+    );
   },
 
   async reprocessInspection(id: string, ocrMode: 'quick' | 'accurate' = 'accurate'): Promise<Inspection> {
-    return fetchJson<Inspection>(`${API_BASE}/inspections/${id}/reprocess?ocr_mode=${encodeURIComponent(ocrMode)}`, {
-      method: 'POST',
-    });
+    return fetchJson<Inspection>(
+      `${getApiBase()}/inspections/${id}/reprocess?ocr_mode=${encodeURIComponent(ocrMode)}`,
+      { method: 'POST' },
+      LONG_SCAN_TIMEOUT_MS
+    );
   },
 
   async finalizeInspection(
@@ -356,19 +420,19 @@ export const api = {
 
   // Report URL helpers (PDF & Editable formats)
   getReportUrl(id: string): string {
-    return `${API_BASE}/reports/${id}/report`;
+    return `${getApiBase()}/reports/${id}/report`;
   },
 
   getDocxUrl(id: string): string {
-    return `${API_BASE}/reports/${id}/docx`;
+    return `${getApiBase()}/reports/${id}/docx`;
   },
 
   getXlsxUrl(id: string): string {
-    return `${API_BASE}/reports/${id}/xlsx`;
+    return `${getApiBase()}/reports/${id}/xlsx`;
   },
 
   getCsvUrl(id: string): string {
-    return `${API_BASE}/reports/${id}/csv`;
+    return `${getApiBase()}/reports/${id}/csv`;
   },
 
   // Inspector Statutory Tools
@@ -544,7 +608,7 @@ export const defectApi = {
   },
 
   getReportUrl(id: string): string {
-    return `${API_BASE}/defects/inspections/${id}/report`;
+    return `${getApiBase()}/defects/inspections/${id}/report`;
   },
 
   async getAnalytics(params?: { days?: number; product?: string }): Promise<DefectAnalytics> {

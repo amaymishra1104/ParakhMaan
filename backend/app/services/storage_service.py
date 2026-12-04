@@ -2,11 +2,12 @@ import logging
 import os
 import uuid
 import shutil
-from fastapi import UploadFile
+from fastapi import HTTPException, UploadFile
 from app.core.config import settings
 from app.services.image_io import convert_heif_bytes_to_jpeg, is_heif_data
 
 logger = logging.getLogger(__name__)
+MAX_UPLOAD_BYTES = int(os.getenv("MAX_UPLOAD_MB", "25")) * 1024 * 1024
 
 class StorageService:
     """
@@ -29,13 +30,25 @@ class StorageService:
         target_path = os.path.join(insp_dir, unique_filename)
 
         content = await file.read()
+        if not content:
+            raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+        if len(content) > MAX_UPLOAD_BYTES:
+            max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+            raise HTTPException(
+                status_code=413,
+                detail=f"Uploaded file exceeds maximum allowed size of {max_mb} MB.",
+            )
 
         # Auto-convert iPhone HEIC/HEIF to JPEG so browser preview, OpenCV, OCR, and PDF render natively
         if is_heif_data(file.filename, content):
             try:
                 return convert_heif_bytes_to_jpeg(content, insp_dir, quality=92)
-            except Exception:
+            except Exception as exc:
                 logger.exception("Failed to convert HEIC/HEIF upload %s to JPEG", file.filename)
+                raise HTTPException(
+                    status_code=400,
+                    detail=f"RETAKE_PHOTO: Unable to decode HEIC/HEIF image ({exc}).",
+                )
 
         with open(target_path, "wb") as out_file:
             out_file.write(content)

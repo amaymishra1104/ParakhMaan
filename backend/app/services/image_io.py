@@ -89,6 +89,17 @@ def load_image_bgr(image_path: str) -> Optional[np.ndarray]:
         except Exception:
             logger.exception("Failed to decode HEIC/HEIF image: %s", image_path)
 
+    # Check EXIF orientation before cv2.imread so portrait JPEG/TIFF photos never
+    # load sideways across OpenCV versions (e.g. headless 4.x vs 5.0).
+    try:
+        with PILImage.open(image_path) as raw_im:
+            exif_orient = raw_im.getexif().get(0x0112, 1)
+            if exif_orient not in (1, None):
+                pil_im = ImageOps.exif_transpose(raw_im).convert("RGB")
+                return cv2.cvtColor(np.array(pil_im), cv2.COLOR_RGB2BGR)
+    except Exception:
+        pass
+
     img = cv2.imread(image_path)
     if img is not None:
         return img
