@@ -36,15 +36,14 @@ def decode_heif_to_pil(source: Union[bytes, str]) -> PILImage.Image:
 
     Uses pillow_heif.read_heif() directly instead of Pillow's plugin hook to avoid
     Pillow 10.x / pillow_heif 1.x '_im' AttributeError incompatibilities.
+    libheif already applies the container irot/imir transform during read_heif(),
+    so applying ImageOps.exif_transpose() using stale iPhone EXIF tag 6 would
+    double-rotate upright HEIC photos sideways.
     """
     import pillow_heif
 
     heif_file = pillow_heif.read_heif(source)
     pil_im = PILImage.frombytes(heif_file.mode, heif_file.size, heif_file.data, "raw")
-    exif_bytes = heif_file.info.get("exif")
-    if exif_bytes:
-        pil_im.info["exif"] = exif_bytes
-    pil_im = ImageOps.exif_transpose(pil_im)
     return pil_im.convert("RGB")
 
 

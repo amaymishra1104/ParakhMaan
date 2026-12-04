@@ -64,6 +64,7 @@ storage/negatives_user/
 *.db.bak-*
 dataset_gdrive/
 dataset_user/
+backend/storage/benchmarks/user_*
 pos_download/
 
 # Logs
