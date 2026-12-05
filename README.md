@@ -420,43 +420,55 @@ ParakhMaan-Indux5.0/
 
 ### Running Locally
 
-#### Step 1: Start the Backend (Port 8080)
-```bash
-# Navigate to the backend directory
-cd backend
+#### Option A: One-Click Strict Production Demo (Windows)
+```bat
+git clone -b post-fixes <repo-url> ParakhMaan
+cd ParakhMaan
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd frontend && npm ci && npm run build && cd ..
+start_demo.bat
+```
+`start_demo.bat` automatically activates `.venv` if present, persists `SECRET_KEY`, seeds the four demo accounts via `backend/scripts/seed_demo_users.py`, builds `.next` if missing or stale, starts the single FastAPI backend on port `8000` and production Next.js (`npm start`) on port `3000`, waits for OCR/SceneGate warm-up, pre-warms page routes, and opens `http://localhost:3000/login`.
 
-# Create and activate a virtual environment
+#### Option B: Manual Backend & Frontend Terminals
+
+##### Step 1: Start the Backend (Port 8000)
+```bash
+# Create and activate a virtual environment at repo root (or backend/)
 python -m venv .venv
 # On Windows:
 .venv\Scripts\activate
 # On Linux/macOS:
 source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install backend dependencies
+pip install -r backend/requirements.txt
 
-# Run all automated tests (106 test cases)
-python -m pytest tests
+# Initialize DB and create the 4 demo users (required when DEMO_MODE=false)
+cd backend
+python scripts/seed_demo_users.py
 
-# Launch FastAPI development server
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+# Run full automated test suite
+python -m pytest
+
+# Launch FastAPI server (matches frontend default http://localhost:8000/api/v1)
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
-* **Interactive OpenAPI Swagger Docs:** [http://localhost:8080/docs](http://localhost:8080/docs)
-* **Backend Health Check:** [http://localhost:8080/api/health](http://localhost:8080/api/health)
+* **Interactive OpenAPI Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+* **Backend Health Check:** [http://localhost:8000/api/health](http://localhost:8000/api/health)
 
-#### Step 2: Start the Frontend (Port 3000)
+##### Step 2: Start the Production Frontend (Port 3000)
 ```bash
 # Open a new terminal and navigate to frontend directory
 cd frontend
 
-# Install Node dependencies
-npm install
-
-# Build to verify production readiness (optional)
+# Install exact Node dependencies and build production bundle
+npm ci
 npm run build
 
-# Start Next.js development server
-npm run dev
+# Start Next.js production server (or use `npm run dev` for local HMR)
+npm start -- --port 3000
 ```
 * **Industrial Defect Inspection Portal:** [http://localhost:3000/defects](http://localhost:3000/defects)
 * **Quality Intelligence Dashboard:** [http://localhost:3000/defects/analytics](http://localhost:3000/defects/analytics)
