@@ -289,3 +289,100 @@ def test_best_before_relative_and_bb_and_iso_guard():
     m_iso = {d["field_name"]: d for d in extractor.extract_from_spans(spans_iso)}
     assert "manufacturing_date" not in m_iso
 
+
+def test_cue_header_lookahead_and_payload_validation():
+    """Fix 2a: Bare manufacturer / consumer-care cue lines collect payload lines until stop and reject empty headers."""
+    extractor = DeclarationExtractor()
+
+    # Multi-line cue headers followed by payload lines and stopped by Net Weight / MRP
+    spans = [
+        {"text": "Manufactured & Packed by:", "confidence": 0.95, "bbox": [10, 10, 200, 30], "image_id": "syn_1"},
+        {"text": "Sunrise Grain Mills Pvt. Ltd.", "confidence": 0.94, "bbox": [10, 32, 220, 50], "image_id": "syn_1"},
+        {"text": "Plot 42, Industrial Estate", "confidence": 0.92, "bbox": [10, 52, 220, 70], "image_id": "syn_1"},
+        {"text": "Net Weight: 500 g", "confidence": 0.97, "bbox": [10, 75, 160, 95], "image_id": "syn_1"},
+        {"text": "For Consumer Complaints contact:", "confidence": 0.96, "bbox": [10, 100, 240, 120], "image_id": "syn_1"},
+        {"text": "Customer Care Cell, PO Box 99", "confidence": 0.91, "bbox": [10, 122, 240, 140], "image_id": "syn_1"},
+        {"text": "Call: 1800-111-2233", "confidence": 0.95, "bbox": [10, 142, 200, 160], "image_id": "syn_1"},
+        {"text": "care@sunrisegrain.example.com", "confidence": 0.94, "bbox": [10, 162, 240, 180], "image_id": "syn_1"},
+    ]
+    decl_map = {d["field_name"]: d for d in extractor.extract_from_spans(spans)}
+    assert "manufacturer" in decl_map
+    assert "Sunrise Grain Mills Pvt. Ltd." in decl_map["manufacturer"]["normalized_value"]
+    assert "Net Weight" not in decl_map["manufacturer"]["normalized_value"]
+
+    assert "consumer_care" in decl_map
+    assert "1800-111-2233" in decl_map["consumer_care"]["normalized_value"]
+    assert "care@sunrisegrain.example.com" in decl_map["consumer_care"]["normalized_value"]
+
+    # Bare headers without payload must NOT emit empty cue boilerplate
+    spans_empty = [
+        {"text": "MFD: 05/2026", "confidence": 0.95, "bbox": [10, 10, 140, 30], "image_id": "syn_2"},
+        {"text": "Manufactured by:", "confidence": 0.95, "bbox": [10, 35, 140, 55], "image_id": "syn_2"},
+        {"text": "Net Qty: 250 g", "confidence": 0.96, "bbox": [10, 60, 140, 80], "image_id": "syn_2"},
+        {"text": "For Customer Complaints Contact:", "confidence": 0.95, "bbox": [10, 85, 220, 105], "image_id": "syn_2"},
+        {"text": "MRP Rs. 60.00", "confidence": 0.97, "bbox": [10, 110, 140, 130], "image_id": "syn_2"},
+    ]
+    empty_map = {d["field_name"]: d for d in extractor.extract_from_spans(spans_empty)}
+    assert "manufacturer" not in empty_map
+    assert "consumer_care" not in empty_map
+
+
+def test_nutrition_table_and_usp_guards():
+    """Fix 2a: Nutrition-table numerals and USP per-unit rates do not override MRP or Net Quantity."""
+    extractor = DeclarationExtractor()
+    spans = [
+        {"text": "Nutrition Facts per 100g", "confidence": 0.98, "bbox": [10, 10, 200, 30], "image_id": "syn_3"},
+        {"text": "Protein", "confidence": 0.99, "bbox": [10, 35, 100, 55], "image_id": "syn_3"},
+        {"text": "12.50 g", "confidence": 0.99, "bbox": [140, 35, 210, 55], "image_id": "syn_3"},
+        {"text": "Total Fat", "confidence": 0.99, "bbox": [10, 60, 100, 80], "image_id": "syn_3"},
+        {"text": "Rs. 0.40 per g", "confidence": 0.96, "bbox": [10, 90, 150, 110], "image_id": "syn_3"},
+        {"text": "MRP Rs. 80.00", "confidence": 0.93, "bbox": [10, 120, 150, 140], "image_id": "syn_3"},
+        {"text": "Net Weight: 200 g", "confidence": 0.92, "bbox": [10, 150, 160, 170], "image_id": "syn_3"},
+    ]
+    decl_map = {d["field_name"]: d for d in extractor.extract_from_spans(spans)}
+    assert decl_map["mrp"]["numeric_value"] == 80.0
+    assert decl_map["net_quantity"]["quantity"] == 200.0
+    assert decl_map["net_quantity"]["unit"] == "g"
+
+
+def test_ocr_degluing_camelcase_and_suffixes():
+    """Fix 2b: De-gluing separates CamelCase, PVT/LTD/LIMITED, and relative expiry tokens while preserving emails."""
+    extractor = DeclarationExtractor()
+    spans = [
+        {"text": "ManufacturedBy:HorizonFoodsPvt.Ltd.", "confidence": 0.95, "bbox": [10, 10, 300, 30], "image_id": "syn_4"},
+        {"text": "NORTHERNSPICESLIMITED", "confidence": 0.92, "bbox": [10, 35, 250, 55], "image_id": "syn_4"},
+        {"text": "CustomerCare:support@horizonfoods.example.com", "confidence": 0.96, "bbox": [10, 60, 340, 80], "image_id": "syn_4"},
+        {"text": "BestBefore9MONTHSFROMMANUFACTURED", "confidence": 0.94, "bbox": [10, 85, 320, 105], "image_id": "syn_4"},
+    ]
+    decl_map = {d["field_name"]: d for d in extractor.extract_from_spans(spans)}
+    assert "Horizon Foods Pvt. Ltd." in decl_map["manufacturer"]["normalized_value"]
+    assert "NORTHERNSPICES LIMITED" in decl_map["manufacturer"]["normalized_value"]
+    assert "support@horizonfoods.example.com" in decl_map["consumer_care"]["normalized_value"]
+    assert "expiry_date" in decl_map
+    assert "9 MONTHS FROM MANUFACTURE" in decl_map["expiry_date"]["normalized_value"]
+
+
+def test_date_role_pairing_and_chronology_guard():
+    """Fix 2c: Date pairing enforces proximity and chronological order (manufacturing_date <= expiry_date)."""
+    extractor = DeclarationExtractor()
+    # Stacked headers where chronological order disambiguates two calendar dates
+    spans_chrono = [
+        {"text": "Mfd. Date", "confidence": 0.95, "bbox": [10, 10, 90, 30], "image_id": "syn_5"},
+        {"text": "Use by", "confidence": 0.95, "bbox": [10, 35, 90, 55], "image_id": "syn_5"},
+        {"text": "15/06/2027", "confidence": 0.95, "bbox": [120, 36, 220, 56], "image_id": "syn_5"},
+        {"text": "16/06/2026", "confidence": 0.95, "bbox": [120, 11, 220, 31], "image_id": "syn_5"},
+    ]
+    m_chrono = {d["field_name"]: d for d in extractor.extract_from_spans(spans_chrono)}
+    assert m_chrono["manufacturing_date"]["normalized_value"] == "16/06/2026"
+    assert m_chrono["expiry_date"]["normalized_value"] == "15/06/2027"
+
+    # Reversed inline dates caught by chronological consistency guard
+    spans_reversed = [
+        {"text": "Mfg: 10/11/2027", "confidence": 0.94, "bbox": [10, 10, 160, 30], "image_id": "syn_6"},
+        {"text": "Exp: 10/11/2026", "confidence": 0.94, "bbox": [10, 40, 160, 60], "image_id": "syn_6"},
+    ]
+    m_rev = {d["field_name"]: d for d in extractor.extract_from_spans(spans_reversed)}
+    assert m_rev["manufacturing_date"]["normalized_value"] == "10/11/2026"
+    assert m_rev["expiry_date"]["normalized_value"] == "10/11/2027"
+
+
