@@ -120,7 +120,8 @@ def list_inspections(
     outcome: Optional[str] = None,
     search: Optional[str] = None,
     mode: str = LEGAL_MODE,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
 ):
     query = db.query(Inspection).filter(Inspection.inspection_mode == mode)
     if status:
@@ -195,7 +196,11 @@ def update_inspection(
     return insp
 
 @router.get("/{id}", response_model=InspectionDetailResponse)
-def get_inspection_detail(id: str, db: Session = Depends(get_db)):
+def get_inspection_detail(
+    id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+):
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
         raise HTTPException(status_code=404, detail="Inspection not found")
