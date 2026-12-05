@@ -21,8 +21,10 @@ import html
 import json
 import math
 import os
+import random
 import re
 import sys
+import time
 from collections import Counter, defaultdict
 from typing import Any, Dict, List, Optional, Tuple
 
@@ -282,10 +284,10 @@ def build_html_review(
   </div>
   <div class="controls">
     <select id="splitFilter">
-      <option value="ALL">Show All Products</option>
-      <option value="dev">DEV Only</option>
-      <option value="test">TEST Only</option>
-      <option value="UNSEEN">UNSEEN Only</option>
+      <option value="ALL">Show All Sample (Dev + Test)</option>
+      <option value="dev">DEV Sample Only</option>
+      <option value="test">TEST Sample Only</option>
+      <option value="single">Single-Photo Flagged Only</option>
     </select>
     <button class="secondary" id="markPageVerifiedBtn">Mark Visible Cards Verified</button>
     <button class="primary" id="exportGtBtn">Export Ground Truth CSV</button>
@@ -326,11 +328,13 @@ function renderStats() {{
   const bar = document.getElementById("statsBar");
   const verCount = PRODUCTS.reduce((acc, p) => acc + p.fields.filter(f => f.verification_status === "VERIFIED").length, 0);
   const totFields = PRODUCTS.reduce((acc, p) => acc + p.fields.length, 0);
+  const singleCnt = PRODUCTS.filter(p => p.photos.length === 1).length;
+  const devCnt = PRODUCTS.filter(p => p.split === "dev").length;
+  const testCnt = PRODUCTS.filter(p => p.split === "test").length;
   bar.innerHTML =
-    `<span><b>Total Photos:</b> ${{SUMMARY.total_images}}</span>` +
-    `<span><b>TUNED/SEEN:</b> ${{SUMMARY.tuned_seen_images}}</span>` +
-    `<span><b>UNSEEN:</b> ${{SUMMARY.unseen_images}}</span>` +
-    `<span><b>Products:</b> ${{PRODUCTS.length}} (${{SUMMARY.dev_products}} dev / ${{SUMMARY.test_products}} test)</span>` +
+    `<span><b>Sampled Products:</b> ${{PRODUCTS.length}} (${{devCnt}} dev / ${{testCnt}} test)</span>` +
+    `<span><b>Single-Photo Flagged:</b> ${{singleCnt}}</span>` +
+    `<span><b>Dataset Pool:</b> ${{SUMMARY.total_images}} photos (${{SUMMARY.tuned_seen_images}} TUNED/SEEN, ${{SUMMARY.unseen_images}} UNSEEN)</span>` +
     `<span><b>Verified Rows:</b> ${{verCount}} / ${{totFields}}</span>`;
 }}
 
@@ -338,14 +342,18 @@ function renderProducts() {{
   const filter = document.getElementById("splitFilter").value;
   const root = document.getElementById("productContainer");
   root.innerHTML = "";
+  const allPids = PRODUCTS.map(x => x.product_id);
   for (const prod of PRODUCTS) {{
     if (filter === "dev" && prod.split !== "dev") continue;
     if (filter === "test" && prod.split !== "test") continue;
-    if (filter === "UNSEEN" && prod.seen_status !== "UNSEEN") continue;
+    if (filter === "single" && prod.photos.length !== 1) continue;
 
     const card = document.createElement("div");
     card.className = "card";
     const allVerified = prod.fields.every(f => f.verification_status === "VERIFIED");
+    const isSingle = prod.photos.length === 1;
+    const targetOpts = allPids.filter(id => id !== prod.product_id)
+      .map(id => `<option value="${{id}}">${{id}}</option>`).join("");
 
     let thumbsHtml = "";
     for (const ph of prod.photos) {{
@@ -354,12 +362,16 @@ function renderProducts() {{
           <img src="${{ph.thumb_data_url}}" alt="${{ph.filename}}" onclick="openModal(this.src)" />
           <div class="thumb-meta">
             <span class="thumb-name">${{ph.filename}}</span>
-            <span>${{ph.seen_status}}${{ph.sharpness_score !== null ? " • sharp=" + ph.sharpness_score : ""}}</span>
+            <span>${{ph.seen_status}}${{ph.sharpness_score !== null && ph.sharpness_score !== undefined ? " • sharp=" + ph.sharpness_score : ""}}</span>
             ${{ph.retake_required ? '<span class="retake-pill">RETAKE_FLAG</span>' : ''}}
-            <label style="font-size:10px;margin-top:2px;">
-              Prod ID: <input type="text" value="${{ph.product_id}}" style="padding:2px 4px;font-size:10px;margin-top:1px;"
-                onchange="updatePhotoProduct('${{ph.filename}}', this.value)" />
-            </label>
+            <div style="display:flex;gap:4px;margin-top:4px;flex-wrap:wrap;">
+              <select style="font-size:10px;padding:2px 4px;flex:1;" onchange="if(this.value) movePhoto('${{ph.filename}}','${{prod.product_id}}',this.value)">
+                <option value="">Move to...</option>
+                ${{targetOpts}}
+              </select>
+              <button type="button" style="font-size:10px;padding:2px 6px;" title="Split this photo out into a new product group"
+                onclick="splitPhoto('${{ph.filename}}','${{prod.product_id}}')">Split</button>
+            </div>
           </div>
         </div>`;
     }}
@@ -368,10 +380,11 @@ function renderProducts() {{
     prod.fields.forEach((f, idx) => {{
       const visYes = f.visible_in_photos === "yes";
       const readYes = f.readable === "yes";
+      const isVer = f.verification_status === "VERIFIED";
       rowsHtml += `
         <tr>
           <td><b>${{f.field}}</b></td>
-          <td><input type="text" value="${{String(f.true_value || '').replace(/"/g, '&quot;')}}"
+          <td><input type="text" placeholder="${{prod.split === 'test' ? 'Label from photos only' : ''}}" value="${{String(f.true_value || '').replace(/"/g, '&quot;')}}"
             oninput="updateField('${{prod.product_id}}', ${{idx}}, 'true_value', this.value)" /></td>
           <td class="chk-cell"><input type="checkbox" ${{visYes ? "checked" : ""}}
             onchange="updateField('${{prod.product_id}}', ${{idx}}, 'visible_in_photos', this.checked ? 'yes' : 'no')" /></td>
@@ -379,7 +392,11 @@ function renderProducts() {{
             onchange="updateField('${{prod.product_id}}', ${{idx}}, 'readable', this.checked ? 'yes' : 'no')" /></td>
           <td><input type="text" value="${{String(f.photos_used || '').replace(/"/g, '&quot;')}}"
             oninput="updateField('${{prod.product_id}}', ${{idx}}, 'photos_used', this.value)" /></td>
-          <td><span class="badge ${{f.verification_status === 'VERIFIED' ? 'b-verified' : 'b-unverified'}}">${{f.verification_status}}</span></td>
+          <td class="chk-cell">
+            <input type="checkbox" ${{isVer ? "checked" : ""}} title="Verified?"
+              onchange="toggleFieldVerified('${{prod.product_id}}', ${{idx}}, this.checked)" />
+            <span class="badge ${{isVer ? 'b-verified' : 'b-unverified'}}">${{f.verification_status}}</span>
+          </td>
         </tr>`;
     }});
 
@@ -390,9 +407,18 @@ function renderProducts() {{
           <span class="badge ${{prod.split === 'dev' ? 'b-dev' : 'b-test'}}">${{prod.split.toUpperCase()}}</span>
           <span class="badge ${{prod.seen_status === 'TUNED/SEEN' ? 'b-seen' : 'b-unseen'}}">${{prod.seen_status}}</span>
           <span class="badge ${{allVerified ? 'b-verified' : 'b-unverified'}}">${{allVerified ? 'VERIFIED' : 'UNVERIFIED'}}</span>
-          <span style="font-size:11px;color:#4b5563;">${{prod.photos.length}} photo(s)</span>
+          ${{isSingle ? '<span class="badge b-unverified">SINGLE PHOTO (1)</span>' : `<span style="font-size:11px;color:#4b5563;">${{prod.photos.length}} photos</span>`}}
         </div>
-        <button class="secondary" onclick="verifyProduct('${{prod.product_id}}')">Mark Product Verified</button>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <input type="text" id="rename_${{prod.product_id}}" value="${{prod.product_id}}" style="width:110px;padding:4px 6px;font-size:11px;" />
+          <button type="button" class="secondary" onclick="renameProduct('${{prod.product_id}}', document.getElementById('rename_${{prod.product_id}}').value)">Rename ID</button>
+          <select id="merge_${{prod.product_id}}" style="font-size:11px;padding:5px 6px;">
+            <option value="">Merge into...</option>
+            ${{targetOpts}}
+          </select>
+          <button type="button" class="secondary" onclick="mergeProducts('${{prod.product_id}}', document.getElementById('merge_${{prod.product_id}}').value)">Merge</button>
+          <button type="button" class="secondary" onclick="verifyProduct('${{prod.product_id}}')">Mark Product Verified</button>
+        </div>
       </div>
       <div class="card-body">
         <div class="thumbs">${{thumbsHtml}}</div>
@@ -401,11 +427,11 @@ function renderProducts() {{
             <thead>
               <tr>
                 <th>Field</th>
-                <th style="width:36%;">True Value (Pre-filled OCR)</th>
+                <th style="width:36%;">${{prod.split === 'test' ? 'True Value (Blank — Photo Labeling Only)' : 'True Value (Pre-filled OCR)'}}</th>
                 <th>Visible?</th>
                 <th>Readable?</th>
                 <th>Photos Used</th>
-                <th>Status</th>
+                <th>Verified</th>
               </tr>
             </thead>
             <tbody>${{rowsHtml}}</tbody>
@@ -430,14 +456,100 @@ window.updateField = (pid, idx, key, val) => {{
   renderStats();
 }};
 
-window.updatePhotoProduct = (fname, newPid) => {{
-  for (const p of PRODUCTS) {{
-    const ph = p.photos.find(x => x.filename === fname);
-    if (ph) {{
-      ph.product_id = newPid.trim() || ph.product_id;
-      ph.mapping_status = "VERIFIED";
-    }}
+window.toggleFieldVerified = (pid, idx, checked) => {{
+  const p = PRODUCTS.find(x => x.product_id === pid);
+  if (!p) return;
+  p.fields[idx].verification_status = checked ? "VERIFIED" : "UNVERIFIED";
+  renderProducts();
+}};
+
+window.renameProduct = (oldPid, rawNewPid) => {{
+  const newPid = (rawNewPid || "").trim();
+  if (!newPid || newPid === oldPid) return;
+  if (PRODUCTS.some(x => x.product_id === newPid)) {{
+    alert("Product ID " + newPid + " already exists. Use Merge instead.");
+    return;
   }}
+  const p = PRODUCTS.find(x => x.product_id === oldPid);
+  if (!p) return;
+  p.product_id = newPid;
+  for (const ph of p.photos) {{ ph.product_id = newPid; ph.mapping_status = "VERIFIED"; }}
+  for (const f of p.fields) f.product_id = newPid;
+  renderProducts();
+}};
+
+window.mergeProducts = (srcPid, tgtPid) => {{
+  if (!tgtPid || srcPid === tgtPid) return;
+  const srcIdx = PRODUCTS.findIndex(x => x.product_id === srcPid);
+  const tgt = PRODUCTS.find(x => x.product_id === tgtPid);
+  if (srcIdx < 0 || !tgt) return;
+  const src = PRODUCTS[srcIdx];
+  for (const ph of src.photos) {{
+    ph.product_id = tgt.product_id;
+    ph.mapping_status = "VERIFIED";
+    tgt.photos.push(ph);
+  }}
+  const allNames = tgt.photos.map(ph => ph.filename).join(", ");
+  for (const f of tgt.fields) f.photos_used = allNames;
+  PRODUCTS.splice(srcIdx, 1);
+  renderProducts();
+}};
+
+window.movePhoto = (fname, srcPid, tgtPid) => {{
+  if (!tgtPid || srcPid === tgtPid) return;
+  const src = PRODUCTS.find(x => x.product_id === srcPid);
+  const tgt = PRODUCTS.find(x => x.product_id === tgtPid);
+  if (!src || !tgt) return;
+  const pIdx = src.photos.findIndex(x => x.filename === fname);
+  if (pIdx < 0) return;
+  const [ph] = src.photos.splice(pIdx, 1);
+  ph.product_id = tgt.product_id;
+  ph.mapping_status = "VERIFIED";
+  tgt.photos.push(ph);
+  for (const f of tgt.fields) f.photos_used = tgt.photos.map(x => x.filename).join(", ");
+  for (const f of src.fields) f.photos_used = src.photos.map(x => x.filename).join(", ");
+  if (src.photos.length === 0) {{
+    const sIdx = PRODUCTS.findIndex(x => x.product_id === srcPid);
+    if (sIdx >= 0) PRODUCTS.splice(sIdx, 1);
+  }}
+  renderProducts();
+}};
+
+let _splitSeq = 1;
+window.splitPhoto = (fname, srcPid) => {{
+  const src = PRODUCTS.find(x => x.product_id === srcPid);
+  if (!src || src.photos.length <= 1) {{
+    alert("Cannot split the only photo in a product; use Rename ID or Move instead.");
+    return;
+  }}
+  const pIdx = src.photos.findIndex(x => x.filename === fname);
+  if (pIdx < 0) return;
+  let newPid = srcPid + "_S" + (_splitSeq++);
+  while (PRODUCTS.some(x => x.product_id === newPid)) newPid = srcPid + "_S" + (_splitSeq++);
+  const [ph] = src.photos.splice(pIdx, 1);
+  ph.product_id = newPid;
+  ph.mapping_status = "VERIFIED";
+  for (const f of src.fields) f.photos_used = src.photos.map(x => x.filename).join(", ");
+  const newFields = src.fields.map(f => ({{
+    product_id: newPid,
+    split: src.split,
+    seen_status: src.seen_status,
+    field: f.field,
+    true_value: "",
+    visible_in_photos: "",
+    readable: "",
+    photos_used: fname,
+    verification_status: "UNVERIFIED",
+  }}));
+  const srcPos = PRODUCTS.findIndex(x => x.product_id === srcPid);
+  PRODUCTS.splice(srcPos + 1, 0, {{
+    product_id: newPid,
+    split: src.split,
+    seen_status: src.seen_status,
+    photos: [ph],
+    fields: newFields,
+  }});
+  renderProducts();
 }};
 
 window.verifyProduct = (pid) => {{
@@ -454,7 +566,7 @@ document.getElementById("markPageVerifiedBtn").addEventListener("click", () => {
   for (const p of PRODUCTS) {{
     if (filter === "dev" && p.split !== "dev") continue;
     if (filter === "test" && p.split !== "test") continue;
-    if (filter === "UNSEEN" && p.seen_status !== "UNSEEN") continue;
+    if (filter === "single" && p.photos.length !== 1) continue;
     for (const f of p.fields) f.verification_status = "VERIFIED";
   }}
   renderProducts();
@@ -557,22 +669,121 @@ def _load_previous_state(out_dir: str) -> Tuple[Dict[str, Dict[str, str]], Dict[
     return prev_map, prev_gt
 
 
+def select_random_sample(
+    unseen_products: List[Dict[str, Any]],
+    sample_total: int = 16,
+    sample_dev: int = 5,
+    sample_test: int = 11,
+    seed: int = 7,
+) -> Tuple[List[Dict[str, Any]], List[Dict[str, Any]]]:
+    """Deterministically draw `sample_total` UNSEEN products with fixed seed (dev + test)."""
+    ordered = sorted(unseen_products, key=lambda p: p["product_id"])
+    k = min(sample_total, len(ordered))
+    rng = random.Random(seed)
+    picked = rng.sample(ordered, k) if k > 0 else []
+    n_dev = min(sample_dev, len(picked))
+    n_test = min(sample_test, max(0, len(picked) - n_dev))
+
+    dev_ids = {p["product_id"] for p in picked[:n_dev]}
+    test_ids = {p["product_id"] for p in picked[n_dev:n_dev + n_test]}
+
+    for p in ordered:
+        pid = p["product_id"]
+        if pid in dev_ids:
+            p["split"] = "dev"
+            p["sample_role"] = "dev_sample"
+        elif pid in test_ids:
+            p["split"] = "test"
+            p["sample_role"] = "test_sample"
+        else:
+            p["split"] = "pool"
+            p["sample_role"] = "unsampled_pool"
+    return picked[:n_dev], picked[n_dev:n_dev + n_test]
+
+
+def _load_ocr_cache(cache_path: str) -> Dict[str, Dict[str, Any]]:
+    if not os.path.exists(cache_path):
+        return {}
+    try:
+        with open(cache_path, "r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def _save_ocr_cache(cache_path: str, cache: Dict[str, Dict[str, Any]]) -> None:
+    tmp = cache_path + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as fh:
+        json.dump(cache, fh)
+    os.replace(tmp, cache_path)
+
+
+def _rec_from_cache(p: str, fname: str, fnum: int, entry: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "path": p,
+        "filename": fname,
+        "file_number": fnum,
+        "seen_status": entry["seen_status"],
+        "matched_seen_file": entry.get("matched_seen_file", ""),
+        "seen_hamming_dist": float(entry.get("seen_hamming_dist", 1.0)),
+        "dhash": np.array(entry["dhash"], dtype=bool),
+        "hsv_hist": np.array(entry["hsv_hist"], dtype=np.float32),
+        "distinctive_tokens": list(entry.get("distinctive_tokens", [])),
+        "contact_anchors": set(entry.get("contact_anchors", [])),
+        "fssai_set": set(entry.get("fssai_set", [])),
+        "sparsely_read": bool(entry.get("sparsely_read", False)),
+        "quality_meta": dict(entry.get("quality_meta", {})),
+        "retake_required": bool(entry.get("retake_required", False)),
+        "declarations": list(entry.get("declarations", [])),
+        "ocr_mode": entry.get("ocr_mode", "quick"),
+    }
+
+
+def _to_cache_entry(st: os.stat_result, rec: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "size": int(st.st_size),
+        "mtime_ns": int(st.st_mtime_ns),
+        "seen_status": rec["seen_status"],
+        "matched_seen_file": rec["matched_seen_file"],
+        "seen_hamming_dist": rec["seen_hamming_dist"],
+        "dhash": rec["dhash"].astype(int).tolist(),
+        "hsv_hist": [round(float(x), 6) for x in rec["hsv_hist"].tolist()],
+        "distinctive_tokens": rec["distinctive_tokens"],
+        "contact_anchors": sorted(rec["contact_anchors"]),
+        "fssai_set": sorted(rec["fssai_set"]),
+        "sparsely_read": rec["sparsely_read"],
+        "quality_meta": rec["quality_meta"],
+        "retake_required": rec["retake_required"],
+        "declarations": rec["declarations"],
+        "ocr_mode": rec.get("ocr_mode", "quick"),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-dir", default=os.path.join(REPO_ROOT, "dataset_user"))
     parser.add_argument("--seen-dir", default=os.path.join(REPO_ROOT, "dataset_images"))
     parser.add_argument("--out-dir", default=None, help="Output folder for CSVs and review HTML (default: user-dir)")
+    parser.add_argument("--ocr-mode", choices=["quick", "accurate"], default="quick")
+    parser.add_argument("--sample-unseen", type=int, default=16)
+    parser.add_argument("--sample-dev", type=int, default=5)
+    parser.add_argument("--sample-test", type=int, default=11)
+    parser.add_argument("--seed", type=int, default=7)
+    parser.add_argument("--all-products-in-html", action="store_true")
     args = parser.parse_args()
 
     user_dir = os.path.abspath(args.user_dir)
     seen_dir = os.path.abspath(args.seen_dir)
     out_dir = os.path.abspath(args.out_dir or user_dir)
     bench_dir = os.path.join(BACKEND_DIR, "storage", "benchmarks")
+    cache_path = os.path.join(bench_dir, "user_ocr_cache.json")
     os.makedirs(out_dir, exist_ok=True)
     os.makedirs(bench_dir, exist_ok=True)
 
     prev_map_rows, prev_gt_rows = _load_previous_state(out_dir)
     prev_seen_map = {k: (v.get("seen_status") or "") for k, v in prev_map_rows.items()}
+    ocr_cache = _load_ocr_cache(cache_path)
 
     # 1. Index TUNED/SEEN images in dataset_images/
     seen_hashes: List[Tuple[str, np.ndarray]] = []
@@ -595,14 +806,73 @@ def main() -> None:
         return
 
     file_numbers = [extract_file_number(os.path.basename(p)) for p in user_paths]
-    print(f"Discovered {len(user_paths)} images in {user_dir}")
-    print(f"File numbers present: {file_numbers}")
+    print(f"Discovered {len(user_paths)} images in {user_dir} (min={min(file_numbers)}, max={max(file_numbers)})", flush=True)
 
-    # 3. Check visual similarity vs TUNED/SEEN + run OCR silently to group & pre-fill UNVERIFIED CSV
-    records: List[Dict[str, Any]] = []
+    # 3. Preserve earlier TUNED/SEEN groups without re-OCR; incrementally OCR/cache new files
+    records_all: List[Dict[str, Any]] = []
+    preserved_seen_groups: Dict[str, List[int]] = defaultdict(list)
+    cluster_pool_indices: List[int] = []
+    skipped_prev = 0
+    cached_hits = 0
+    newly_ocrd = 0
+
+    to_process_count = sum(
+        1 for p in user_paths
+        if not (
+            prev_map_rows.get(os.path.basename(p), {}).get("seen_status") == "TUNED/SEEN"
+            and (5405 <= extract_file_number(os.path.basename(p)) <= 5445 or prev_map_rows.get(os.path.basename(p), {}).get("product_id"))
+        )
+    )
+
     for p in user_paths:
         fname = os.path.basename(p)
         fnum = extract_file_number(fname)
+        st = os.stat(p)
+        prev_m = prev_map_rows.get(fname)
+
+        # Preserve already-processed TUNED/SEEN assignments directly (skip OCR & re-clustering)
+        if prev_m and prev_m.get("seen_status") == "TUNED/SEEN" and (prev_m.get("product_id") or "").strip():
+            rec = {
+                "path": p,
+                "filename": fname,
+                "file_number": fnum,
+                "seen_status": "TUNED/SEEN",
+                "matched_seen_file": prev_m.get("matched_seen_file", ""),
+                "seen_hamming_dist": float(prev_m.get("seen_hamming_dist") or 0.0),
+                "dhash": np.zeros(256, dtype=bool),
+                "hsv_hist": np.zeros(288, dtype=np.float32),
+                "distinctive_tokens": [],
+                "contact_anchors": set(),
+                "fssai_set": set(),
+                "sparsely_read": False,
+                "quality_meta": {},
+                "retake_required": False,
+                "declarations": [],
+                "ocr_mode": "cached_seen",
+                "preserved_pid": prev_m["product_id"].strip(),
+            }
+            idx = len(records_all)
+            records_all.append(rec)
+            preserved_seen_groups[rec["preserved_pid"]].append(idx)
+            skipped_prev += 1
+            continue
+
+        c_entry = ocr_cache.get(fname)
+        if (
+            c_entry
+            and c_entry.get("size") == int(st.st_size)
+            and c_entry.get("mtime_ns") == int(st.st_mtime_ns)
+            and "dhash" in c_entry
+            and "hsv_hist" in c_entry
+        ):
+            rec = _rec_from_cache(p, fname, fnum, c_entry)
+            rec["seen_status"] = classify_seen_status(fname, fnum, rec["seen_hamming_dist"], prev_seen_map=prev_seen_map)
+            idx = len(records_all)
+            records_all.append(rec)
+            cluster_pool_indices.append(idx)
+            cached_hits += 1
+            continue
+
         bgr = load_image_bgr(p)
         if bgr is None:
             continue
@@ -615,10 +885,11 @@ def main() -> None:
                 best_dist = d
                 best_seen_file = s_name
 
-        # Preserve earlier TUNED/SEEN flags, flag dataset_images/ matches or IMG_5405-5445, else UNSEEN
         seen_status = classify_seen_status(fname, fnum, best_dist, prev_seen_map=prev_seen_map)
 
-        pipe = run_image_ocr_pipeline(p, image_id=fname, surface_type="UNKNOWN", ocr_mode="accurate", use_quality_gate=True)
+        t_img = time.perf_counter()
+        pipe = run_image_ocr_pipeline(p, image_id=fname, surface_type="UNKNOWN", ocr_mode=args.ocr_mode, use_quality_gate=True)
+        dt_img = time.perf_counter() - t_img
         spans = pipe["ocr_spans"]
         decls = pipe["declarations"]
         raw_text = " ".join(s.get("text", "") for s in spans)
@@ -627,7 +898,7 @@ def main() -> None:
             for d in decls if d.get("field_name") == "fssai_license" and re.sub(r"\D", "", d.get("normalized_value", ""))
         }
 
-        records.append({
+        rec = {
             "path": p,
             "filename": fname,
             "file_number": fnum,
@@ -643,69 +914,120 @@ def main() -> None:
             "quality_meta": pipe["quality_meta"],
             "retake_required": pipe["retake_required"],
             "declarations": decls,
-            "thumb_data_url": encode_thumbnail_data_url(p),
-        })
+            "ocr_mode": args.ocr_mode,
+        }
+        idx = len(records_all)
+        records_all.append(rec)
+        cluster_pool_indices.append(idx)
+        ocr_cache[fname] = _to_cache_entry(st, rec)
+        newly_ocrd += 1
+        print(
+            f"[OCR {cached_hits + newly_ocrd}/{to_process_count} | skipped_seen={skipped_prev}] "
+            f"{fname}: {dt_img:.1f}s spans={len(spans)} ({seen_status})",
+            flush=True,
+        )
+        if newly_ocrd % 10 == 0:
+            _save_ocr_cache(cache_path, ocr_cache)
 
-    # 4. Cluster into products & split dev vs test by PRODUCT
-    groups = cluster_products(records)
-    ordered_roots = sorted(groups.keys(), key=lambda r: min(records[i]["file_number"] for i in groups[r]))
+    _save_ocr_cache(cache_path, ocr_cache)
+    print(f"Image processing summary: skipped_tuned_seen={skipped_prev}, cache_hits={cached_hits}, newly_ocrd={newly_ocrd}", flush=True)
 
-    # Determine which product clusters are strictly UNSEEN vs contain any TUNED/SEEN shot
+    # 4. Build product groups: keep preserved TUNED/SEEN groups + cluster remaining UNSEEN/new pool
     prod_infos: List[Dict[str, Any]] = []
-    unseen_pid_indices: List[int] = []
-    for p_idx, root in enumerate(ordered_roots, start=1):
-        idxs = sorted(groups[root], key=lambda k: records[k]["file_number"])
-        has_seen = any(records[k]["seen_status"] == "TUNED/SEEN" for k in idxs)
-        prod_status = "TUNED/SEEN" if has_seen else "UNSEEN"
-        pid = f"PROD_{p_idx:03d}"
+    max_seen_num = 0
+    for pid in sorted(preserved_seen_groups.keys()):
+        idxs = sorted(preserved_seen_groups[pid], key=lambda k: records_all[k]["file_number"])
         prod_infos.append({
             "product_id": pid,
             "member_indices": idxs,
-            "seen_status": prod_status,
-            "split": "dev" if has_seen else "test",  # temporary; partition unseen below
+            "seen_status": "TUNED/SEEN",
+            "split": "dev",
+            "sample_role": "tuned_seen",
         })
-        if not has_seen:
-            unseen_pid_indices.append(len(prod_infos) - 1)
+        m_num = re.search(r"(\d+)$", pid)
+        if m_num:
+            max_seen_num = max(max_seen_num, int(m_num.group(1)))
 
-    # Split purely UNSEEN products across dev and test (if >= 5 unseen products: 60% dev_unseen / 40% test;
-    # if 2-4 unseen products: floor(n/2) dev and remainder in test; if 1 unseen product: put in test so test is non-empty)
-    u_cnt = len(unseen_pid_indices)
-    if u_cnt >= 5:
-        n_test = max(2, int(round(u_cnt * 0.40)))
-        n_dev_unseen = u_cnt - n_test
-        for pos, pi in enumerate(unseen_pid_indices):
-            prod_infos[pi]["split"] = "dev" if pos < n_dev_unseen else "test"
-    elif u_cnt >= 2:
-        n_dev_unseen = u_cnt // 2
-        for pos, pi in enumerate(unseen_pid_indices):
-            prod_infos[pi]["split"] = "dev" if pos < n_dev_unseen else "test"
-    elif u_cnt == 1:
-        prod_infos[unseen_pid_indices[0]]["split"] = "test"
+    pool_recs = [records_all[i] for i in cluster_pool_indices]
+    groups = cluster_products(pool_recs)
+    ordered_roots = sorted(groups.keys(), key=lambda r: min(pool_recs[i]["file_number"] for i in groups[r]))
 
-    # 5. Build CSV rows & local review payload
+    unseen_prod_infos: List[Dict[str, Any]] = []
+    next_num = max_seen_num + 1
+    for root in ordered_roots:
+        global_idxs = sorted((cluster_pool_indices[i] for i in groups[root]), key=lambda k: records_all[k]["file_number"])
+        has_seen = any(records_all[k]["seen_status"] == "TUNED/SEEN" for k in global_idxs)
+        prod_status = "TUNED/SEEN" if has_seen else "UNSEEN"
+        pid = f"PROD_{next_num:03d}"
+        next_num += 1
+        p_info = {
+            "product_id": pid,
+            "member_indices": global_idxs,
+            "seen_status": prod_status,
+            "split": "dev" if has_seen else "pool",
+            "sample_role": "tuned_seen" if has_seen else "unsampled_pool",
+        }
+        prod_infos.append(p_info)
+        if prod_status == "UNSEEN":
+            unseen_prod_infos.append(p_info)
+
+    print(f"Clustering complete: total_products={len(prod_infos)}, new_or_unseen_clusters={len(unseen_prod_infos)}", flush=True)
+
+    # 4b. Fixed-seed random draw: 16 UNSEEN products -> 5 dev / 11 test
+    dev_sample_prods, test_sample_prods = select_random_sample(
+        unseen_prod_infos,
+        sample_total=args.sample_unseen,
+        sample_dev=args.sample_dev,
+        sample_test=args.sample_test,
+        seed=args.seed,
+    )
+    sampled_prods = dev_sample_prods + test_sample_prods
+    sampled_pid_set = {p["product_id"] for p in sampled_prods}
+
+    # Upgrade sampled DEV products to accurate OCR pre-fills (never inspect/run accurate on TEST sample)
+    for prod in dev_sample_prods:
+        for k in prod["member_indices"]:
+            rec = records_all[k]
+            if rec.get("ocr_mode") != "accurate":
+                pipe = run_image_ocr_pipeline(rec["path"], image_id=rec["filename"], surface_type="UNKNOWN", ocr_mode="accurate", use_quality_gate=True)
+                rec["declarations"] = pipe["declarations"]
+                rec["quality_meta"] = pipe["quality_meta"]
+                rec["retake_required"] = pipe["retake_required"]
+                rec["ocr_mode"] = "accurate"
+                st = os.stat(rec["path"])
+                ocr_cache[rec["filename"]] = _to_cache_entry(st, rec)
+    _save_ocr_cache(cache_path, ocr_cache)
+
+    # 5. Build CSV rows, sample_manifest.csv, & offline sample review HTML
     map_rows: List[Dict[str, Any]] = []
     gt_rows: List[Dict[str, Any]] = []
     review_products: List[Dict[str, Any]] = []
+    manifest_rows: List[Dict[str, Any]] = []
 
     for prod in prod_infos:
         pid = prod["product_id"]
         split = prod["split"]
         p_seen = prod["seen_status"]
+        role = prod["sample_role"]
         idxs = prod["member_indices"]
+        in_sample = pid in sampled_pid_set
 
-        per_img_decls = [records[k]["declarations"] for k in idxs]
-        per_img_meta = [
-            {"image_id": records[k]["filename"], "surface_type": "UNKNOWN", "retake_required": records[k]["retake_required"]}
-            for k in idxs
-        ]
-        merged = declaration_extractor.merge_multi_view_declarations(per_img_decls, per_img_meta)
-        merged_map = {d["field_name"]: d for d in merged}
+        # Preserve prior GT for skipped TUNED/SEEN products without re-OCR
+        use_prev_seen_gt = (role == "tuned_seen" and not records_all[idxs[0]].get("declarations"))
+        if not use_prev_seen_gt:
+            per_img_decls = [records_all[k]["declarations"] for k in idxs]
+            per_img_meta = [
+                {"image_id": records_all[k]["filename"], "surface_type": "UNKNOWN", "retake_required": records_all[k]["retake_required"]}
+                for k in idxs
+            ]
+            merged = declaration_extractor.merge_multi_view_declarations(per_img_decls, per_img_meta)
+            merged_map = {d["field_name"]: d for d in merged}
+        else:
+            merged_map = {}
 
-        # Special fallback: manufacturer & consumer_care are stored cleanly in merged_map when detected;
-        # format nicely for CSV
         prod_photos_ui = []
         for k in idxs:
-            rec = records[k]
+            rec = records_all[k]
             prev_m_status = (prev_map_rows.get(rec["filename"], {}).get("mapping_status") or "UNVERIFIED")
             map_rows.append({
                 "filename": rec["filename"],
@@ -717,63 +1039,92 @@ def main() -> None:
                 "seen_hamming_dist": rec["seen_hamming_dist"],
                 "mapping_status": prev_m_status,
             })
-            prod_photos_ui.append({
-                "filename": rec["filename"],
-                "file_number": rec["file_number"],
+            if args.all_products_in_html or in_sample:
+                prod_photos_ui.append({
+                    "filename": rec["filename"],
+                    "file_number": rec["file_number"],
+                    "product_id": pid,
+                    "seen_status": rec["seen_status"],
+                    "matched_seen_file": rec["matched_seen_file"],
+                    "seen_hamming_dist": rec["seen_hamming_dist"],
+                    "sharpness_score": rec["quality_meta"].get("sharpness_score"),
+                    "retake_required": rec["retake_required"],
+                    "mapping_status": prev_m_status,
+                    "thumb_data_url": encode_thumbnail_data_url(rec["path"]),
+                })
+
+        all_fnames = ", ".join(records_all[k]["filename"] for k in idxs)
+        if in_sample:
+            manifest_rows.append({
                 "product_id": pid,
-                "seen_status": rec["seen_status"],
-                "matched_seen_file": rec["matched_seen_file"],
-                "seen_hamming_dist": rec["seen_hamming_dist"],
-                "sharpness_score": rec["quality_meta"].get("sharpness_score"),
-                "retake_required": rec["retake_required"],
-                "mapping_status": prev_m_status,
-                "thumb_data_url": rec["thumb_data_url"],
+                "split": split,
+                "sample_role": role,
+                "seen_status": p_seen,
+                "photo_count": len(idxs),
+                "single_photo_flag": "YES" if len(idxs) == 1 else "NO",
+                "filenames": all_fnames,
             })
 
-        all_fnames = ", ".join(records[k]["filename"] for k in idxs)
-        prod_files_set = {records[k]["filename"] for k in idxs}
+        prod_files_set = {records_all[k]["filename"] for k in idxs}
         prod_fields_ui = []
         for fname_field in REVIEW_FIELDS:
-            decl = merged_map.get(fname_field)
-            prefill = str(decl.get("normalized_value") or decl.get("detected_value") or "") if decl else ""
-            src_img = str(decl.get("image_id") or "") if decl else all_fnames
-            vis_default = "yes" if prefill else ""
-            read_default = "yes" if prefill else ""
             prev_gt = prev_gt_rows.get((pid, fname_field))
-            if prev_gt and prev_gt.get("verification_status") == "VERIFIED":
+            if prev_gt and (prev_gt.get("verification_status") == "VERIFIED" or use_prev_seen_gt):
                 prev_photos = {s.strip() for s in (prev_gt.get("photos_used") or "").split(",") if s.strip()}
-                if prev_photos & prod_files_set:
+                if prev_photos & prod_files_set or use_prev_seen_gt:
                     row = dict(prev_gt)
                     row["split"] = split
                     row["seen_status"] = p_seen
                     gt_rows.append(row)
                     prod_fields_ui.append(dict(row))
                     continue
-            row = {
-                "product_id": pid,
-                "split": split,
-                "seen_status": p_seen,
-                "field": fname_field,
-                "true_value": prefill,
-                "visible_in_photos": vis_default,
-                "readable": read_default,
-                "photos_used": src_img or all_fnames,
-                "verification_status": "UNVERIFIED",
-            }
+
+            # For TEST split: leave all fields completely BLANK so labeling comes strictly from photos
+            if split == "test":
+                row = {
+                    "product_id": pid,
+                    "split": split,
+                    "seen_status": p_seen,
+                    "field": fname_field,
+                    "true_value": "",
+                    "visible_in_photos": "",
+                    "readable": "",
+                    "photos_used": all_fnames,
+                    "verification_status": "UNVERIFIED",
+                }
+            else:
+                decl = merged_map.get(fname_field)
+                prefill = str(decl.get("normalized_value") or decl.get("detected_value") or "") if decl else ""
+                src_img = str(decl.get("image_id") or "") if decl else all_fnames
+                vis_default = "yes" if prefill else ""
+                read_default = "yes" if prefill else ""
+                row = {
+                    "product_id": pid,
+                    "split": split,
+                    "seen_status": p_seen,
+                    "field": fname_field,
+                    "true_value": prefill,
+                    "visible_in_photos": vis_default,
+                    "readable": read_default,
+                    "photos_used": src_img or all_fnames,
+                    "verification_status": "UNVERIFIED",
+                }
             gt_rows.append(row)
             prod_fields_ui.append(dict(row))
 
-        review_products.append({
-            "product_id": pid,
-            "split": split,
-            "seen_status": p_seen,
-            "photos": prod_photos_ui,
-            "fields": prod_fields_ui,
-        })
+        if args.all_products_in_html or in_sample:
+            review_products.append({
+                "product_id": pid,
+                "split": split,
+                "seen_status": p_seen,
+                "photos": prod_photos_ui,
+                "fields": prod_fields_ui,
+            })
 
-    # Write CSVs to both dataset_user/ and backend/storage/benchmarks/
     map_headers = ["filename", "file_number", "product_id", "split", "seen_status", "matched_seen_file", "seen_hamming_dist", "mapping_status"]
     gt_headers = ["product_id", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "photos_used", "verification_status"]
+    manifest_headers = ["product_id", "split", "sample_role", "seen_status", "photo_count", "single_photo_flag", "filenames"]
+    manifest_rows.sort(key=lambda r: (0 if r["split"] == "dev" else 1, r["product_id"]))
 
     for target_dir, prefix in [(out_dir, ""), (bench_dir, "user_")]:
         with open(os.path.join(target_dir, f"{prefix}image_to_product.csv"), "w", newline="", encoding="utf-8") as fh:
@@ -784,54 +1135,60 @@ def main() -> None:
             w = csv.DictWriter(fh, fieldnames=gt_headers)
             w.writeheader()
             w.writerows(gt_rows)
+        with open(os.path.join(target_dir, f"{prefix}sample_manifest.csv"), "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=manifest_headers)
+            w.writeheader()
+            w.writerows(manifest_rows)
 
-    tuned_cnt = sum(1 for r in records if r["seen_status"] == "TUNED/SEEN")
-    unseen_cnt = sum(1 for r in records if r["seen_status"] == "UNSEEN")
+    tuned_cnt = sum(1 for r in records_all if r["seen_status"] == "TUNED/SEEN")
+    unseen_cnt = sum(1 for r in records_all if r["seen_status"] == "UNSEEN")
     dev_prod_cnt = sum(1 for p in prod_infos if p["split"] == "dev")
     test_prod_cnt = sum(1 for p in prod_infos if p["split"] == "test")
 
     summary_stats = {
-        "total_images": len(records),
+        "total_images": len(records_all),
         "tuned_seen_images": tuned_cnt,
         "unseen_images": unseen_cnt,
         "total_products": len(prod_infos),
+        "unseen_products": len(unseen_prod_infos),
         "dev_products": dev_prod_cnt,
         "test_products": test_prod_cnt,
+        "sample_seed": args.seed,
+        "sampled_products": len(manifest_rows),
         "file_numbers": file_numbers,
     }
     html_user = os.path.join(out_dir, "review_tool.html")
-    review_products_ordered = sort_review_products_unseen_first(review_products)
+    review_products_ordered = sorted(review_products, key=lambda p: (0 if p["split"] == "dev" else 1, p["product_id"]))
     build_html_review(html_user, review_products_ordered, summary_stats)
 
-    # Also save split manifest JSON in benchmarks/ (contains metadata/split only, NO raw test OCR text)
-    manifest = {
+    split_manifest = {
         "summary": summary_stats,
+        "sample_manifest": manifest_rows,
         "products": [
             {
                 "product_id": p["product_id"],
                 "split": p["split"],
+                "sample_role": p["sample_role"],
                 "seen_status": p["seen_status"],
-                "files": [records[k]["filename"] for k in p["member_indices"]],
+                "files": [records_all[k]["filename"] for k in p["member_indices"]],
             }
             for p in prod_infos
         ],
     }
     with open(os.path.join(bench_dir, "user_dataset_split.json"), "w", encoding="utf-8") as mf:
-        json.dump(manifest, mf, indent=2)
+        json.dump(split_manifest, mf, indent=2)
 
     print("\n=== Phase 2 Dataset Preparation Complete ===")
-    print(f"Images: total={len(records)}, TUNED/SEEN={tuned_cnt}, UNSEEN(>=5446)={unseen_cnt}")
-    print(f"Products: total={len(prod_infos)}, dev={dev_prod_cnt}, test={test_prod_cnt}")
+    print(f"Images: total={len(records_all)}, TUNED/SEEN={tuned_cnt}, UNSEEN={unseen_cnt}")
+    print(f"Products: total={len(prod_infos)}, UNSEEN_clusters={len(unseen_prod_infos)}, sampled={len(manifest_rows)} (dev={len(dev_sample_prods)}, test={len(test_sample_prods)}, seed={args.seed})")
+    print(f"Sample Manifest CSV:               {os.path.join(out_dir, 'sample_manifest.csv')}")
     print(f"Image-to-product CSV (UNVERIFIED): {os.path.join(out_dir, 'image_to_product.csv')}")
     print(f"Labeling CSV (UNVERIFIED):         {os.path.join(out_dir, 'ocr_ground_truth_review.csv')}")
     print(f"Offline Review HTML Tool:          {html_user}")
-    print("\nDEV Product Grouping Summary (test split intentionally withheld from output):")
-    for p in prod_infos:
-        if p["split"] == "dev":
-            files_str = ", ".join(records[k]["filename"] for k in p["member_indices"])
-            print(f"  {p['product_id']} [dev / {p['seen_status']}]: {files_str}")
-        else:
-            print(f"  {p['product_id']} [test / {p['seen_status']}]: {len(p['member_indices'])} image(s) (held out)")
+    print(f"\nRandom Sample Manifest (seed={args.seed}, {len(dev_sample_prods)} dev / {len(test_sample_prods)} test):")
+    for m in manifest_rows:
+        flag_txt = " [SINGLE PHOTO FLAG]" if m["single_photo_flag"] == "YES" else ""
+        print(f"  {m['product_id']} [{m['split'].upper()}] photos={m['photo_count']}{flag_txt}: {m['filenames']}")
 
 
 if __name__ == "__main__":

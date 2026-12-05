@@ -3,7 +3,7 @@ import os
 import numpy as np
 import cv2
 
-from scripts.evaluate_user_dataset import evaluate_split
+from scripts.evaluate_user_dataset import evaluate_split, main as evaluate_cli_main
 from scripts.prepare_user_dataset import (
     build_html_review,
     classify_seen_status,
@@ -12,6 +12,7 @@ from scripts.prepare_user_dataset import (
     compute_hsv_hist,
     extract_file_number,
     hamming_dist,
+    select_random_sample,
     sort_review_products_unseen_first,
 )
 
@@ -170,4 +171,88 @@ def test_keep_tuned_seen_flags_and_unseen_first_sort():
         {"product_id": "PROD_004", "seen_status": "UNSEEN"},
     ])
     assert [p["product_id"] for p in ordered] == ["PROD_002", "PROD_004", "PROD_001", "PROD_003"]
+
+
+def test_random_sample_seed7_and_html_merge_split_controls(tmp_path):
+    unseen = [{"product_id": f"PROD_{i:03d}", "seen_status": "UNSEEN"} for i in range(19, 45)]
+    dev_pick, test_pick = select_random_sample(unseen, sample_total=16, sample_dev=5, sample_test=11, seed=7)
+    dev_pick2, test_pick2 = select_random_sample(
+        [{"product_id": f"PROD_{i:03d}", "seen_status": "UNSEEN"} for i in range(19, 45)],
+        sample_total=16, sample_dev=5, sample_test=11, seed=7,
+    )
+    assert len(dev_pick) == 5 and len(test_pick) == 11
+    assert [p["product_id"] for p in dev_pick] == [p["product_id"] for p in dev_pick2]
+    assert [p["product_id"] for p in test_pick] == [p["product_id"] for p in test_pick2]
+    assert {p["split"] for p in dev_pick} == {"dev"}
+    assert {p["split"] for p in test_pick} == {"test"}
+
+    html_path = tmp_path / "sample_review.html"
+    build_html_review(
+        str(html_path),
+        [
+            {
+                "product_id": "PROD_020",
+                "split": "test",
+                "seen_status": "UNSEEN",
+                "photos": [{"filename": "IMG_5450.HEIC", "file_number": 5450, "product_id": "PROD_020", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": 0.5, "sharpness_score": 100.0, "retake_required": False, "mapping_status": "UNVERIFIED", "thumb_data_url": "data:image/jpeg;base64,/9j/4AAQ"}],
+                "fields": [{"product_id": "PROD_020", "split": "test", "seen_status": "UNSEEN", "field": "mrp", "true_value": "", "visible_in_photos": "", "readable": "", "photos_used": "IMG_5450.HEIC", "verification_status": "UNVERIFIED"}],
+            }
+        ],
+        {"total_images": 1, "tuned_seen_images": 0, "unseen_images": 1},
+    )
+    html_txt = html_path.read_text(encoding="utf-8")
+    assert "mergeProducts(" in html_txt
+    assert "splitPhoto(" in html_txt
+    assert "renameProduct(" in html_txt
+    assert "SINGLE PHOTO (1)" in html_txt
+
+
+def test_final_test_inconclusive_guard_threshold(tmp_path, monkeypatch):
+    import sys
+    import pytest
+
+    # Case A: 9 test products (< 10) even with >= 40 verified visible+readable fields -> INCONCLUSIVE
+    def _write_case(n_prods: int, verified_fields: int):
+        with open(tmp_path / "image_to_product.csv", "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=["filename", "file_number", "product_id", "split", "seen_status", "matched_seen_file", "seen_hamming_dist", "mapping_status"])
+            w.writeheader()
+            for i in range(n_prods):
+                w.writerow({"filename": f"missing_{i}.jpg", "file_number": str(5500 + i), "product_id": f"PROD_{i:03d}", "split": "test", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": "0.5", "mapping_status": "VERIFIED"})
+        fields_cycle = ["mrp", "net_quantity", "manufacturing_date", "expiry_date", "manufacturer", "consumer_care", "fssai_license"]
+        written = 0
+        with open(tmp_path / "ocr_ground_truth_review.csv", "w", newline="", encoding="utf-8") as fh:
+            w = csv.DictWriter(fh, fieldnames=["product_id", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "photos_used", "verification_status"])
+            w.writeheader()
+            for i in range(n_prods):
+                for f in fields_cycle:
+                    is_ver = written < verified_fields
+                    if is_ver:
+                        written += 1
+                    w.writerow({
+                        "product_id": f"PROD_{i:03d}",
+                        "split": "test",
+                        "seen_status": "UNSEEN",
+                        "field": f,
+                        "true_value": "100" if is_ver else "",
+                        "visible_in_photos": "yes" if is_ver else "",
+                        "readable": "yes" if is_ver else "",
+                        "photos_used": f"missing_{i}.jpg",
+                        "verification_status": "VERIFIED" if is_ver else "UNVERIFIED",
+                    })
+
+    _write_case(9, 45)
+    res_a = evaluate_split(str(tmp_path), target_split="test", use_quality_gate=False)
+    assert res_a["status"] == "INCONCLUSIVE"
+    assert any("< 10" in r for r in res_a["inconclusive_reasons"])
+
+    # Case B: 11 test products (>= 10) with 39 verified visible+readable fields (< 40) -> INCONCLUSIVE
+    _write_case(11, 39)
+    res_b = evaluate_split(str(tmp_path), target_split="test", use_quality_gate=False)
+    assert res_b["status"] == "INCONCLUSIVE"
+    assert any("< 40" in r for r in res_b["inconclusive_reasons"])
+
+    # Case C: CLI guard blocks --split test without --run-final-test-once
+    monkeypatch.setattr(sys, "argv", ["evaluate_user_dataset.py", "--user-dir", str(tmp_path), "--split", "test"])
+    with pytest.raises(SystemExit, match="Refusing to touch 'test' split"):
+        evaluate_cli_main()
 
