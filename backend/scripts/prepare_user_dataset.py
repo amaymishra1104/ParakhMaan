@@ -157,7 +157,7 @@ def extract_domains_and_phones(text: str) -> set:
     return anchors
 
 
-def encode_thumbnail_data_url(image_path: str, max_side: int = 1280, quality: int = 82) -> str:
+def encode_thumbnail_data_url(image_path: str, max_side: int = 2000, quality: int = 85) -> str:
     bgr = load_image_bgr(image_path)
     if bgr is None:
         return ""
@@ -416,7 +416,12 @@ def build_per_photo_html_review(
   button.success {{ background: #166534; color: #fff; border-color: #166534; }}
   button.warn {{ background: #b45309; color: #fff; border-color: #b45309; }}
   button.secondary:hover {{ background: #f9fafb; }}
-  .progress-bar {{ background: #eff6ff; border-bottom: 1px solid #bfdbfe; padding: 8px 18px; font-size: 12px; color: #1e3a8a; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }}
+  .progress-bar {{ background: #eff6ff; border-bottom: 1px solid #bfdbfe; padding: 7px 18px; font-size: 12px; color: #1e3a8a; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }}
+  .reminder-banner {{ background: #fef3c7; border-bottom: 1px solid #f59e0b; color: #92400e; padding: 7px 18px; font-size: 12px; font-weight: 700; display: none; align-items: center; justify-content: space-between; gap: 12px; }}
+  .reminder-banner.show {{ display: flex; }}
+  .help-panel {{ background: #f8fafc; border-bottom: 1px solid #e2e8f0; padding: 8px 18px; font-size: 12px; color: #1f2937; }}
+  .help-panel ul {{ margin: 4px 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 3px 18px; }}
+  .help-panel.collapsed ul {{ display: none; }}
   .workspace {{ flex: 1; display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; padding: 14px 18px; overflow: hidden; min-height: 0; }}
   @media (max-width: 960px) {{ .workspace {{ grid-template-columns: 1fr; overflow-y: auto; }} }}
   .viewer-pane {{ background: #111827; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; position: relative; min-height: 420px; }}
@@ -448,20 +453,43 @@ def build_per_photo_html_review(
 <header>
   <div>
     <h1>ParakhMaan Per-Photo Labeling Tool (100% Offline)</h1>
-    <div class="sub">One photo per screen • Label only what is visible and readable in THIS photo.</div>
+    <div class="sub">One photo per screen &bull; Tip: Export CSV every 20 confirmed photos.</div>
   </div>
   <div class="controls">
+    <input type="text" id="labelerNameInput" placeholder="Labeler name" style="width:130px;padding:5px 8px;font-size:12px;" />
     <select id="filterSelect">
+      <option value="test_all" selected>TEST photos only (All 60)</option>
+      <option value="test_a">TEST photos — Part A (First 30)</option>
+      <option value="test_b">TEST photos — Part B (Last 30)</option>
+      <option value="unverified">Unverified TEST photos</option>
+      <option value="dev">DEV photos only</option>
       <option value="ALL">All Sampled Photos</option>
-      <option value="UNVERIFIED">Unverified Only</option>
-      <option value="dev">DEV Only</option>
-      <option value="test">TEST Only</option>
     </select>
+    <div style="display:inline-flex;gap:4px;align-items:center;">
+      <input type="number" id="gotoInput" min="1" placeholder="#" style="width:62px;padding:5px 7px;font-size:12px;border:1px solid #d1d5db;border-radius:6px;" />
+      <button type="button" class="secondary" id="gotoBtn">Go</button>
+    </div>
     <select id="jumpSelect"></select>
+    <button type="button" class="secondary" id="toggleHelpBtn">Hide Rules</button>
     <button type="button" class="secondary" id="resetDraftBtn" title="Clear browser autosave">Reset Draft</button>
     <button type="button" class="primary" id="exportCsvBtn">Export Per-Photo CSV</button>
   </div>
 </header>
+
+<div class="help-panel" id="helpPanel">
+  <b>Labeling Rules (read before labeling):</b>
+  <ul>
+    <li>Label from the photo only; never from memory, other photos or any AI/OCR tool.</li>
+    <li>Tick &quot;visible and readable in THIS photo&quot; only if the whole value can be read without guessing; then type it as printed.</li>
+    <li>Unreadable, cut off, blurry or not in the photo: leave unticked and empty.</li>
+    <li>Photos with none of the 7 fields: press &quot;No fields visible&quot;.</li>
+  </ul>
+</div>
+
+<div class="reminder-banner" id="exportReminderBanner">
+  <span id="exportReminderText">Export checkpoint reached — please export a CSV backup every 20 confirmed photos.</span>
+  <button type="button" class="primary" onclick="document.getElementById('exportCsvBtn').click()">Export Now</button>
+</div>
 
 <div class="progress-bar" id="progressBar"></div>
 
@@ -470,6 +498,7 @@ def build_per_photo_html_review(
     <div class="viewer-toolbar">
       <div id="photoMetaLabel" style="font-weight:700;"></div>
       <div style="display:flex;gap:6px;align-items:center;">
+        <a id="openOriginalLink" href="#" target="_blank" rel="noopener noreferrer" style="background:#2563eb;color:#fff;padding:4px 9px;border-radius:5px;text-decoration:none;font-size:11px;font-weight:600;">Open original</a>
         <button type="button" id="zoomOutBtn">-</button>
         <span id="zoomLabel">100%</span>
         <button type="button" id="zoomInBtn">+</button>
@@ -504,10 +533,21 @@ def build_per_photo_html_review(
 const SUMMARY = {stats_json};
 const FIELD_LABELS = {labels_json};
 const INITIAL_PHOTOS = {payload_json};
-const STORAGE_KEY = "parakhmaan_per_photo_review_v1_" + (SUMMARY.sample_signature || "s7");
+const STORAGE_KEY = "parakhmaan_per_photo_review_v2_" + (SUMMARY.sample_signature || "s7");
+const LABELER_KEY = "parakhmaan_labeler_name_v1";
 
 let PHOTOS = INITIAL_PHOTOS;
+// Partition TEST photos by sorted file_number into Part A (first 30) and Part B (last 30)
+const _testSorted = INITIAL_PHOTOS.filter(p => p.split === "test")
+  .slice()
+  .sort((a, b) => (a.file_number - b.file_number) || a.filename.localeCompare(b.filename));
+const _halfIdx = Math.ceil(_testSorted.length / 2);
+const _testPartA = new Set(_testSorted.slice(0, _halfIdx).map(p => p.filename));
+const _testPartB = new Set(_testSorted.slice(_halfIdx).map(p => p.filename));
+
 try {{
+  const savedName = localStorage.getItem(LABELER_KEY);
+  if (savedName) document.getElementById("labelerNameInput").value = savedName;
   const saved = localStorage.getItem(STORAGE_KEY);
   if (saved) {{
     const parsed = JSON.parse(saved);
@@ -524,6 +564,10 @@ try {{
 let currentFiltered = [];
 let currentIdx = 0;
 let zoomLevel = 1.0;
+
+document.getElementById("labelerNameInput").addEventListener("input", (e) => {{
+  try {{ localStorage.setItem(LABELER_KEY, e.target.value); }} catch (err) {{}}
+}});
 
 function saveDraft() {{
   try {{
@@ -559,30 +603,43 @@ function applyZoom() {{
 function getFiltered() {{
   const f = document.getElementById("filterSelect").value;
   return PHOTOS.filter(p => {{
-    if (f === "UNVERIFIED") return p.verification_status !== "VERIFIED";
+    if (f === "test_all" || f === "test") return p.split === "test";
+    if (f === "test_a") return _testPartA.has(p.filename);
+    if (f === "test_b") return _testPartB.has(p.filename);
+    if (f === "unverified") return p.split === "test" && p.verification_status !== "VERIFIED";
     if (f === "dev") return p.split === "dev";
-    if (f === "test") return p.split === "test";
     return true;
   }});
 }}
 
 function renderProgress() {{
-  const verAll = PHOTOS.filter(p => p.verification_status === "VERIFIED").length;
-  const verTest = PHOTOS.filter(p => p.split === "test" && p.verification_status === "VERIFIED").length;
-  const totTest = PHOTOS.filter(p => p.split === "test").length;
-  const verDev = PHOTOS.filter(p => p.split === "dev" && p.verification_status === "VERIFIED").length;
-  const totDev = PHOTOS.filter(p => p.split === "dev").length;
-  const visFields = PHOTOS.reduce((acc, p) => acc + (p.verification_status === "VERIFIED" ? p.fields.filter(f => f.visible_and_readable === "yes").length : 0), 0);
+  const fMode = document.getElementById("filterSelect").value;
+  const shownVer = currentFiltered.filter(p => p.verification_status === "VERIFIED").length;
+  const totVer = PHOTOS.filter(p => p.verification_status === "VERIFIED").length;
+  const visFields = currentFiltered.reduce((acc, p) => acc + (p.verification_status === "VERIFIED" ? p.fields.filter(f => f.visible_and_readable === "yes").length : 0), 0);
+
   document.getElementById("progressBar").innerHTML =
-    `<span><b>Progress:</b> Photo ${{currentFiltered.length ? currentIdx + 1 : 0}} / ${{currentFiltered.length}} shown &bull; ` +
-    `<b>Verified Photos:</b> ${{verAll}} / ${{PHOTOS.length}} (TEST: ${{verTest}}/${{totTest}}, DEV: ${{verDev}}/${{totDev}}) &bull; ` +
-    `<b>Verified Visible+Readable Fields:</b> ${{visFields}}</span>` +
-    `<span>Shortcuts: <span class="kbd">Ctrl+Enter</span> Confirm &amp; Next &bull; <span class="kbd">Alt+N</span> No fields visible &bull; <span class="kbd">Alt+&larr;/&rarr;</span> Nav &bull; <span class="kbd">Z</span> Zoom</span>`;
+    `<span><b>Photo:</b> ${{currentFiltered.length ? currentIdx + 1 : 0}} / ${{currentFiltered.length}} shown &bull; ` +
+    `<b>Verified in view:</b> ${{shownVer}} / ${{currentFiltered.length}} &bull; ` +
+    `<b>Visible+Readable fields:</b> ${{visFields}} &bull; ` +
+    `<span style="color:#92400e;font-weight:700;">Remember: export CSV every 20 confirmed photos</span></span>` +
+    `<span><span class="kbd">Ctrl+Enter</span> Confirm &amp; Next &bull; <span class="kbd">Alt+N</span> No fields visible &bull; <span class="kbd">Alt+&larr;/&rarr;</span> Nav &bull; <span class="kbd">Z</span> Zoom</span>`;
+
+  const remBanner = document.getElementById("exportReminderBanner");
+  if (totVer > 0 && totVer % 20 === 0) {{
+    document.getElementById("exportReminderText").textContent =
+      `Checkpoint: You have confirmed ${{totVer}} photos! Please click Export Per-Photo CSV now to back up your labels.`;
+    remBanner.classList.add("show");
+  }} else {{
+    remBanner.classList.remove("show");
+  }}
 
   const jump = document.getElementById("jumpSelect");
-  jump.innerHTML = currentFiltered.map((p, idx) =>
-    `<option value="${{idx}}" ${{idx === currentIdx ? "selected" : ""}}>${{idx + 1}}. ${{p.filename}} [${{p.split.toUpperCase()}}] ${{p.verification_status === "VERIFIED" ? "✓" : "•"}}</option>`
-  ).join("");
+  jump.innerHTML = currentFiltered.map((p, idx) => {{
+    // Never reveal split info on TEST photos
+    const splitTag = (fMode === "ALL" || fMode === "dev") && p.split === "dev" ? " [DEV]" : "";
+    return `<option value="${{idx}}" ${{idx === currentIdx ? "selected" : ""}}>${{idx + 1}}. ${{p.filename}}${{splitTag}} ${{p.verification_status === "VERIFIED" ? "✓" : "•"}}</option>`;
+  }}).join("");
 }}
 
 function renderCurrent() {{
@@ -594,6 +651,7 @@ function renderCurrent() {{
   const fieldsDiv = document.getElementById("fieldsContainer");
   if (!photo) {{
     document.getElementById("photoImg").src = "";
+    document.getElementById("openOriginalLink").href = "#";
     document.getElementById("photoMetaLabel").textContent = "No photos match current filter";
     document.getElementById("badgeGroup").innerHTML = "";
     fieldsDiv.innerHTML = "<div style='padding:16px;color:#6b7280;'>All photos in this filter are verified or none matched.</div>";
@@ -601,22 +659,27 @@ function renderCurrent() {{
   }}
 
   document.getElementById("photoImg").src = photo.thumb_data_url;
-  document.getElementById("photoMetaLabel").textContent = `${{photo.filename}} • ${{photo.exif_time || ""}}`;
+  document.getElementById("openOriginalLink").href = "./" + encodeURIComponent(photo.filename);
+  document.getElementById("photoMetaLabel").textContent = `${{photo.filename}}${{photo.exif_time ? " • " + photo.exif_time : ""}}`;
   zoomLevel = 1.0;
   applyZoom();
 
   const isVer = photo.verification_status === "VERIFIED";
+  // Hide split badge on TEST photos so the labeler sees only the photo
+  const splitBadge = photo.split === "dev"
+    ? `<span class="badge b-dev">DEV (prefilled draft)</span>`
+    : "";
   document.getElementById("badgeGroup").innerHTML =
     `<b>${{photo.filename}}</b>` +
-    `<span class="badge ${{photo.split === 'dev' ? 'b-dev' : 'b-test'}}">${{photo.split.toUpperCase()}}</span>` +
+    splitBadge +
     `<span class="badge ${{isVer ? 'b-verified' : 'b-unverified'}}">${{photo.verification_status}}</span>`;
 
   fieldsDiv.innerHTML = photo.fields.map((f, fIdx) => {{
     const checked = f.visible_and_readable === "yes";
     const safeVal = String(f.true_value || "").replace(/"/g, "&quot;");
     const pholder = photo.split === "test"
-      ? "Blank (type exact visible+readable value)"
-      : "Pre-filled OCR guess (edit or clear if wrong)";
+      ? "Type exact value if fully readable..."
+      : "Pre-filled guess (verify or clear if not readable)";
     return `
       <div class="field-card ${{checked ? 'checked' : ''}}" id="fcard_${{fIdx}}">
         <div class="field-top">
@@ -700,6 +763,22 @@ function confirmCurrentAndAdvance(markAllNoFields = false) {{
 
 document.getElementById("filterSelect").addEventListener("change", () => {{ currentIdx = 0; renderCurrent(); }});
 document.getElementById("jumpSelect").addEventListener("change", (e) => {{ currentIdx = parseInt(e.target.value, 10) || 0; renderCurrent(); }});
+function goToPhotoNumber() {{
+  const raw = parseInt(document.getElementById("gotoInput").value, 10);
+  if (!isNaN(raw) && currentFiltered.length > 0) {{
+    currentIdx = Math.max(0, Math.min(currentFiltered.length - 1, raw - 1));
+    renderCurrent();
+  }}
+}}
+document.getElementById("gotoBtn").addEventListener("click", goToPhotoNumber);
+document.getElementById("gotoInput").addEventListener("keydown", (e) => {{
+  if (e.key === "Enter") {{ e.preventDefault(); goToPhotoNumber(); }}
+}});
+document.getElementById("toggleHelpBtn").addEventListener("click", (e) => {{
+  const hp = document.getElementById("helpPanel");
+  hp.classList.toggle("collapsed");
+  e.target.textContent = hp.classList.contains("collapsed") ? "Show Rules" : "Hide Rules";
+}});
 document.getElementById("prevBtn").addEventListener("click", () => {{ if (currentIdx > 0) {{ currentIdx--; renderCurrent(); }} }});
 document.getElementById("nextBtn").addEventListener("click", () => {{ if (currentIdx + 1 < currentFiltered.length) {{ currentIdx++; renderCurrent(); }} }});
 document.getElementById("confirmNextBtn").addEventListener("click", () => confirmCurrentAndAdvance(false));
@@ -723,7 +802,8 @@ function csvEsc(v) {{
 }}
 
 document.getElementById("exportCsvBtn").addEventListener("click", () => {{
-  const headers = ["filename", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "visible_and_readable", "verification_status"];
+  const labeler = (document.getElementById("labelerNameInput").value || "").trim();
+  const headers = ["filename", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "visible_and_readable", "verification_status", "labeler_name"];
   const lines = [headers.join(",")];
   for (const p of PHOTOS) {{
     for (const f of p.fields) {{
@@ -737,6 +817,7 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {{
         readable: f.readable || "",
         visible_and_readable: f.visible_and_readable || "",
         verification_status: p.verification_status === "VERIFIED" ? "VERIFIED" : (f.verification_status || "UNVERIFIED"),
+        labeler_name: labeler,
       }};
       lines.push(headers.map(h => csvEsc(row[h])).join(","));
     }}
@@ -745,7 +826,7 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {{
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "ocr_ground_truth_corrected.csv";
+  a.download = labeler ? ("ocr_ground_truth_" + labeler.replace(/[^a-zA-Z0-9_-]/g, "_") + ".csv") : "ocr_ground_truth_corrected.csv";
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -1151,7 +1232,7 @@ def main() -> None:
             "seen_status": r["seen_status"],
             "exif_time": ex_dt.strftime("%Y-%m-%d %H:%M:%S") if ex_dt else "",
             "verification_status": photo_ver_status,
-            "thumb_data_url": encode_thumbnail_data_url(r["path"], max_side=1280, quality=82),
+            "thumb_data_url": encode_thumbnail_data_url(r["path"], max_side=2000, quality=85),
             "fields": fields_list,
         })
 

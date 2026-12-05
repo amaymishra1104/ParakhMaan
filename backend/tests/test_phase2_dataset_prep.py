@@ -10,6 +10,10 @@ from scripts.evaluate_user_dataset import (
     score_verified_photo,
     wilson_ci,
 )
+from scripts.merge_label_csvs import (
+    build_spotcheck_html,
+    merge_verified_label_csvs,
+)
 from scripts.prepare_user_dataset import (
     assign_splits_by_runs_and_neighbors,
     build_per_photo_html_review,
@@ -221,3 +225,209 @@ def test_final_test_guard_thresholds_and_conclusive(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["evaluate_user_dataset.py", "--user-dir", str(tmp_path), "--split", "test"])
     with pytest.raises(SystemExit, match="Refusing to touch 'test' split"):
         evaluate_cli_main()
+
+
+def test_team_ready_review_html_controls_and_rules(tmp_path):
+    html_path = tmp_path / "review.html"
+    photos = []
+    for i in range(4):
+        split = "test" if i < 2 else "dev"
+        photos.append(
+            {
+                "filename": f"IMG_{5450 + i}.HEIC",
+                "file_number": 5450 + i,
+                "split": split,
+                "seen_status": "UNSEEN",
+                "data_url": "data:image/jpeg;base64,abc",
+                "fields": [
+                    {
+                        "field": f,
+                        "label": f,
+                        "true_value": "" if split == "test" else "100",
+                        "visible_and_readable": "no" if split == "test" else "yes",
+                        "verification_status": "UNVERIFIED",
+                    }
+                    for f in EVAL_FIELDS
+                ],
+            }
+        )
+    build_per_photo_html_review(str(html_path), photos, {"sample_signature": "team_test"})
+    text = html_path.read_text(encoding="utf-8")
+    assert '<option value="test_all" selected>' in text
+    assert 'value="test_a"' in text
+    assert 'value="test_b"' in text
+    assert 'id="gotoInput"' in text
+    assert 'id="labelerNameInput"' in text
+    assert 'id="openOriginalLink"' in text
+    assert "Export CSV every 20 confirmed photos." in text
+    assert "Label from the photo only; never from memory, other photos or any AI/OCR tool." in text
+    assert 'Tick &quot;visible and readable in THIS photo&quot; only if the whole value can be read without guessing; then type it as printed.' in text
+    assert "Unreadable, cut off, blurry or not in the photo: leave unticked and empty." in text
+    assert 'Photos with none of the 7 fields: press &quot;No fields visible&quot;.' in text
+    assert "http://" not in text and "https://" not in text
+
+
+def test_merge_verified_label_csvs_filters_unverified_and_detects_conflicts(tmp_path):
+    csv_a = tmp_path / "alice_partA.csv"
+    csv_b = tmp_path / "bob_partB.csv"
+    out_csv = tmp_path / "ocr_ground_truth_corrected.csv"
+
+    fieldnames = [
+        "filename",
+        "split",
+        "seen_status",
+        "field",
+        "true_value",
+        "visible_in_photos",
+        "readable",
+        "visible_and_readable",
+        "verification_status",
+        "labeler_name",
+    ]
+
+    rows_a = [
+        {
+            "filename": "IMG_5450.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "mrp",
+            "true_value": "Rs. 50.00",
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "VERIFIED",
+            "labeler_name": "Alice",
+        },
+        {
+            "filename": "IMG_5450.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "net_quantity",
+            "true_value": "200 g",
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "VERIFIED",
+            "labeler_name": "Alice",
+        },
+        {
+            "filename": "IMG_5451.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "mrp",
+            "true_value": "Rs. 99.00",
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "UNVERIFIED",
+            "labeler_name": "Alice",
+        },
+    ]
+
+    rows_b = [
+        {
+            "filename": "IMG_5450.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "mrp",
+            "true_value": "Rs. 50.00",
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "VERIFIED",
+            "labeler_name": "Bob",
+        },
+        {
+            "filename": "IMG_5450.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "net_quantity",
+            "true_value": "250 g",  # Conflict with Alice's 200 g
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "VERIFIED",
+            "labeler_name": "Bob",
+        },
+        {
+            "filename": "IMG_5452.HEIC",
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "field": "fssai_license",
+            "true_value": "10012011000123",
+            "visible_in_photos": "yes",
+            "readable": "yes",
+            "visible_and_readable": "yes",
+            "verification_status": "VERIFIED",
+            "labeler_name": "Bob",
+        },
+    ]
+
+    for p, rows in [(csv_a, rows_a), (csv_b, rows_b)]:
+        with open(p, "w", encoding="utf-8", newline="") as fh:
+            w = csv.DictWriter(fh, fieldnames=fieldnames)
+            w.writeheader()
+            w.writerows(rows)
+
+    res = merge_verified_label_csvs([str(csv_a), str(csv_b)], str(out_csv))
+    assert res["total_rows_read"] == 6
+    assert res["skipped_unverified"] == 1
+    assert res["merged_rows"] == 3
+    assert res["verified_photos"] == 2
+    assert res["agreements"] == 1
+    assert len(res["conflicts"]) == 1
+    assert res["conflicts"][0]["filename"] == "IMG_5450.HEIC"
+    assert res["conflicts"][0]["field"] == "net_quantity"
+
+    with open(out_csv, "r", encoding="utf-8", newline="") as fh:
+        merged = list(csv.DictReader(fh))
+    assert all(r["verification_status"] == "VERIFIED" for r in merged)
+    conflict_row = [r for r in merged if r["field"] == "net_quantity"][0]
+    assert conflict_row["conflict_flag"] == "CONFLICT"
+    assert conflict_row["true_value"] == "200 g"
+
+
+def test_build_spotcheck_html_samples_10_and_handles_empty(tmp_path):
+    import cv2
+
+    gt_csv = tmp_path / "ocr_ground_truth_corrected.csv"
+    spot_empty = tmp_path / "spot_empty.html"
+    res_empty = build_spotcheck_html(str(gt_csv), str(tmp_path), str(spot_empty), n=10, seed=7)
+    assert res_empty["verified_photos"] == 0
+    assert "No verified photos found yet" in spot_empty.read_text(encoding="utf-8")
+
+    # Create 12 dummy verified photos and images
+    rows = []
+    for i in range(12):
+        fname = f"IMG_{5500 + i}.jpg"
+        img = np.full((80, 80, 3), 180, dtype=np.uint8)
+        cv2.imwrite(str(tmp_path / fname), img)
+        rows.append(
+            {
+                "filename": fname,
+                "split": "test",
+                "seen_status": "UNSEEN",
+                "field": "mrp",
+                "true_value": f"Rs. {10 + i}.00",
+                "visible_in_photos": "yes",
+                "readable": "yes",
+                "visible_and_readable": "yes",
+                "verification_status": "VERIFIED",
+                "labeler_name": "Tester",
+                "conflict_flag": "",
+            }
+        )
+    with open(gt_csv, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+
+    spot_full = tmp_path / "spotcheck.html"
+    res_full = build_spotcheck_html(str(gt_csv), str(tmp_path), str(spot_full), n=10, seed=7)
+    assert res_full["verified_photos"] == 12
+    assert len(res_full["sampled_photos"]) == 10
+    html_text = spot_full.read_text(encoding="utf-8")
+    assert "ParakhMaan Verified Label Spotcheck" in html_text
+    assert "Open original" in html_text
+    assert "Tester" in html_text
+    assert "http://" not in html_text and "https://" not in html_text
