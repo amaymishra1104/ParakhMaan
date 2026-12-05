@@ -5,10 +5,16 @@ import pytest
 
 from scripts.evaluate_user_dataset import (
     EVAL_FIELDS,
+    MATCHING_RULES,
     evaluate_split,
     main as evaluate_cli_main,
     score_verified_photo,
+    values_match,
     wilson_ci,
+)
+from scripts.sanity_check_labels import (
+    generate_sanity_report,
+    inspect_label_row,
 )
 from scripts.merge_label_csvs import (
     build_spotcheck_html,
@@ -532,3 +538,83 @@ def test_discover_user_image_paths_excludes_jpg_for_labeling_and_review_thumbs(t
     found = discover_user_image_paths(str(tmp_path))
     assert [p.split("\\")[-1].split("/")[-1] for p in found] == ["IMG_5451.HEIC"]
     assert len(found) == 1
+
+
+def test_matching_rules_pre_registered_and_non_leaky():
+    assert "slash_alternatives" in MATCHING_RULES
+    assert "existing_evaluator_fuzzy_matching" in MATCHING_RULES
+
+    # Case-insensitive & slash alternatives (" / ")
+    assert values_match(
+        {"detected_value": "pepsico india holdings pvt. ltd.", "normalized_value": "PepsiCo India Holdings Pvt. Ltd."},
+        "VARUN BEVERAGES LTD. / PEPSICO INDIA HOLDINGS PVT. LTD.",
+        "manufacturer",
+    )
+    assert values_match(
+        {"detected_value": "21/07/26", "normalized_value": "21/07/26"},
+        "14/07/26 / 21/07/26",
+        "manufacturing_date",
+    )
+    # Date slashes without surrounding spaces must NOT split
+    assert values_match(
+        {"detected_value": "23/08/26", "normalized_value": "23/08/26"},
+        "23/08/26",
+        "manufacturing_date",
+    )
+    assert not values_match(
+        {"detected_value": "15/11/27", "normalized_value": "15/11/27"},
+        "23/08/26",
+        "manufacturing_date",
+    )
+
+    # Ignore spaces, dashes, and punctuation in phone numbers & licence numbers
+    assert values_match(
+        {"detected_value": "1800 1022 221", "normalized_value": "1800 1022 221"},
+        "1800-10-22-221 / LEVER.CARE@UNILEVER.COM",
+        "consumer_care",
+    )
+    assert values_match(
+        {"detected_value": "02271230555", "normalized_value": "02271230555"},
+        "022-71230555 / suggestion@dmartindia.com",
+        "consumer_care",
+    )
+    assert values_match(
+        {"detected_value": "Lic No. 100-14064-000435", "normalized_value": "10014064000435"},
+        "100 14064 000435",
+        "fssai_license",
+    )
+
+    # Ignore currency symbols
+    assert values_match(
+        {"detected_value": "₹ 249.00", "normalized_value": "249", "numeric_value": 249.0},
+        "Rs. 249.00",
+        "mrp",
+    )
+    assert values_match(
+        {"detected_value": "Rs 627.00", "normalized_value": "627.00"},
+        "₹627.00",
+        "mrp",
+    )
+
+
+def test_label_sanity_report_flags_expected_issues(tmp_path):
+    assert any("11 digits" in r for r in inspect_label_row({"field": "fssai_license", "visible_and_readable": "yes", "true_value": "10014022000"}))
+    assert any("missing unit" in r for r in inspect_label_row({"field": "net_quantity", "visible_and_readable": "yes", "true_value": "500"}))
+    assert any("count/non-mass/vol" in r for r in inspect_label_row({"field": "net_quantity", "visible_and_readable": "yes", "true_value": "1N"}))
+    assert any('joined by " / "' in r for r in inspect_label_row({"field": "manufacturing_date", "visible_and_readable": "yes", "true_value": "14/07/26 / 21/07/26"}))
+    assert any("empty" in r for r in inspect_label_row({"field": "mrp", "visible_and_readable": "yes", "true_value": ""}))
+
+    gt_csv = tmp_path / "gt.csv"
+    rows = [
+        {"filename": "IMG_1.HEIC", "field": "mrp", "visible_and_readable": "yes", "true_value": "50"},
+        {"filename": "IMG_2.HEIC", "field": "fssai_license", "visible_and_readable": "yes", "true_value": "10014022000"},
+    ]
+    with open(gt_csv, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+
+    res = generate_sanity_report(str(gt_csv), str(tmp_path), str(tmp_path / "rev.csv"), str(tmp_path / "rev.html"))
+    assert res["flagged_cells"] == 1
+    assert (tmp_path / "rev.csv").exists()
+    assert "http://" not in (tmp_path / "rev.html").read_text(encoding="utf-8")

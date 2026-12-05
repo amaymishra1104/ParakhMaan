@@ -62,20 +62,50 @@ def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> Tuple
     return round(p, 4), round(lo, 4), round(hi, 4)
 
 
+MATCHING_RULES: Dict[str, str] = {
+    "case_sensitivity": "Case-insensitive comparison on both expected label and extracted detected_value/normalized_value.",
+    "phone_and_licence_normalization": "Ignore spaces, dashes, and punctuation (digits-only substring match) for fssai_license and phone-like consumer_care alternatives (>= 7 digits, no '@').",
+    "currency_symbols": "Ignore currency symbols (₹, Rs., Rs, INR, $) in MRP and text token normalization.",
+    "slash_alternatives": "Split label cells on ' / ' (whitespace-padded slash so dates like DD/MM/YY remain intact); matches if the extracted declaration matches ANY alternative.",
+    "existing_evaluator_fuzzy_matching": (
+        "Preserved verbatim from original evaluate_user_dataset.py (no new fuzzy matching added): "
+        "(1) mrp numeric_value float match within < 0.01; "
+        "(2) net_quantity float quantity match within < 0.01 when unit regex matches and quantity is present; "
+        "(3) fssai_license digits-only substring containment; "
+        "(4) manufacturing_date/expiry_date all alphanumeric tokens present in extracted tokens, else falls through to (5); "
+        "(5) general fallback over >=2-char alphanumeric+dot tokens requiring token recall >= 0.45 (which can match partial dates/strings >= 0.45 overlap)."
+    ),
+}
+
+_CURRENCY_RE = re.compile(r"(?:₹|\$|rs\.?|inr)", re.IGNORECASE)
+
+
+def _strip_currency_symbols(val: str) -> str:
+    return _CURRENCY_RE.sub(" ", val or "")
+
+
 def _norm_tokens(val: str) -> str:
-    return re.sub(r"[^a-z0-9.]+", " ", (val or "").lower()).strip()
+    cleaned = _strip_currency_symbols(val)
+    return re.sub(r"[^a-z0-9.]+", " ", cleaned.lower()).strip()
 
 
-def values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str) -> bool:
-    if not expected_val or expected_val.strip().upper().startswith("N/A"):
+def _split_gt_alternatives(expected_val: str) -> List[str]:
+    if " / " not in (expected_val or ""):
+        return [expected_val.strip()] if (expected_val or "").strip() else []
+    return [part.strip() for part in expected_val.split(" / ") if part.strip()]
+
+
+def _match_single_value(extracted_decl: Dict[str, Any], expected_alt: str, field: str) -> bool:
+    if not expected_alt or expected_alt.strip().upper().startswith("N/A"):
         return False
     det = str(extracted_decl.get("detected_value") or "")
     norm = str(extracted_decl.get("normalized_value") or "")
     combined = f"{det} {norm}".lower()
-    exp_low = expected_val.strip().lower()
+    exp_low = expected_alt.strip().lower()
+    exp_no_curr = _strip_currency_symbols(exp_low).strip()
 
     if field == "mrp":
-        m_exp = re.findall(r"[0-9]+(?:\.[0-9]+)?", exp_low)
+        m_exp = re.findall(r"[0-9]+(?:\.[0-9]+)?", exp_no_curr)
         m_det = extracted_decl.get("numeric_value")
         if m_exp and m_det is not None:
             return abs(float(m_exp[0]) - float(m_det)) < 0.01
@@ -87,16 +117,29 @@ def values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str) 
         d_exp = re.sub(r"\D", "", exp_low)
         d_det = re.sub(r"\D", "", combined)
         return bool(d_exp) and d_exp in d_det
+    if field == "consumer_care" and "@" not in exp_low:
+        d_exp = re.sub(r"\D", "", exp_low)
+        if len(d_exp) >= 7:
+            d_det = re.sub(r"\D", "", combined)
+            if d_exp in d_det:
+                return True
     if field in ("manufacturing_date", "expiry_date"):
         toks_exp = re.findall(r"[a-z0-9]+", exp_low)
         toks_det = re.findall(r"[a-z0-9]+", combined)
         if toks_exp and all(t in toks_det for t in toks_exp):
             return True
-    exp_toks = [t for t in _norm_tokens(exp_low).split() if len(t) >= 2]
+    exp_toks = [t for t in _norm_tokens(exp_no_curr).split() if len(t) >= 2]
     if not exp_toks:
         return True
     hits = sum(1 for t in exp_toks if t in _norm_tokens(combined))
     return (hits / float(len(exp_toks))) >= 0.45
+
+
+def values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str) -> bool:
+    if not expected_val or expected_val.strip().upper().startswith("N/A"):
+        return False
+    alternatives = _split_gt_alternatives(expected_val)
+    return any(_match_single_value(extracted_decl, alt, field) for alt in alternatives)
 
 
 def _row_photo_key(row: Dict[str, str]) -> str:
