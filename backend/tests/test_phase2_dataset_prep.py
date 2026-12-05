@@ -6,13 +6,16 @@ import pytest
 from scripts.evaluate_user_dataset import (
     EVAL_FIELDS,
     MATCHING_RULES,
+    _split_gt_alternatives,
     evaluate_split,
+    is_scoreable_gt,
     main as evaluate_cli_main,
     score_verified_photo,
     values_match,
     wilson_ci,
 )
 from scripts.sanity_check_labels import (
+    build_zero_field_contact_sheet,
     generate_sanity_report,
     inspect_label_row,
 )
@@ -541,8 +544,8 @@ def test_discover_user_image_paths_excludes_jpg_for_labeling_and_review_thumbs(t
 
 
 def test_matching_rules_pre_registered_and_non_leaky():
-    assert "slash_alternatives" in MATCHING_RULES
-    assert "existing_evaluator_fuzzy_matching" in MATCHING_RULES
+    assert "alternatives" in MATCHING_RULES["strict"]
+    assert "lenient" in MATCHING_RULES
 
     # Case-insensitive & slash alternatives (" / ")
     assert values_match(
@@ -597,11 +600,115 @@ def test_matching_rules_pre_registered_and_non_leaky():
     )
 
 
+def test_strict_vs_lenient_matching_modes_and_unscoreable(tmp_path):
+    import cv2
+
+    assert MATCHING_RULES["primary_mode"] == "STRICT"
+    assert MATCHING_RULES["secondary_mode"] == "LENIENT"
+
+    # 1. Wrong-year date fails in STRICT, passes in LENIENT
+    decl_wrong_year = {"detected_value": "23/08/25", "normalized_value": "23/08/25"}
+    assert not values_match(decl_wrong_year, "23/08/26", "manufacturing_date", mode="strict")
+    assert values_match(decl_wrong_year, "23/08/26", "manufacturing_date", mode="lenient")
+
+    # Date normalisations (month name, 2-digit year, different separators, partial MM/YYYY, relative)
+    assert values_match({"detected_value": "01SEP2026", "normalized_value": "2026-09-01"}, "1 Sep 26", "manufacturing_date", mode="strict")
+    assert values_match({"detected_value": "15 Jan 2026", "normalized_value": "15/01/2026"}, "01/2026", "manufacturing_date", mode="strict")
+    assert values_match({"detected_value": "BEST BEFORE 6 MONTHS", "normalized_value": "6 months"}, "best before 6 months from packing", "expiry_date", mode="strict")
+    assert not values_match({"detected_value": "BEST BEFORE 12 MONTHS", "normalized_value": "12 months"}, "best before 6 months from packing", "expiry_date", mode="strict")
+
+    # 2. Manufacturer generic words & PIN removal: "india pvt ltd" alone never matches
+    assert not values_match(
+        {"detected_value": "Tata India Pvt Ltd", "normalized_value": "Tata India Pvt Ltd"},
+        "india pvt ltd",
+        "manufacturer",
+        mode="strict",
+    )
+    assert not values_match(
+        {"detected_value": "Acme Foods India Pvt Ltd 400093", "normalized_value": "Acme Foods India Pvt Ltd"},
+        "Beta Foods India Pvt Ltd 400013",
+        "manufacturer",
+        mode="strict",
+    )
+    assert values_match(
+        {"detected_value": "Acme India Pvt Ltd 400093", "normalized_value": "Acme India Pvt Ltd"},
+        "Beta Foods India Pvt Ltd",
+        "manufacturer",
+        mode="lenient",
+    )
+
+    # 3. Splitting rules: " / " and "/" followed by space split, never digits/URLs/emails
+    assert _split_gt_alternatives("ALIGN RETAIL TRADES PVT. LTD./ Avenue Supermarts Ltd. (ASL)") == [
+        "ALIGN RETAIL TRADES PVT. LTD.",
+        "Avenue Supermarts Ltd. (ASL)",
+    ]
+    assert _split_gt_alternatives("14/07/26 / 21/07/26") == ["14/07/26", "21/07/26"]
+    assert _split_gt_alternatives("https://dmart.in/support/info / care@dmart.in") == [
+        "https://dmart.in/support/info",
+        "care@dmart.in",
+    ]
+    assert values_match(
+        {"detected_value": "Avenue Supermarts Ltd.", "normalized_value": "Avenue Supermarts Ltd."},
+        "ALIGN RETAIL TRADES PVT. LTD./ Avenue Supermarts Ltd. (ASL)",
+        "manufacturer",
+        mode="strict",
+    )
+
+    # 4. Net quantity units conversion + unitless + count family
+    assert values_match({"quantity": 0.5, "unit": "kg"}, "500 g", "net_quantity", mode="strict")
+    assert values_match({"quantity": 1000.0, "unit": "ml"}, "1 L", "net_quantity", mode="strict")
+    assert values_match({"quantity": 1.0, "unit": "pcs"}, "1N", "net_quantity", mode="strict")
+    assert values_match({"quantity": 5.0, "unit": "unit"}, "5 nos", "net_quantity", mode="strict")
+    assert values_match({"quantity": 500.0, "unit": "g"}, "500", "net_quantity", mode="strict")
+    assert not values_match({"quantity": 500.0, "unit": "ml"}, "500 g", "net_quantity", mode="strict")
+
+    # 5. FSSAI digits-only strict equality vs lenient substring
+    assert not values_match({"detected_value": "10014022000123", "normalized_value": "10014022000123"}, "10014022000", "fssai_license", mode="strict")
+    assert values_match({"detected_value": "10014022000123", "normalized_value": "10014022000123"}, "10014022000", "fssai_license", mode="lenient")
+
+    # 6. Consumer care: phone (+91 & leading 0 ignored), email, website host
+    assert values_match({"detected_value": "0731-2531369"}, "+91 731 2531369", "consumer_care", mode="strict")
+    assert values_match({"detected_value": "https://www.dmart.in/help"}, "dmart.in", "consumer_care", mode="strict")
+    assert not values_match({"detected_value": "other@dmart.in"}, "care@dmart.in", "consumer_care", mode="strict")
+
+    # 7. Empty / unusable tokens never auto-match and count in unscoreable tally
+    assert not is_scoreable_gt("---", "mrp", mode="strict")
+    assert not is_scoreable_gt("India Pvt Ltd", "manufacturer", mode="strict")
+    assert not values_match({"detected_value": "Rs. 50"}, "---", "mrp", mode="strict")
+    gt_rows = {f: {"true_value": "", "visible_and_readable": "no"} for f in EVAL_FIELDS}
+    gt_rows["mrp"] = {"true_value": "---", "visible_and_readable": "yes"}
+    gt_rows["manufacturer"] = {"true_value": "India Pvt Ltd", "visible_and_readable": "yes"}
+    deltas, fails, vis_cnt, _ = score_verified_photo(
+        {"mrp": {"detected_value": "Rs. 50", "numeric_value": 50.0}},
+        gt_rows,
+        mode="strict",
+    )
+    assert vis_cnt == 2
+    assert deltas["mrp"]["unscoreable"] == 1 and deltas["mrp"]["tp"] == 0 and deltas["mrp"]["fp"] == 0 and deltas["mrp"]["fn"] == 0
+    assert deltas["manufacturer"]["unscoreable"] == 1 and deltas["manufacturer"]["tp"] == 0 and deltas["manufacturer"]["fn"] == 0
+    assert all(f["reason"] == "UNSCOREABLE_LABEL" for f in fails)
+
+    # 8. Zero-field contact sheet
+    gt_csv = tmp_path / "gt.csv"
+    img = np.full((60, 60, 3), 120, dtype=np.uint8)
+    cv2.imwrite(str(tmp_path / "IMG_10.jpg"), img)
+    with open(gt_csv, "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["filename", "field", "visible_and_readable", "verification_status"])
+        w.writeheader()
+        for f in EVAL_FIELDS:
+            w.writerow({"filename": "IMG_10.jpg", "field": f, "visible_and_readable": "no", "verification_status": "VERIFIED"})
+    zf = build_zero_field_contact_sheet(str(gt_csv), str(tmp_path), str(tmp_path / "zf.html"))
+    assert zf["zero_field_count"] == 1
+    assert "IMG_10.jpg" in (tmp_path / "zf.html").read_text(encoding="utf-8")
+    assert "http://" not in (tmp_path / "zf.html").read_text(encoding="utf-8")
+
+
 def test_label_sanity_report_flags_expected_issues(tmp_path):
     assert any("11 digits" in r for r in inspect_label_row({"field": "fssai_license", "visible_and_readable": "yes", "true_value": "10014022000"}))
     assert any("missing unit" in r for r in inspect_label_row({"field": "net_quantity", "visible_and_readable": "yes", "true_value": "500"}))
     assert any("count/non-mass/vol" in r for r in inspect_label_row({"field": "net_quantity", "visible_and_readable": "yes", "true_value": "1N"}))
-    assert any('joined by " / "' in r for r in inspect_label_row({"field": "manufacturing_date", "visible_and_readable": "yes", "true_value": "14/07/26 / 21/07/26"}))
+    assert any("contains 2 alternatives" in r for r in inspect_label_row({"field": "manufacturing_date", "visible_and_readable": "yes", "true_value": "14/07/26 / 21/07/26"}))
+    assert any("contains 2 alternatives" in r for r in inspect_label_row({"field": "manufacturer", "visible_and_readable": "yes", "true_value": "ALIGN RETAIL TRADES PVT. LTD./ Avenue Supermarts Ltd. (ASL)"}))
     assert any("empty" in r for r in inspect_label_row({"field": "mrp", "visible_and_readable": "yes", "true_value": ""}))
 
     gt_csv = tmp_path / "gt.csv"

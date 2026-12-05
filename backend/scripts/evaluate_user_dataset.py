@@ -62,22 +62,82 @@ def wilson_ci(successes: int, total: int, z: float = 1.959963984540054) -> Tuple
     return round(p, 4), round(lo, 4), round(hi, 4)
 
 
-MATCHING_RULES: Dict[str, str] = {
-    "case_sensitivity": "Case-insensitive comparison on both expected label and extracted detected_value/normalized_value.",
-    "phone_and_licence_normalization": "Ignore spaces, dashes, and punctuation (digits-only substring match) for fssai_license and phone-like consumer_care alternatives (>= 7 digits, no '@').",
-    "currency_symbols": "Ignore currency symbols (₹, Rs., Rs, INR, $) in MRP and text token normalization.",
-    "slash_alternatives": "Split label cells on ' / ' (whitespace-padded slash so dates like DD/MM/YY remain intact); matches if the extracted declaration matches ANY alternative.",
-    "existing_evaluator_fuzzy_matching": (
-        "Preserved verbatim from original evaluate_user_dataset.py (no new fuzzy matching added): "
-        "(1) mrp numeric_value float match within < 0.01; "
-        "(2) net_quantity float quantity match within < 0.01 when unit regex matches and quantity is present; "
-        "(3) fssai_license digits-only substring containment; "
-        "(4) manufacturing_date/expiry_date all alphanumeric tokens present in extracted tokens, else falls through to (5); "
-        "(5) general fallback over >=2-char alphanumeric+dot tokens requiring token recall >= 0.45 (which can match partial dates/strings >= 0.45 overlap)."
-    ),
+STRICT_MATCHING_RULES: Dict[str, str] = {
+    "normalization": "Case-folding; ignore spaces, dashes, and punctuation; strip currency symbols (₹, Rs., Rs, INR, $).",
+    "alternatives": "Split on ' / ' and '/' followed by whitespace; never split a slash between two digits or inside an email or URL; matches if ANY alternative matches.",
+    "mrp": "Numeric equal within < 0.01.",
+    "net_quantity": "Numeric equal within < 0.01 AND normalized unit equality (g/kg -> g, ml/l -> ml, nos/n/pc/pcs/count/units/number -> count); numeric-only when GT has no unit; any alternative may match.",
+    "fssai_license": "Digits-only exact equality.",
+    "manufacturing_date_and_expiry_date": "Normalize to day/month/year (month names -> 1..12, 2-digit year -> 20yy, any separator); every part present in GT must equal extracted part; relative duration matches iff same number & unit; NO token-overlap fallback.",
+    "manufacturer": "Remove generic words (pvt, ltd, private, limited, india, indian, food, foods, company, co, corp, industries, llp, inc, the, and, of, by, manufactured, marketed, packed, mfg, unit, plot, road, no, near) and 6-digit PIN codes; require recall >= 0.6 over remaining distinctive tokens with >= 1 distinctive token.",
+    "consumer_care": "Phone digits exact equality (>= 7 digits ignoring spaces/dashes/punctuation, +91, and a leading 0), or email exact equality, or website host exact equality; any alternative may match.",
+    "unscoreable": "Labels with no usable tokens are never auto-matched and are counted separately in the unscoreable tally.",
+}
+
+LENIENT_MATCHING_RULES: Dict[str, str] = {
+    "description": "Original evaluator rules (secondary comparison, unchanged): numeric < 0.01 for MRP/qty, digits-only substring for FSSAI, date tokens or general fallback >= 0.45 token recall (including auto-True on empty expected tokens).",
+}
+
+MATCHING_RULES: Dict[str, Any] = {
+    "primary_mode": "STRICT",
+    "secondary_mode": "LENIENT",
+    "strict": STRICT_MATCHING_RULES,
+    "lenient": LENIENT_MATCHING_RULES,
 }
 
 _CURRENCY_RE = re.compile(r"(?:₹|\$|rs\.?|inr)", re.IGNORECASE)
+_EMAIL_OR_URL_SPAN_RE = re.compile(
+    r"(?:https?://\S+|www\.\S+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})"
+)
+_EMAIL_RE = re.compile(r"[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}", re.IGNORECASE)
+_HOST_RE = re.compile(r"(?:https?://)?(?:www\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)", re.IGNORECASE)
+_PHONE_CHUNK_RE = re.compile(r"\+?\d[\d\s\-().]{5,}\d")
+_REL_DATE_RE = re.compile(
+    r"(\d+)\s*(day|days|week|weeks|month|months|year|years|yr|yrs)\b",
+    re.IGNORECASE,
+)
+
+_MFR_GENERIC_WORDS = {
+    "pvt", "ltd", "private", "limited", "india", "indian", "food", "foods",
+    "company", "co", "corp", "industries", "llp", "inc", "the", "and", "of",
+    "by", "manufactured", "marketed", "packed", "mfg", "unit", "plot", "road",
+    "no", "near",
+}
+
+_MONTH_MAP = {
+    "jan": 1, "january": 1,
+    "feb": 2, "february": 2,
+    "mar": 3, "march": 3,
+    "apr": 4, "april": 4,
+    "may": 5,
+    "jun": 6, "june": 6,
+    "jul": 7, "july": 7,
+    "aug": 8, "august": 8,
+    "sep": 9, "sept": 9, "september": 9,
+    "oct": 10, "october": 10,
+    "nov": 11, "november": 11,
+    "dec": 12, "december": 12,
+}
+
+_QTY_UNIT_MAP: Dict[str, Tuple[str, float]] = {
+    "g": ("g", 1.0), "gm": ("g", 1.0), "gms": ("g", 1.0), "gram": ("g", 1.0), "grams": ("g", 1.0),
+    "kg": ("g", 1000.0), "kgs": ("g", 1000.0), "kilogram": ("g", 1000.0), "kilograms": ("g", 1000.0),
+    "mg": ("g", 0.001), "milligram": ("g", 0.001), "milligrams": ("g", 0.001),
+    "ml": ("ml", 1.0), "milliliter": ("ml", 1.0), "millilitre": ("ml", 1.0),
+    "milliliters": ("ml", 1.0), "millilitres": ("ml", 1.0),
+    "l": ("ml", 1000.0), "ltr": ("ml", 1000.0), "ltrs": ("ml", 1000.0),
+    "liter": ("ml", 1000.0), "litre": ("ml", 1000.0), "liters": ("ml", 1000.0), "litres": ("ml", 1000.0),
+    "n": ("count", 1.0), "no": ("count", 1.0), "nos": ("count", 1.0),
+    "pc": ("count", 1.0), "pcs": ("count", 1.0), "piece": ("count", 1.0), "pieces": ("count", 1.0),
+    "count": ("count", 1.0), "counts": ("count", 1.0),
+    "unit": ("count", 1.0), "units": ("count", 1.0),
+    "number": ("count", 1.0), "numbers": ("count", 1.0),
+}
+
+_DATE_PREFIX_WORDS = {
+    "mfg", "mfd", "pkd", "packed", "date", "of", "packaging", "manufacture",
+    "manufacturing", "exp", "expiry", "use", "by", "best", "before", "dt", "bb",
+}
 
 
 def _strip_currency_symbols(val: str) -> str:
@@ -90,12 +150,186 @@ def _norm_tokens(val: str) -> str:
 
 
 def _split_gt_alternatives(expected_val: str) -> List[str]:
-    if " / " not in (expected_val or ""):
-        return [expected_val.strip()] if (expected_val or "").strip() else []
-    return [part.strip() for part in expected_val.split(" / ") if part.strip()]
+    """Split on ' / ' or '/' followed by space; never split between digits or inside URLs/emails."""
+    text = (expected_val or "").strip()
+    if not text:
+        return []
+    protected_spans = [m.span() for m in _EMAIL_OR_URL_SPAN_RE.finditer(text)]
+    parts: List[str] = []
+    last = 0
+    n = len(text)
+    for i, ch in enumerate(text):
+        if ch != "/":
+            continue
+        if any(s < i < e for s, e in protected_spans):
+            continue
+        if i > 0 and i + 1 < n and text[i - 1].isdigit() and text[i + 1].isdigit():
+            continue
+        is_padded_slash = i > 0 and i + 1 < n and text[i - 1].isspace() and text[i + 1].isspace()
+        is_slash_then_space = i + 1 < n and text[i + 1].isspace()
+        if is_padded_slash or is_slash_then_space:
+            seg = text[last:i].strip()
+            if seg:
+                parts.append(seg)
+            last = i + 1
+    tail = text[last:].strip()
+    if tail:
+        parts.append(tail)
+    return parts
 
 
-def _match_single_value(extracted_decl: Dict[str, Any], expected_alt: str, field: str) -> bool:
+def _normalize_qty_and_unit(num: float, unit: str) -> Tuple[float, str]:
+    clean_u = re.sub(r"[^a-z]", "", (unit or "").lower())
+    if clean_u in _QTY_UNIT_MAP:
+        base_u, mult = _QTY_UNIT_MAP[clean_u]
+        return num * mult, base_u
+    return num, clean_u
+
+
+def _normalize_year(year_str: str) -> Optional[int]:
+    if not year_str.isdigit():
+        return None
+    if len(year_str) == 2:
+        return 2000 + int(year_str)
+    if len(year_str) == 4:
+        return int(year_str)
+    return None
+
+
+def _parse_calendar_date_tokens(toks: List[str]) -> Optional[Tuple[Optional[int], Optional[int], Optional[int]]]:
+    """Parse tokenized date parts into (day, month, year)."""
+    # Try sliding windows so leading prefix words don't break detection
+    for start in range(len(toks)):
+        sub = toks[start:]
+        # 3-token calendar forms
+        if len(sub) >= 3:
+            a, b, c = sub[0], sub[1], sub[2]
+            # YYYY MM DD
+            if a.isdigit() and len(a) == 4 and b.isdigit() and c.isdigit():
+                y, m, d = int(a), int(b), int(c)
+                if 1 <= m <= 12 and 1 <= d <= 31:
+                    return d, m, y
+            # DD MMM YYYY / DD MM YY(YY)
+            y = _normalize_year(c)
+            if y is not None:
+                if b in _MONTH_MAP and a.isdigit() and 1 <= int(a) <= 31:
+                    return int(a), _MONTH_MAP[b], y
+                if a in _MONTH_MAP and b.isdigit() and 1 <= int(b) <= 31:
+                    return int(b), _MONTH_MAP[a], y
+                if a.isdigit() and b.isdigit() and 1 <= int(a) <= 31 and 1 <= int(b) <= 12:
+                    return int(a), int(b), y
+        # 2-token Month + Year forms (MM/YYYY, MMM YY, YYYY-MM)
+        if len(sub) >= 2:
+            a, b = sub[0], sub[1]
+            y_b = _normalize_year(b)
+            if y_b is not None:
+                if a in _MONTH_MAP:
+                    return None, _MONTH_MAP[a], y_b
+                if a.isdigit() and 1 <= int(a) <= 12:
+                    return None, int(a), y_b
+            y_a = _normalize_year(a)
+            if y_a is not None:
+                if b in _MONTH_MAP:
+                    return None, _MONTH_MAP[b], y_a
+                if b.isdigit() and 1 <= int(b) <= 12:
+                    return None, int(b), y_a
+    return None
+
+
+def _parse_date_or_relative(text: str) -> Optional[Dict[str, Any]]:
+    raw = (text or "").strip().lower()
+    if not raw:
+        return None
+    m_rel = _REL_DATE_RE.search(raw)
+    if m_rel:
+        unit = m_rel.group(2).lower().rstrip("s")
+        if unit == "yr":
+            unit = "year"
+        return {"kind": "relative", "num": int(m_rel.group(1)), "unit": unit}
+
+    spaced = re.sub(r"(?<=\d)(?=[a-z])|(?<=[a-z])(?=\d)", " ", raw)
+    toks = [t for t in re.findall(r"[a-z0-9]+", spaced) if t not in _DATE_PREFIX_WORDS]
+    cal = _parse_calendar_date_tokens(toks)
+    if cal is not None:
+        return {"kind": "calendar", "day": cal[0], "month": cal[1], "year": cal[2]}
+    return None
+
+
+def _distinctive_mfr_tokens(text: str) -> List[str]:
+    no_apos = re.sub(r"['’]", "", (text or "").lower())
+    raw_toks = re.findall(r"[a-z0-9]+", no_apos)
+    out: List[str] = []
+    seen = set()
+    for t in raw_toks:
+        if len(t) < 2 and not t.isdigit():
+            continue
+        if t in _MFR_GENERIC_WORDS:
+            continue
+        if re.fullmatch(r"\d{6}", t):
+            continue
+        if t not in seen:
+            seen.add(t)
+            out.append(t)
+    return out
+
+
+def _norm_phone_digits(chunk: str) -> Optional[str]:
+    raw = chunk.strip()
+    d = re.sub(r"\D", "", raw)
+    if (raw.startswith("+91") or d.startswith("91")) and len(d) >= 12:
+        d = d[2:]
+    if d.startswith("0"):
+        d = d[1:]
+    return d if len(d) >= 7 else None
+
+
+def _extract_consumer_care_keys(text: str) -> Tuple[set, set, set]:
+    low = (text or "").lower()
+    emails = {m.group(0).lower() for m in _EMAIL_RE.finditer(low)}
+    without_emails = _EMAIL_RE.sub(" ", low)
+    hosts = {m.group(1).lower() for m in _HOST_RE.finditer(without_emails)}
+    without_urls = _HOST_RE.sub(" ", without_emails)
+    phones = set()
+    for m in _PHONE_CHUNK_RE.finditer(without_urls):
+        norm_p = _norm_phone_digits(m.group(0))
+        if norm_p:
+            phones.add(norm_p)
+    return phones, emails, hosts
+
+
+def _is_alternative_scoreable(alt: str, field: str) -> bool:
+    if not alt or alt.strip().upper().startswith("N/A"):
+        return False
+    low = alt.strip().lower()
+    if field == "mrp":
+        cleaned = re.sub(r"(?<=\d),(?=\d)", "", _strip_currency_symbols(low))
+        return bool(re.search(r"[0-9]+(?:\.[0-9]+)?", cleaned))
+    if field == "net_quantity":
+        return bool(re.search(r"[0-9]+(?:\.[0-9]+)?", low))
+    if field == "fssai_license":
+        return bool(re.sub(r"\D", "", low))
+    if field in ("manufacturing_date", "expiry_date"):
+        return _parse_date_or_relative(low) is not None
+    if field == "manufacturer":
+        return len(_distinctive_mfr_tokens(low)) >= 1
+    if field == "consumer_care":
+        phones, emails, hosts = _extract_consumer_care_keys(low)
+        return bool(phones or emails or hosts)
+    return bool(re.findall(r"[a-z0-9]+", _strip_currency_symbols(low)))
+
+
+def is_scoreable_gt(expected_val: str, field: str, mode: str = "strict") -> bool:
+    """Return True if at least one GT alternative has usable tokens under the given mode."""
+    if not expected_val or expected_val.strip().upper().startswith("N/A"):
+        return False
+    if mode != "strict":
+        return True
+    alts = _split_gt_alternatives(expected_val)
+    return any(_is_alternative_scoreable(alt, field) for alt in alts)
+
+
+def _match_single_value_lenient(extracted_decl: Dict[str, Any], expected_alt: str, field: str) -> bool:
+    """Legacy LENIENT single-alternative matcher (preserved unchanged)."""
     if not expected_alt or expected_alt.strip().upper().startswith("N/A"):
         return False
     det = str(extracted_decl.get("detected_value") or "")
@@ -135,11 +369,113 @@ def _match_single_value(extracted_decl: Dict[str, Any], expected_alt: str, field
     return (hits / float(len(exp_toks))) >= 0.45
 
 
-def values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str) -> bool:
+def _match_single_value_strict(extracted_decl: Dict[str, Any], expected_alt: str, field: str) -> bool:
+    """Strict pre-registered single-alternative matcher."""
+    if not _is_alternative_scoreable(expected_alt, field):
+        return False
+    det = str(extracted_decl.get("detected_value") or "")
+    norm = str(extracted_decl.get("normalized_value") or "")
+    combined = f"{det} {norm}".strip()
+    exp_low = expected_alt.strip().lower()
+
+    if field == "mrp":
+        exp_clean = re.sub(r"(?<=\d),(?=\d)", "", _strip_currency_symbols(exp_low))
+        m_exp = re.findall(r"[0-9]+(?:\.[0-9]+)?", exp_clean)
+        if not m_exp:
+            return False
+        exp_num = float(m_exp[0])
+        det_num = extracted_decl.get("numeric_value")
+        if det_num is None:
+            det_clean = re.sub(r"(?<=\d),(?=\d)", "", _strip_currency_symbols(norm or det))
+            m_det = re.findall(r"[0-9]+(?:\.[0-9]+)?", det_clean)
+            det_num = float(m_det[0]) if m_det else None
+        return det_num is not None and abs(exp_num - float(det_num)) < 0.01
+
+    if field == "net_quantity":
+        m_exp = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)", exp_low)
+        if not m_exp:
+            return False
+        exp_num = float(m_exp.group(1))
+        exp_unit = (m_exp.group(2) or "").strip()
+
+        det_num = extracted_decl.get("quantity")
+        det_unit = str(extracted_decl.get("unit") or "").strip()
+        if det_num is None or (exp_unit and not det_unit):
+            m_det = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)", norm or det)
+            if m_det:
+                if det_num is None:
+                    det_num = float(m_det.group(1))
+                if not det_unit:
+                    det_unit = (m_det.group(2) or "").strip()
+        if det_num is None:
+            return False
+        det_num_f = float(det_num)
+        if not exp_unit:
+            det_norm_val, _ = _normalize_qty_and_unit(det_num_f, det_unit)
+            return abs(exp_num - det_num_f) < 0.01 or abs(exp_num - det_norm_val) < 0.01
+        if not det_unit:
+            return False
+        exp_norm_val, exp_norm_unit = _normalize_qty_and_unit(exp_num, exp_unit)
+        det_norm_val, det_norm_unit = _normalize_qty_and_unit(det_num_f, det_unit)
+        return exp_norm_unit == det_norm_unit and abs(exp_norm_val - det_norm_val) < 0.01
+
+    if field == "fssai_license":
+        d_exp = re.sub(r"\D", "", exp_low)
+        d_norm = re.sub(r"\D", "", norm)
+        d_det = re.sub(r"\D", "", det)
+        return bool(d_exp) and (d_exp == d_norm or d_exp == d_det)
+
+    if field in ("manufacturing_date", "expiry_date"):
+        exp_parsed = _parse_date_or_relative(exp_low)
+        if exp_parsed is None:
+            return False
+        for candidate in (norm, det):
+            det_parsed = _parse_date_or_relative(candidate)
+            if det_parsed is None:
+                continue
+            if exp_parsed["kind"] == "relative" and det_parsed["kind"] == "relative":
+                if exp_parsed["num"] == det_parsed["num"] and exp_parsed["unit"] == det_parsed["unit"]:
+                    return True
+            elif exp_parsed["kind"] == "calendar" and det_parsed["kind"] == "calendar":
+                if exp_parsed["day"] is not None and det_parsed["day"] != exp_parsed["day"]:
+                    continue
+                if exp_parsed["month"] is not None and det_parsed["month"] != exp_parsed["month"]:
+                    continue
+                if exp_parsed["year"] is not None and det_parsed["year"] != exp_parsed["year"]:
+                    continue
+                return True
+        return False
+
+    if field == "manufacturer":
+        exp_toks = _distinctive_mfr_tokens(exp_low)
+        if not exp_toks:
+            return False
+        det_toks = set(_distinctive_mfr_tokens(combined))
+        hits = sum(1 for t in exp_toks if t in det_toks)
+        return (hits / float(len(exp_toks))) >= 0.6
+
+    if field == "consumer_care":
+        exp_phones, exp_emails, exp_hosts = _extract_consumer_care_keys(exp_low)
+        det_phones, det_emails, det_hosts = set(), set(), set()
+        for cand in (norm, det):
+            p, e, h = _extract_consumer_care_keys(cand)
+            det_phones |= p
+            det_emails |= e
+            det_hosts |= h
+        return bool((exp_phones & det_phones) or (exp_emails & det_emails) or (exp_hosts & det_hosts))
+
+    return False
+
+
+def values_match(extracted_decl: Dict[str, Any], expected_val: str, field: str, mode: str = "strict") -> bool:
     if not expected_val or expected_val.strip().upper().startswith("N/A"):
         return False
     alternatives = _split_gt_alternatives(expected_val)
-    return any(_match_single_value(extracted_decl, alt, field) for alt in alternatives)
+    if not alternatives:
+        return False
+    if mode == "lenient":
+        return any(_match_single_value_lenient(extracted_decl, alt, field) for alt in alternatives)
+    return any(_match_single_value_strict(extracted_decl, alt, field) for alt in alternatives)
 
 
 def _row_photo_key(row: Dict[str, str]) -> str:
@@ -208,13 +544,14 @@ def _save_failure_crop(img_path: str, bbox: Optional[List[float]], out_path: str
 def score_verified_photo(
     predictions: Dict[str, Dict[str, Any]],
     photo_gt_rows: Dict[str, Dict[str, str]],
+    mode: str = "strict",
 ) -> Tuple[Dict[str, Dict[str, int]], List[Dict[str, Any]], int, int]:
     """
-    Score one verified photo across EVAL_FIELDS.
+    Score one verified photo across EVAL_FIELDS under 'strict' (primary) or 'lenient'.
     Returns (field_deltas, failures, visible_readable_count, not_visible_count).
     """
     deltas: Dict[str, Dict[str, int]] = {
-        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0}
+        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "unscoreable": 0}
         for f in EVAL_FIELDS
     }
     failures: List[Dict[str, Any]] = []
@@ -232,7 +569,17 @@ def score_verified_photo(
         if vis_read and true_val and not true_val.upper().startswith("N/A"):
             vis_cnt += 1
             deltas[f]["visible_readable"] += 1
-            if det and values_match(det, true_val, f):
+            if mode == "strict" and not is_scoreable_gt(true_val, f, mode="strict"):
+                deltas[f]["unscoreable"] += 1
+                failures.append({
+                    "field": f,
+                    "reason": "UNSCOREABLE_LABEL",
+                    "expected": true_val,
+                    "predicted": (det.get("normalized_value") or det.get("detected_value")) if det else None,
+                    "bbox": det.get("bbox") if det else None,
+                })
+                continue
+            if det and values_match(det, true_val, f, mode=mode):
                 deltas[f]["tp"] += 1
             elif det:
                 deltas[f]["fp"] += 1
@@ -267,6 +614,64 @@ def score_verified_photo(
                 })
 
     return deltas, failures, vis_cnt, not_vis_cnt
+
+
+def _aggregate_mode_metrics(
+    stats_per_field: Dict[str, Dict[str, int]],
+    verified_photos_cnt: int,
+    conclusive: bool,
+) -> Tuple[Dict[str, Any], Dict[str, Any]]:
+    summary_fields: Dict[str, Any] = {}
+    tot_tp = 0
+    tot_fp = 0
+    tot_fn = 0
+    tot_unsc = 0
+    for f, s in stats_per_field.items():
+        tp, fp, fn_cnt = s["tp"], s["fp"], s["fn"]
+        tot_tp += tp
+        tot_fp += fp
+        tot_fn += fn_cnt
+        tot_unsc += s.get("unscoreable", 0)
+        p_den = tp + fp
+        r_den = tp + fn_cnt
+        if conclusive:
+            prec, p_lo, p_hi = wilson_ci(tp, p_den)
+            rec, r_lo, r_hi = wilson_ci(tp, r_den)
+        else:
+            prec, p_lo, p_hi = None, None, None
+            rec, r_lo, r_hi = None, None, None
+        summary_fields[f] = {
+            **s,
+            "verified_photos": verified_photos_cnt,
+            "precision_denom": p_den,
+            "recall_denom": r_den,
+            "precision": prec,
+            "precision_ci95": [p_lo, p_hi] if p_lo is not None else None,
+            "recall": rec,
+            "recall_ci95": [r_lo, r_hi] if r_lo is not None else None,
+        }
+
+    if conclusive:
+        ov_p, ov_p_lo, ov_p_hi = wilson_ci(tot_tp, tot_tp + tot_fp)
+        ov_r, ov_r_lo, ov_r_hi = wilson_ci(tot_tp, tot_tp + tot_fn)
+    else:
+        ov_p, ov_p_lo, ov_p_hi = None, None, None
+        ov_r, ov_r_lo, ov_r_hi = None, None, None
+
+    overall = {
+        "verified_photos": verified_photos_cnt,
+        "tp": tot_tp,
+        "fp": tot_fp,
+        "fn": tot_fn,
+        "unscoreable": tot_unsc,
+        "precision_denom": tot_tp + tot_fp,
+        "recall_denom": tot_tp + tot_fn,
+        "precision": ov_p,
+        "precision_ci95": [ov_p_lo, ov_p_hi] if ov_p_lo is not None else None,
+        "recall": ov_r,
+        "recall_ci95": [ov_r_lo, ov_r_hi] if ov_r_lo is not None else None,
+    }
+    return overall, summary_fields
 
 
 def evaluate_split(
@@ -329,15 +734,21 @@ def evaluate_split(
         "unverified_photos": len(unverified_photos),
         "verified_visible_readable_fields": 0,
         "verified_not_visible_or_unreadable_fields": 0,
+        "unscoreable_fields": 0,
     }
-    stats_per_field: Dict[str, Dict[str, int]] = {
-        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "photos_with_tp_or_fn": 0}
+    stats_strict: Dict[str, Dict[str, int]] = {
+        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "unscoreable": 0, "photos_with_tp_or_fn": 0}
+        for f in EVAL_FIELDS
+    }
+    stats_lenient: Dict[str, Dict[str, int]] = {
+        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "unscoreable": 0, "photos_with_tp_or_fn": 0}
         for f in EVAL_FIELDS
     }
 
     latencies_ms: List[float] = []
     retake_count = 0
     failures: List[Dict[str, Any]] = []
+    lenient_failures: List[Dict[str, Any]] = []
 
     for fn in verified_photos:
         img_path = os.path.join(user_dir, fn)
@@ -362,16 +773,22 @@ def evaluate_split(
         else:
             pred_map = {}
 
-        deltas, ph_fails, vc, nvc = score_verified_photo(pred_map, rows_by_photo[fn])
+        deltas_s, ph_fails_s, vc, nvc = score_verified_photo(pred_map, rows_by_photo[fn], mode="strict")
+        deltas_l, ph_fails_l, _, _ = score_verified_photo(pred_map, rows_by_photo[fn], mode="lenient")
+
         counts["verified_visible_readable_fields"] += vc
         counts["verified_not_visible_or_unreadable_fields"] += nvc
         for f in EVAL_FIELDS:
-            for k in ("tp", "fp", "fn", "visible_readable", "not_visible"):
-                stats_per_field[f][k] += deltas[f][k]
-            if deltas[f]["tp"] + deltas[f]["fn"] > 0:
-                stats_per_field[f]["photos_with_tp_or_fn"] += 1
+            counts["unscoreable_fields"] += deltas_s[f]["unscoreable"]
+            for k in ("tp", "fp", "fn", "visible_readable", "not_visible", "unscoreable"):
+                stats_strict[f][k] += deltas_s[f][k]
+                stats_lenient[f][k] += deltas_l[f][k]
+            if deltas_s[f]["tp"] + deltas_s[f]["fn"] > 0:
+                stats_strict[f]["photos_with_tp_or_fn"] += 1
+            if deltas_l[f]["tp"] + deltas_l[f]["fn"] > 0:
+                stats_lenient[f]["photos_with_tp_or_fn"] += 1
 
-        for fail in ph_fails:
+        for fail in ph_fails_s:
             crop_path = ""
             if save_failure_crops_dir and os.path.exists(img_path):
                 crop_file = os.path.join(save_failure_crops_dir, f"{os.path.splitext(fn)[0]}_{fail['field']}_{fail['reason']}.jpg")
@@ -385,6 +802,15 @@ def evaluate_split(
                 "crop_path": crop_path,
             })
 
+        for fail in ph_fails_l:
+            lenient_failures.append({
+                "filename": fn,
+                "field": fail["field"],
+                "reason": fail["reason"],
+                "expected": fail["expected"],
+                "predicted": fail["predicted"],
+            })
+
     conclusive = True
     inconclusive_reasons: List[str] = []
     if len(verified_photos) < 40:
@@ -394,58 +820,15 @@ def evaluate_split(
         conclusive = False
         inconclusive_reasons.append(f"verified_visible_readable_fields={counts['verified_visible_readable_fields']} < 60")
 
-    summary_fields: Dict[str, Any] = {}
-    tot_tp = 0
-    tot_fp = 0
-    tot_fn = 0
-    for f, s in stats_per_field.items():
-        tp, fp, fn_cnt = s["tp"], s["fp"], s["fn"]
-        tot_tp += tp
-        tot_fp += fp
-        tot_fn += fn_cnt
-        p_den = tp + fp
-        r_den = tp + fn_cnt
-        if conclusive:
-            prec, p_lo, p_hi = wilson_ci(tp, p_den)
-            rec, r_lo, r_hi = wilson_ci(tp, r_den)
-        else:
-            prec, p_lo, p_hi = None, None, None
-            rec, r_lo, r_hi = None, None, None
-        summary_fields[f] = {
-            **s,
-            "verified_photos": len(verified_photos),
-            "precision_denom": p_den,
-            "recall_denom": r_den,
-            "precision": prec,
-            "precision_ci95": [p_lo, p_hi] if p_lo is not None else None,
-            "recall": rec,
-            "recall_ci95": [r_lo, r_hi] if r_lo is not None else None,
-        }
-
-    if conclusive:
-        ov_p, ov_p_lo, ov_p_hi = wilson_ci(tot_tp, tot_tp + tot_fp)
-        ov_r, ov_r_lo, ov_r_hi = wilson_ci(tot_tp, tot_tp + tot_fn)
-    else:
-        ov_p, ov_p_lo, ov_p_hi = None, None, None
-        ov_r, ov_r_lo, ov_r_hi = None, None, None
-
-    overall = {
-        "verified_photos": len(verified_photos),
-        "tp": tot_tp,
-        "fp": tot_fp,
-        "fn": tot_fn,
-        "precision_denom": tot_tp + tot_fp,
-        "recall_denom": tot_tp + tot_fn,
-        "precision": ov_p,
-        "precision_ci95": [ov_p_lo, ov_p_hi] if ov_p_lo is not None else None,
-        "recall": ov_r,
-        "recall_ci95": [ov_r_lo, ov_r_hi] if ov_r_lo is not None else None,
-    }
+    overall, summary_fields = _aggregate_mode_metrics(stats_strict, len(verified_photos), conclusive)
+    lenient_overall, lenient_fields = _aggregate_mode_metrics(stats_lenient, len(verified_photos), conclusive)
 
     arr = np.array(latencies_ms, dtype=float) if latencies_ms else np.array([0.0])
     return {
         "split": target_split,
         "unit": "per_photo",
+        "primary_mode": "STRICT",
+        "secondary_mode": "LENIENT",
         "status": "CONCLUSIVE" if conclusive else "INCONCLUSIVE",
         "inconclusive_reasons": inconclusive_reasons,
         "ocr_mode": ocr_mode,
@@ -461,6 +844,9 @@ def evaluate_split(
         "overall": overall,
         "per_field": summary_fields,
         "failures": failures,
+        "lenient_overall": lenient_overall,
+        "lenient_per_field": lenient_fields,
+        "lenient_failures": lenient_failures,
     }
 
 
@@ -497,18 +883,34 @@ def main() -> None:
         print(f"Inconclusive reasons: {', '.join(res['inconclusive_reasons'])}")
     print(f"Counts: {res['label_counts']}")
     print(f"Latency ({res['ocr_mode']}): mean={res['latency_ms']['mean_ms']}ms, p95={res['latency_ms']['p95_ms']}ms")
-    ov = res["overall"]
+
+    ov_s = res["overall"]
+    ov_l = res["lenient_overall"]
     print(
-        f"OVERALL (photos={ov['verified_photos']}, fields={ov['recall_denom']}): "
-        f"Precision={_fmt_ci(ov['precision'], ov['precision_ci95'], ov['tp'], ov['precision_denom'])} | "
-        f"Recall={_fmt_ci(ov['recall'], ov['recall_ci95'], ov['tp'], ov['recall_denom'])}"
+        f"OVERALL STRICT  (photos={ov_s['verified_photos']}, unsc={ov_s['unscoreable']}): "
+        f"Prec={_fmt_ci(ov_s['precision'], ov_s['precision_ci95'], ov_s['tp'], ov_s['precision_denom'])} | "
+        f"Rec={_fmt_ci(ov_s['recall'], ov_s['recall_ci95'], ov_s['tp'], ov_s['recall_denom'])}"
     )
-    print(f"{'Field':<20} | {'Photos':<6} | {'Fields':<6} | {'Precision [95% Wilson CI]':<34} | {'Recall [95% Wilson CI]'}")
-    print("-" * 108)
-    for f, s in res["per_field"].items():
-        p_str = _fmt_ci(s["precision"], s["precision_ci95"], s["tp"], s["precision_denom"])
-        r_str = _fmt_ci(s["recall"], s["recall_ci95"], s["tp"], s["recall_denom"])
-        print(f"{f:<20} | {s['verified_photos']:<6} | {s['visible_readable']:<6} | {p_str:<34} | {r_str}")
+    print(
+        f"OVERALL LENIENT (secondary): "
+        f"Prec={_fmt_ci(ov_l['precision'], ov_l['precision_ci95'], ov_l['tp'], ov_l['precision_denom'])} | "
+        f"Rec={_fmt_ci(ov_l['recall'], ov_l['recall_ci95'], ov_l['tp'], ov_l['recall_denom'])}"
+    )
+    hdr = (
+        f"{'Field':<18} | {'Vis':<3} | {'Unsc':<4} | "
+        f"{'STRICT Prec [95% CI]':<28} | {'STRICT Rec [95% CI]':<28} | "
+        f"{'LENIENT Prec':<18} | {'LENIENT Rec'}"
+    )
+    print(hdr)
+    print("-" * len(hdr))
+    for f in EVAL_FIELDS:
+        s = res["per_field"][f]
+        l_s = res["lenient_per_field"][f]
+        sp = _fmt_ci(s["precision"], s["precision_ci95"], s["tp"], s["precision_denom"])
+        sr = _fmt_ci(s["recall"], s["recall_ci95"], s["tp"], s["recall_denom"])
+        lp = f"{l_s['precision']:.3f} ({l_s['tp']}/{l_s['precision_denom']})" if l_s["precision"] is not None else "INCONCL"
+        lr = f"{l_s['recall']:.3f} ({l_s['tp']}/{l_s['recall_denom']})" if l_s["recall"] is not None else "INCONCL"
+        print(f"{f:<18} | {s['visible_readable']:<3} | {s['unscoreable']:<4} | {sp:<28} | {sr:<28} | {lp:<18} | {lr}")
 
     out_path = os.path.join(BACKEND_DIR, "storage", "benchmarks", f"user_eval_{res['split']}_{res['ocr_mode']}.json")
     with open(out_path, "w", encoding="utf-8") as fh:

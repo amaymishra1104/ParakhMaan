@@ -21,6 +21,7 @@ if str(SCRIPT_DIR) not in sys.path:
 if str(BACKEND_DIR) not in sys.path:
     sys.path.insert(0, str(BACKEND_DIR))
 
+from evaluate_user_dataset import _split_gt_alternatives, is_scoreable_gt  # noqa: E402
 from prepare_user_dataset import FIELD_LABELS, encode_thumbnail_data_url  # noqa: E402
 
 _VALID_QTY_UNITS = {
@@ -52,11 +53,12 @@ def inspect_label_row(row: Dict[str, str]) -> List[str]:
     if not val:
         return reasons
 
-    # Multi-value / slash-separated alternatives (or manufacturer joined with '/')
-    if " / " in val:
-        reasons.append('contains multiple values joined by " / "')
-    elif field == "manufacturer" and "/" in val:
-        reasons.append('contains "/" separator (possible multiple entities)')
+    alts = _split_gt_alternatives(val)
+    if len(alts) >= 2:
+        reasons.append(f"contains {len(alts)} alternatives")
+
+    if vr == "yes" and not is_scoreable_gt(val, field, mode="strict"):
+        reasons.append("no usable STRICT tokens (unscoreable)")
 
     # Multiple dates inside a date field
     if field in ("manufacturing_date", "expiry_date"):
@@ -66,9 +68,8 @@ def inspect_label_row(row: Dict[str, str]) -> List[str]:
 
     # FSSAI must be 14 digits
     if field == "fssai_license":
-        parts = [p.strip() for p in val.split(" / ")] if " / " in val else [val]
         bad_parts = []
-        for p in parts:
+        for p in alts:
             digits = re.sub(r"\D", "", p)
             if len(digits) != 14:
                 bad_parts.append(f"{len(digits)} digits ({digits or p})")
@@ -77,8 +78,7 @@ def inspect_label_row(row: Dict[str, str]) -> List[str]:
 
     # Net quantity unitless / count ("500", "1N") / implausible magnitude
     if field == "net_quantity":
-        parts = [p.strip() for p in val.split(" / ")] if " / " in val else [val]
-        for p in parts:
+        for p in alts:
             m = re.match(r"^\s*([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)\s*$", p)
             if not m:
                 if not re.search(r"[0-9]", p):
@@ -95,8 +95,7 @@ def inspect_label_row(row: Dict[str, str]) -> List[str]:
 
     # MRP plausibility
     if field == "mrp":
-        parts = [p.strip() for p in val.split(" / ")] if " / " in val else [val]
-        for p in parts:
+        for p in alts:
             cleaned = re.sub(r"(?:rs\.?|inr|₹|\$)", "", p, flags=re.IGNORECASE).strip()
             nums = re.findall(r"[0-9]+(?:\.[0-9]+)?", cleaned)
             if not nums:
@@ -121,15 +120,26 @@ def generate_sanity_report(
         rows = list(csv.DictReader(fh))
 
     flagged: List[Dict[str, str]] = []
+    alternative_cells = 0
+    alternative_cells_by_field: Dict[str, int] = {}
+    unscoreable_cells = 0
     for row in rows:
+        val = (row.get("true_value") or "").strip()
+        fld = (row.get("field") or "").strip()
+        vr = (row.get("visible_and_readable") or "").strip().lower()
+        if val and len(_split_gt_alternatives(val)) >= 2:
+            alternative_cells += 1
+            alternative_cells_by_field[fld] = alternative_cells_by_field.get(fld, 0) + 1
+        if vr == "yes" and not is_scoreable_gt(val, fld, mode="strict"):
+            unscoreable_cells += 1
         reasons = inspect_label_row(row)
         if reasons:
             flagged.append(
                 {
                     "filename": (row.get("filename") or "").strip(),
-                    "field": (row.get("field") or "").strip(),
+                    "field": fld,
                     "visible_and_readable": (row.get("visible_and_readable") or "").strip(),
-                    "typed_value": (row.get("true_value") or "").strip(),
+                    "typed_value": val,
                     "reason": "; ".join(reasons),
                 }
             )
@@ -231,6 +241,9 @@ def generate_sanity_report(
 
     return {
         "total_rows": len(rows),
+        "alternative_cells": alternative_cells,
+        "alternative_cells_by_field": alternative_cells_by_field,
+        "unscoreable_cells": unscoreable_cells,
         "flagged_cells": len(flagged),
         "flagged_photos": len(by_photo),
         "out_csv": os.path.abspath(out_csv_path),
@@ -239,13 +252,101 @@ def generate_sanity_report(
     }
 
 
+def build_zero_field_contact_sheet(
+    gt_csv_path: str,
+    user_dir: str,
+    out_html_path: str,
+    max_side: int = 1800,
+) -> Dict[str, Any]:
+    """Build offline contact sheet HTML showing every verified photo with 0 visible fields."""
+    with open(gt_csv_path, "r", encoding="utf-8-sig", newline="") as fh:
+        rows = list(csv.DictReader(fh))
+
+    vis_count: Dict[str, int] = {}
+    ver_photos = set()
+    for row in rows:
+        fn = (row.get("filename") or "").strip()
+        if not fn:
+            continue
+        if (row.get("verification_status") or "").strip().upper() == "VERIFIED":
+            ver_photos.add(fn)
+        vis_count.setdefault(fn, 0)
+        if (row.get("visible_and_readable") or "").strip().lower() == "yes":
+            vis_count[fn] += 1
+
+    zero_photos = sorted(fn for fn in ver_photos if vis_count.get(fn, 0) == 0)
+    cards: List[str] = []
+    for idx, fname in enumerate(zero_photos, start=1):
+        stem = os.path.splitext(fname)[0]
+        jpg_cand = os.path.join(user_dir, "jpg_for_labeling", f"{stem}.jpg")
+        img_src = jpg_cand if os.path.isfile(jpg_cand) else os.path.join(user_dir, fname)
+        orig_href = f"./jpg_for_labeling/{stem}.jpg" if os.path.isfile(jpg_cand) else f"./{fname}"
+        data_url = encode_thumbnail_data_url(img_src, max_side=max_side, quality=85) if os.path.isfile(img_src) else ""
+        img_tag = (
+            f'<img src="{data_url}" alt="{html.escape(fname)}" />'
+            if data_url
+            else f'<div class="missing">Missing file: {html.escape(fname)}</div>'
+        )
+        cards.append(
+            f"""
+            <figure class="card">
+              <figcaption class="card-head">
+                <strong>#{idx} &middot; {html.escape(fname)}</strong>
+                <a class="orig-link" href="{html.escape(orig_href)}" target="_blank" rel="noopener">Open original</a>
+              </figcaption>
+              <div class="photo-box">{img_tag}</div>
+            </figure>
+            """
+        )
+
+    doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ParakhMaan Zero-Field Photos Contact Sheet ({len(zero_photos)} photos)</title>
+<style>
+  body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; }}
+  header {{ padding: 16px 24px; background: #1e293b; border-bottom: 1px solid #334155; }}
+  h1 {{ margin: 0; font-size: 18px; }}
+  .summary {{ font-size: 13px; color: #94a3b8; margin-top: 4px; }}
+  main {{ max-width: 1480px; margin: 20px auto; padding: 0 20px 40px; display: grid; grid-template-columns: repeat(auto-fit, minmax(560px, 1fr)); gap: 20px; }}
+  .card {{ margin: 0; background: #1e293b; border: 1px solid #334155; border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; }}
+  .card-head {{ padding: 10px 14px; background: #172033; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 10px; }}
+  .orig-link {{ color: #93c5fd; font-size: 12px; text-decoration: none; border: 1px solid #3b82f6; padding: 4px 10px; border-radius: 6px; }}
+  .photo-box {{ background: #020617; padding: 10px; text-align: center; flex: 1; display: flex; align-items: center; justify-content: center; }}
+  .photo-box img {{ max-width: 100%; max-height: 760px; object-fit: contain; display: block; margin: 0 auto; }}
+  .missing {{ padding: 40px 16px; color: #fca5a5; }}
+</style>
+</head>
+<body>
+  <header>
+    <h1>Photos Marked &ldquo;No Fields Visible&rdquo; ({len(zero_photos)} photos)</h1>
+    <div class="summary">Confirm none of these {len(zero_photos)} photos clearly shows MRP, Net Quantity, Dates, Manufacturer, Consumer Care, or FSSAI. Click &ldquo;Open original&rdquo; for full native resolution.</div>
+  </header>
+  <main>{''.join(cards) or '<p>No zero-field photos found.</p>'}</main>
+</body>
+</html>
+"""
+    os.makedirs(os.path.dirname(os.path.abspath(out_html_path)), exist_ok=True)
+    with open(out_html_path, "w", encoding="utf-8") as fh:
+        fh.write(doc)
+
+    return {
+        "zero_field_count": len(zero_photos),
+        "zero_field_photos": zero_photos,
+        "out_html": os.path.abspath(out_html_path),
+    }
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     default_user_dir = str(REPO_ROOT / "dataset_user")
-    parser = argparse.ArgumentParser(description="Build label_review_list.csv and offline HTML sanity report")
+    parser = argparse.ArgumentParser(description="Build label_review_list.csv and offline HTML sanity + zero-field reports")
     parser.add_argument("--gt-csv", default=os.path.join(default_user_dir, "ocr_ground_truth_corrected.csv"))
     parser.add_argument("--user-dir", default=default_user_dir)
     parser.add_argument("--out-csv", default=os.path.join(default_user_dir, "label_review_list.csv"))
     parser.add_argument("--out-html", default=os.path.join(default_user_dir, "label_review_list.html"))
+    parser.add_argument("--zero-field-html", default=os.path.join(default_user_dir, "zero_field_photos.html"))
     args = parser.parse_args(argv)
 
     res = generate_sanity_report(
@@ -254,9 +355,19 @@ def main(argv: Optional[List[str]] = None) -> int:
         out_csv_path=args.out_csv,
         out_html_path=args.out_html,
     )
-    print(f"Scanned {res['total_rows']} rows -> flagged {res['flagged_cells']} cell(s) across {res['flagged_photos']} photo(s)")
+    zf = build_zero_field_contact_sheet(
+        gt_csv_path=args.gt_csv,
+        user_dir=args.user_dir,
+        out_html_path=args.zero_field_html,
+    )
+    print(
+        f"Scanned {res['total_rows']} rows -> flagged {res['flagged_cells']} cell(s) across {res['flagged_photos']} photo(s); "
+        f"alternative_cells={res['alternative_cells']} ({res['alternative_cells_by_field']}); "
+        f"unscoreable_cells={res['unscoreable_cells']}"
+    )
     print(f"CSV:  {res['out_csv']}")
     print(f"HTML: {res['out_html']}")
+    print(f"Zero-field sheet: {zf['out_html']} ({zf['zero_field_count']} photos: {zf['zero_field_photos']})")
     for it in res["flagged"]:
         print(f"  {it['filename']} | {it['field']} | {it['typed_value']!r} | {it['reason']}")
     return 0
