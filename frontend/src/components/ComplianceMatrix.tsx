@@ -33,9 +33,9 @@ export default function ComplianceMatrix({
       {/* Header with Filters */}
       <div className="p-4 border-b border-[#e6e6e6] bg-[#f6f5f4] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-bold text-sm text-[#000000]">Statutory Compliance Evaluation Matrix</h3>
+          <h3 className="font-bold text-sm text-[#000000]">Statutory Compliance Evaluation Matrix (Decision Support)</h3>
           <p className="text-xs text-[#615d59] mt-0.5">
-            Deterministic evaluation against Legal Metrology (Packaged Commodities) Rules, 2011
+            Decision support evaluation against Legal Metrology (Packaged Commodities) Rules, 2011 &mdash; AI-extracted values require verification against the pack
           </p>
         </div>
 
