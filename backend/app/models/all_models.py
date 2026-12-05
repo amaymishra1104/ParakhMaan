@@ -42,6 +42,7 @@ class Inspection(Base):
     package_shape = Column(String(50), default="RECTANGULAR")
     final_remarks = Column(Text, nullable=True)
     report_path = Column(String(500), nullable=True)
+    report_sha256 = Column(String(64), nullable=True)
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
     updated_at = Column(DateTime, default=lambda: datetime.now(timezone.utc), onupdate=lambda: datetime.now(timezone.utc))
 
@@ -61,6 +62,7 @@ class Image(Base):
     surface_type = Column(String(50), default="UNKNOWN")  # FRONT, BACK, SIDE, TOP, BOTTOM, UNKNOWN
     file_path = Column(String(500), nullable=False)
     original_filename = Column(String(255), nullable=False)
+    sha256_hash = Column(String(64), nullable=True, index=True)
     quality_score = Column(Float, default=1.0)
     quality_metadata = Column(JSON, default=dict)  # blur, glare, resolution, perspective, occlusion
     ocr_raw_data = Column(JSON, default=list)  # list of OCR spans with bboxes and confidence
@@ -153,6 +155,22 @@ class AuditEvent(Base):
     created_at = Column(DateTime, default=lambda: datetime.now(timezone.utc))
 
     inspection = relationship("Inspection", back_populates="audit_events")
+
+
+class AuditLog(Base):
+    """Append-only cryptographic hash-chain ledger over inspections, photos, and PDFs."""
+
+    __tablename__ = "audit_log"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    timestamp = Column(String(64), nullable=False)
+    user = Column(String(255), nullable=False)
+    action = Column(String(100), nullable=False, index=True)
+    record_id = Column(String(100), nullable=False, index=True)
+    payload_hash = Column(String(64), nullable=False)
+    prev_hash = Column(String(64), nullable=False)
+    entry_hash = Column(String(64), nullable=False)
+    signature = Column(String(256), nullable=True)
 
 class DefectDetection(Base):
     __tablename__ = "defect_detections"

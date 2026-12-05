@@ -5,7 +5,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.core.config import settings
 from app.core.database import engine, Base, run_lightweight_migrations
-from app.api import auth, inspections, reviews, reports, dashboard, demo, rag, llm, tools, defects
+from app.api import auth, inspections, reviews, reports, dashboard, demo, rag, llm, tools, defects, audit
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -19,20 +19,13 @@ app = FastAPI(
     redoc_url="/redoc"
 )
 
-# Configure CORS
+# Configure strict CORS (no wildcard '*')
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",
-        "http://127.0.0.1:3000",
-        "http://localhost:8000",
-        "http://127.0.0.1:8000",
-        "*"
-    ],
-    allow_origin_regex=r"https?://(localhost|127\.0\.0\.1)(:[0-9]+)?",
+    allow_origins=settings.BACKEND_CORS_ORIGINS,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PATCH", "PUT", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "Accept"],
 )
 
 # Serve static storage files (uploaded images and generated PDF reports)
@@ -54,6 +47,7 @@ app.include_router(llm.router, prefix=settings.API_V1_STR)
 app.include_router(llm.llm_alias_router, prefix=settings.API_V1_STR)
 app.include_router(tools.router, prefix=settings.API_V1_STR)
 app.include_router(defects.router, prefix=settings.API_V1_STR)
+app.include_router(audit.router, prefix=settings.API_V1_STR)
 
 @app.get("/api/health")
 def health_check():

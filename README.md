@@ -267,19 +267,36 @@ ParakhMaan preserves 100% of the statutory Legal Metrology compliance system eng
 * **Role-Based Access Control (RBAC):** `VIEWER` can read records, dashboard, and download reports (`200`), while mutating, processing, reviewing, and finalizing endpoints enforce `403 Forbidden` for `VIEWER` (`INSPECTOR`, `SUPERVISOR`, `ADMIN` required; post-finalization outcome override requires `SUPERVISOR` or `ADMIN`).
 
 ### Measured Legal Metrology OCR & Quality Metrics
-* **Ground Truth Verification Status:** All 168 checklist rows across 12 retail products (`backend/storage/benchmarks/ocr_ground_truth_checklist.csv`, including the `visible` column) and `backend/tests/data/ground_truth_dataset_images.json` are marked `UNVERIFIED` until user confirmation (`0` confirmed/visible rows edited yet).
-* **41-Image Product-Level Evaluation (`RAPID_OCR_ONNX`, `max_dim=1800px`, rotation fallback `<4` upright spans, 2× adaptive-threshold inkjet ROI ON):**
-  * **Scan time (41 images):** Inkjet ROI ON total `514,884.7 ms`, mean **`12,558.2 ms`**, $P_{50}$ `11,899.6 ms`, $P_{95}$ **`24,634.7 ms`**; Inkjet ROI OFF total `366,166.4 ms`, mean **`8,930.9 ms`**, $P_{50}$ `8,145.0 ms`, $P_{95}$ **`17,771.7 ms`**.
-  * **Unverified Draft Product-Level Recall / Precision (denominator = applicable draft products out of 12; per-image all-40 metric dropped as unfair to single-face photos):**
-    * `mrp`: `8/12` (`0.667`) → **`9/12` (`0.750`)** with inkjet ROI (`+1`, P=`1.000`)
-    * `net_quantity`: `9/12` (`0.750`) → **`9/12` (`0.750`)** (`+0`, P=`1.000`)
-    * `manufacturing_date`: `4/12` (`0.333`) → **`5/12` (`0.417`)** with inkjet ROI (`+1`, P=`1.000`)
-    * `expiry_date`: `4/11` (`0.364`) → **`5/11` (`0.455`)** with inkjet ROI (`+1`, P=`1.000`; regex/pairing on saved raw OCR improved from `0/11` to `3/11` with patterns written from that text)
-    * `manufacturer`: `9/12` (`0.750`) → **`10/12` (`0.833`)** with inkjet ROI (`+1`, P=`1.000`)
-    * `consumer_care`: `8/12` (`0.667`) → **`9/12` (`0.750`)** with inkjet ROI (`+1`, P=`1.000`)
-    * `fssai_license`: `7/11` (`0.636`) → **`7/11` (`0.636`)** (`+0`, P=`1.000`)
-    * **Total core hits across 7 fields (denom = `82`):** `49/82` (inkjet OFF) → **`54/82`** (inkjet ON, **`+5`** fields).
-* **Draft FN Diagnosis (`diagnose_missed_fields.py` on saved full-res dump, `31` FNs):** `NOT_IN_ANY_PHOTO: 13`, `OCR_MISSED: 18`, `REGEX_MISSED: 0`, `WRONG_VALUE: 0` (crops in `backend/storage/benchmarks/fn_crops/`).
+Evaluated once on the **60-photo unseen test set (`dataset_user` held-out random test split, `seed=7`, `sample_manifest.csv` + `labels_Aditi_final.csv`, zero `TUNED/SEEN` images)** via `python scripts/evaluate_user_dataset.py --split test --run-final-test-once --mode accurate`:
+
+* **Headline Result — STRICT (all cells, primary):**
+  * **Overall Precision:** **`0.414` (41.4%)**, 95% Wilson CI `[0.341, 0.491]` (`67/162`; `TP=67`, `FP=95`)
+  * **Overall Recall:** **`0.303` (30.3%)**, 95% Wilson CI `[0.246, 0.367]` (`67/221`; `TP=67`, `FN=154`, `unscoreable=3`)
+  * **False extractions on fields not marked visible:** **`12`** (`manufacturer: 5`, `net_quantity: 3`, `mrp: 2`, `consumer_care: 1`, `manufacturing_date: 1`), `retake_flagged: 1`
+  * **Scan Latency (`accurate` mode, 60 photos):** mean **`8,251.3 ms`** ($P_{50}$ `7,927.3 ms`), $P_{95}$ **`15,176.1 ms`**
+* **Secondary Comparison Modes:**
+  * **STRICT Sensitivity (excluding 6 pre-registered flagged cells in `backend/scripts/sensitivity_exclusions.json`):** Precision **`0.419`** `[0.345, 0.496]` (`67/160`; `TP=67, FP=93`), Recall **`0.307`** `[0.250, 0.371]` (`67/218`; `FN=151`, `unscoreable=0`).
+  * **LENIENT (legacy token-overlap rules, all cells):** Precision **`0.506`** `[0.430, 0.582]` (`82/162`; `TP=82, FP=80`), Recall **`0.366`** `[0.306, 0.431]` (`82/224`; `FN=142`, `unscoreable=0`).
+
+| Field | Visible | Unsc | STRICT Prec [95% CI] (TP/Den) | STRICT Rec [95% CI] (TP/Den) | STRICT Sens Prec / Rec | LENIENT Prec / Rec |
+| :--- | :---: | :---: | :--- | :--- | :--- | :--- |
+| `mrp` | 37 | 0 | `0.480` [0.300, 0.665] (12/25) | `0.324` [0.196, 0.485] (12/37) | `0.480` (12/25) / `0.324` (12/37) | `0.480` (12/25) / `0.324` (12/37) |
+| `net_quantity` | 38 | 1 | `0.649` [0.488, 0.782] (24/37) | `0.649` [0.488, 0.782] (24/37) | `0.667` (24/36) / `0.667` (24/36) | `0.649` (24/37) / `0.632` (24/38) |
+| `manufacturing_date` | 34 | 1 | `0.625` [0.427, 0.788] (15/24) | `0.455` [0.298, 0.620] (15/33) | `0.625` (15/24) / `0.455` (15/33) | `0.708` (17/24) / `0.500` (17/34) |
+| `expiry_date` | 24 | 1 | `0.556` [0.267, 0.811] (5/9) | `0.217` [0.097, 0.419] (5/23) | `0.556` (5/9) / `0.217` (5/23) | `0.778` (7/9) / `0.292` (7/24) |
+| `manufacturer` | 36 | 0 | `0.033` [0.006, 0.167] (1/30) | `0.028` [0.005, 0.142] (1/36) | `0.033` (1/30) / `0.028` (1/36) | `0.300` (9/30) / `0.250` (9/36) |
+| `consumer_care` | 37 | 0 | `0.192` [0.085, 0.379] (5/26) | `0.135` [0.059, 0.280] (5/37) | `0.192` (5/26) / `0.135` (5/37) | `0.308` (8/26) / `0.216` (8/37) |
+| `fssai_license` | 18 | 0 | `0.455` [0.213, 0.720] (5/11) | `0.278` [0.125, 0.509] (5/18) | `0.500` (5/10) / `0.312` (5/16) | `0.455` (5/11) / `0.278` (5/18) |
+| **Overall** | **224** | **3** | **`0.414` [0.341, 0.491] (67/162)** | **`0.303` [0.246, 0.367] (67/221)** | **`0.419` (67/160) / `0.307` (67/218)** | **`0.506` (82/162) / `0.366` (82/224)** |
+
+* **Evaluation Caveats:**
+  * One labeler with no second check (`labels_Aditi_final.csv`).
+  * The labeler did not recheck the flagged cells in `label_review_list.csv`, so some labels may contain typing mistakes.
+  * Photos of the same pack are not independent, so the Wilson confidence intervals are optimistic.
+  * All photos come from one shop and one phone.
+  * Sample size is 60 random unseen test photos (`224` visible+readable field cells, `196` not-visible/unreadable field cells across `420` rows).
+  * Recall counts only fields marked visible and readable (`221` scoreable under STRICT after excluding `3` unscoreable labels).
+* **Failure Crops & Artifacts:** Offline HTML failure gallery generated at `dataset_user/failure_gallery_test.html` (`169` failure entries across `WRONG_VALUE=83`, `MISSED_EXTRACTION=71`, `FALSE_POSITIVE_NOT_VISIBLE=12`, `UNSCOREABLE_LABEL=3`; `32` involve flagged review cells) and machine-readable report at `backend/storage/benchmarks/user_eval_test_accurate.json`.
 * **Docker Build & Dual-Container Verification (`docker compose up -d`):** `parakhmaan-main-backend: 2.3 GB`, `parakhmaan-main-frontend: 1.61 GB`; `sih26034_backend` (`8080`) + `sih26034_frontend` (`${FRONTEND_PORT:-3001}`) ran together, real `IMG_5434.jpg` scan completed in `14,310.9 ms` (`71` spans, PDF `817,163` bytes), and Playwright smoke test (`frontend/e2e/playwright_smoke.py`) passed end-to-end.
 
 ---
@@ -445,9 +462,9 @@ npm run dev
 
 ---
 
-## ⚙️ Environment Configuration
+## ⚙️ Environment Configuration & Security Defaults
 
-All settings can be configured via environment variables or a `.env` file in the `backend/` directory:
+All settings can be configured via environment variables or a `.env` file in the `backend/` directory (see `.env.example` and `backend/.env.example`).
 
 | Variable | Default Value | Description |
 | :--- | :--- | :--- |
@@ -455,10 +472,28 @@ All settings can be configured via environment variables or a `.env` file in the
 | `DEFECT_MODEL_PATH` | `app/models_cv/parakhmaan_defect_v1.onnx` | Path to trained ONNX model artifact |
 | `DEFECT_CONFIDENCE_THRESHOLD` | `0.35` | Minimum confidence score to register a defect detection |
 | `DEFECT_IOU_THRESHOLD` | `0.40` | IoU threshold for Non-Maximum Suppression (NMS) fusion |
-| `SECRET_KEY` | *(Configurable)* | Cryptographic secret for JWT authentication |
-| `DATABASE_URL` | `sqlite:///./parakhmaan.db` | SQLAlchemy database URI (SQLite default, PostgreSQL compatible) |
+| `SECRET_KEY` | *(Auto-generated per start)* | Cryptographic JWT signing key. `START_APPLICATION.bat` and `start_application.ps1` generate and persist a random key in `backend/.env` if missing so restarts do not log users out. |
+| `REQUIRE_AUTH` | `false` *(dev)* / **`true` (prod)** | When `true`, unauthenticated requests without a Bearer token return `401 Unauthorized` instead of falling back to the demo inspector. |
+| `DEMO_MODE` | `true` *(dev)* / **`false` (prod)** | When `true`, `/api/v1/auth/login` auto-seeds the demo RBAC accounts listed below on first login. Disable in production. |
+| `DEMO_PASSWORD` | `demo` | Password used for local seeded demo accounts when `DEMO_MODE=true`. |
+| `PUBLIC_BASE_URL` | `http://localhost:3000` | Base URL embedded into each PDF's verification QR code (`/verify?inspection_id=...`). |
+| `CORS_ORIGINS` | `localhost:3000,127.0.0.1:3000,localhost:3001,127.0.0.1:3001` | Explicit allowed CORS origins (never `*`). |
+| `AUDIT_ED25519_PRIVATE_KEY` | *(Optional)* | Base64 (32-byte raw seed) or PEM Ed25519 private key to cryptographically sign `audit_log.entry_hash` rows. |
+| `AUDIT_ED25519_PUBLIC_KEY` | *(Optional)* | Ed25519 public key used by `/api/v1/audit/verify` (derived automatically if private key is set). |
+| `DATABASE_URL` | `sqlite:///./legal_metrology.db` | SQLAlchemy database URI (SQLite default, PostgreSQL compatible) |
 | `OLLAMA_BASE_URL` | `http://localhost:11434` | Endpoint for optional local LLM integration |
 | `OLLAMA_MODEL` | `qwen2.5:7b` | Model name for local LLM statutory declaration extraction |
+
+### Demo Officer Credentials (`DEMO_MODE=true`)
+
+| Role | Email | Password | Capabilities |
+| :--- | :--- | :--- | :--- |
+| **Inspector** | `inspector@gov.in` | `demo` | Create inspections, upload/capture images, process OCR & rule engine, finalize & download PDF/DOCX |
+| **Supervisor** | `supervisor@gov.in` | `demo` | Inspector actions plus supervisory sign-off & audit review |
+| **Admin** | `admin@gov.in` | `demo` | Full administrative access including `/llm/config` updates |
+| **Viewer (RO)** | `viewer@gov.in` | `demo` | Read-only inspection viewing & verification (`POST` create/upload/finalize blocked with `403`) |
+
+> **Phone QR Scanning on LAN:** To let a phone on the same Wi-Fi scan the PDF QR code and open `/verify`, find your laptop's LAN IP (`ipconfig` on Windows, e.g. `192.168.1.42`) and set `PUBLIC_BASE_URL=http://192.168.1.42:3000` (and `NEXT_PUBLIC_API_URL=http://192.168.1.42:8000/api/v1` when starting the frontend). `PUBLIC_BASE_URL` is automatically appended to allowed CORS origins.
 
 ---
 

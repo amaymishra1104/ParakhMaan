@@ -13,8 +13,9 @@ import json
 import math
 import os
 import sys
+import tempfile
 import time
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -246,7 +247,7 @@ class ParakhMaanDefectNet(nn.Module):
 # -----------------------------------------------------------------------------
 # 4. Training, Validation & Evaluation Functions
 # -----------------------------------------------------------------------------
-def train_model(epochs: int = 5, batch_size: int = 8, device_str: str = "cpu"):
+def train_model(epochs: int = 5, batch_size: int = 8, device_str: str = "cpu", output_dir: Optional[str] = None):
     device = torch.device(device_str)
     print(f"[ParakhMaan Training] Device: {device}, Image Size: {IMG_SIZE}x{IMG_SIZE}", flush=True)
 
@@ -423,7 +424,8 @@ def train_model(epochs: int = 5, batch_size: int = 8, device_str: str = "cpu"):
     # -------------------------------------------------------------------------
     # 6. Export ONNX Model for Edge Production Inference
     # -------------------------------------------------------------------------
-    output_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "app", "models_cv"))
+    # Write exported artifacts to a temp staging directory unless explicitly requested elsewhere
+    output_dir = os.path.abspath(output_dir or os.path.join(tempfile.gettempdir(), "parakhmaan_trained_models"))
     os.makedirs(output_dir, exist_ok=True)
     onnx_path = os.path.join(output_dir, "parakhmaan_defect_v1.onnx")
     names_path = os.path.join(output_dir, "parakhmaan_defect_v1.names")

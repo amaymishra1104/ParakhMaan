@@ -227,6 +227,14 @@ def test_expiry_date_formats_from_real_ocr_spans():
     assert m_amul["manufacturing_date"]["normalized_value"] == "06/AUG/26"
     assert m_amul["expiry_date"]["normalized_value"] == "06/AUG/27"
 
+    # Case 1b: Dotted '7.' for rupee symbol ('MRP7. 215.00. Pkd:06/AUG/26')
+    spans_amul_dotted = [
+        {"text": "MRP7. 215.00. Pkd:06/AUG/26", "confidence": 0.90, "bbox": [368.6, 1463.7, 1245.9, 1564.1], "image_id": "IMG_5434.HEIC"},
+    ]
+    m_amul_dotted = {d["field_name"]: d for d in extractor.extract_from_spans(spans_amul_dotted)}
+    assert m_amul_dotted["mrp"]["numeric_value"] == 215.0
+    assert m_amul_dotted["manufacturing_date"]["normalized_value"] == "06/AUG/26"
+
     # Case 2: Milky Mist Paneer (IMG_5421.jpg) - separate anchor & inkjet spans + dot-matrix 'AU3'
     spans_mm = [
         {"text": "1 Mfg.On", "confidence": 0.88, "bbox": [604.4, 1350.0, 690.6, 1391.1], "image_id": "IMG_5421.jpg"},

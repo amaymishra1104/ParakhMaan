@@ -22,8 +22,20 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
 
   const [inspection, setInspection] = useState<Inspection | null>(null);
   const [loading, setLoading] = useState(true);
+  const [ocrMode, setOcrMode] = useState<'quick' | 'accurate'>('accurate');
   const [reprocessing, setReprocessing] = useState(false);
+  const [reprocessElapsedSec, setReprocessElapsedSec] = useState(0);
   const [selectedResult, setSelectedResult] = useState<ComplianceResult | null>(null);
+
+  useEffect(() => {
+    if (!reprocessing) return;
+    const t0 = Date.now();
+    setReprocessElapsedSec(0);
+    const timer = setInterval(() => {
+      setReprocessElapsedSec((Date.now() - t0) / 1000);
+    }, 200);
+    return () => clearInterval(timer);
+  }, [reprocessing]);
   
   // AI Deep Analysis State
   const [aiAnalysis, setAiAnalysis] = useState<any | null>(null);
@@ -34,13 +46,14 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
   const [reviewModalOpen, setReviewModalOpen] = useState(false);
   const [reviewTargetResult, setReviewTargetResult] = useState<ComplianceResult | null>(null);
 
-  // Finalize & Dimensions state
+  // Finalize, Dimensions & Error state
   const [finalizing, setFinalizing] = useState(false);
   const [dimHeight, setDimHeight] = useState('');
   const [dimWidth, setDimWidth] = useState('');
   const [dimDepth, setDimDepth] = useState('');
   const [dimShape, setDimShape] = useState('RECTANGULAR');
   const [savingDims, setSavingDims] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     loadInspection();
@@ -59,8 +72,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
       if (data.compliance_results && data.compliance_results.length > 0) {
         setSelectedResult(data.compliance_results[0]);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setActionError(err?.message || 'Failed to load inspection details.');
     } finally {
       setLoading(false);
     }
@@ -78,8 +92,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
   const handleReprocess = async () => {
     if (!inspection) return;
     setReprocessing(true);
+    setActionError(null);
     try {
-      const updated = await api.reprocessInspection(inspection.id);
+      const updated = await api.reprocessInspection(inspection.id, ocrMode);
       setInspection(updated);
       if (updated.compliance_results && updated.compliance_results.length > 0) {
         setSelectedResult(updated.compliance_results[0]);
@@ -88,8 +103,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
       if (aiAnalysis) {
         handleRunAiAnalysis();
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error reprocessing inspection:', err);
+      setActionError(err?.message || 'Failed to reprocess inspection.');
     } finally {
       setReprocessing(false);
     }
@@ -98,11 +114,13 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
   const handleRunAiAnalysis = async () => {
     if (!inspection) return;
     setLoadingAi(true);
+    setActionError(null);
     try {
       const res = await api.getDeepAiAnalysis(inspection.id);
       setAiAnalysis(res);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error running AI analysis:', err);
+      setActionError(err?.message || 'Failed to run deep AI analysis.');
     } finally {
       setLoadingAi(false);
     }
@@ -115,20 +133,29 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
 
   const handleSubmitReviewAction = async (actionData: any) => {
     if (!inspection) return;
-    await api.submitReviewAction(inspection.id, actionData);
-    await loadInspection();
+    setActionError(null);
+    try {
+      await api.submitReviewAction(inspection.id, actionData);
+      await loadInspection();
+    } catch (err: any) {
+      console.error('Review action failed:', err);
+      setActionError(err?.message || 'Failed to submit review action.');
+      throw err;
+    }
   };
 
   const handleFinalize = async () => {
     if (!inspection) return;
     setFinalizing(true);
+    setActionError(null);
     try {
       await api.finalizeInspection(inspection.id, {
         final_remarks: 'Statutory inspection finalized and digitally signed by Officer #LM-8821'
       });
       await loadInspection();
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setActionError(err?.message || 'Failed to finalize inspection.');
     } finally {
       setFinalizing(false);
     }
@@ -138,6 +165,7 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
     e.preventDefault();
     if (!inspection) return;
     setSavingDims(true);
+    setActionError(null);
     try {
       const h = dimHeight.trim() ? parseFloat(dimHeight) : null;
       const w = dimWidth.trim() ? parseFloat(dimWidth) : null;
@@ -153,8 +181,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
       if (updated.compliance_results && updated.compliance_results.length > 0) {
         setSelectedResult(updated.compliance_results[0]);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setActionError(err?.message || 'Failed to update pack dimensions.');
     } finally {
       setSavingDims(false);
     }
@@ -207,15 +236,41 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
         </Link>
 
         <div className="flex items-center flex-wrap gap-2">
-          {/* Reprocess Button */}
+          {/* Quick / Accurate OCR Mode + Reprocess Button */}
+          <div className="inline-flex items-center bg-[#f6f5f4] p-0.5 rounded-full border border-[#e6e6e6] text-[11px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setOcrMode('quick')}
+              className={`px-2 py-1 rounded-full transition-all ${
+                ocrMode === 'quick' ? 'bg-white text-[#0075de] shadow-2xs' : 'text-[#615d59]'
+              }`}
+              title="1280px fast scan without inkjet ROI pass"
+            >
+              Quick
+            </button>
+            <button
+              type="button"
+              onClick={() => setOcrMode('accurate')}
+              className={`px-2 py-1 rounded-full transition-all ${
+                ocrMode === 'accurate' ? 'bg-white text-[#0075de] shadow-2xs' : 'text-[#615d59]'
+              }`}
+              title="1800px scan with gated inkjet dot-matrix ROI pass"
+            >
+              Accurate
+            </button>
+          </div>
           <button
             onClick={handleReprocess}
             disabled={reprocessing}
             className="flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold bg-white text-[#0075de] border border-[#0075de]/30 hover:bg-[#f0f7ff] transition-all shadow-xs disabled:opacity-50"
-            title="Re-run WinOCR text localization and Rule Engine evaluation on uploaded package surfaces"
+            title="Re-run OCR text localization and Rule Engine evaluation on uploaded package surfaces"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${reprocessing ? 'animate-spin' : ''}`} />
-            <span>{reprocessing ? 'Reprocessing OCR...' : 'Reprocess with AI / OCR'}</span>
+            <span>
+              {reprocessing
+                ? `Scanning (${ocrMode.toUpperCase()}) • ${reprocessElapsedSec.toFixed(1)}s`
+                : 'Reprocess with AI / OCR'}
+            </span>
           </button>
 
           {/* Download Official PDF & Editable Reports */}
@@ -273,6 +328,22 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
+      {/* Live Progress Bar during Reprocess */}
+      {reprocessing && (
+        <div className="bg-blue-50 border border-blue-200 rounded-xl p-3.5 space-y-2">
+          <div className="flex items-center justify-between text-xs font-semibold text-[#1E3A8A]">
+            <span className="flex items-center gap-2">
+              <RefreshCw className="w-3.5 h-3.5 animate-spin text-[#0075de]" />
+              Re-scanning {(inspection.images || []).length} package surface(s) in {ocrMode.toUpperCase()} OCR mode and evaluating compliance rules...
+            </span>
+            <span className="font-mono">{reprocessElapsedSec.toFixed(1)}s</span>
+          </div>
+          <div className="w-full h-1.5 bg-blue-100 rounded-full overflow-hidden">
+            <div className="h-full bg-[#0075de] animate-pulse w-3/4 rounded-full" />
+          </div>
+        </div>
+      )}
+
       {/* Outcome Banner */}
       <div
         className={`rounded-xl p-5 border flex flex-col md:flex-row items-start md:items-center justify-between gap-4 ${
@@ -322,17 +393,35 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
         </div>
       </div>
 
+      {/* Action / API Error Banner (never fail silently) */}
+      {actionError && (
+        <div role="alert" className="p-4 bg-red-50 border border-red-200 rounded-xl flex items-center gap-3 text-xs text-[#991B1B]">
+          <AlertOctagon className="w-5 h-5 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
       {/* Retake Photo Warning Banner */}
       {retakeImages.length > 0 && (
         <div className="rounded-xl p-4 border border-amber-300 bg-amber-50 text-[#854D0E] flex items-start gap-3">
           <AlertTriangle className="w-5 h-5 text-[#dd5b00] shrink-0 mt-0.5" />
-          <div className="text-xs">
+          <div className="text-xs space-y-1">
             <p className="font-bold uppercase tracking-wide">
               Retake Photo Warning — OCR Suppressed for Low-Quality Surface{retakeImages.length > 1 ? 's' : ''}
             </p>
-            <p className="mt-0.5 opacity-90">
+            <p className="opacity-90">
               {retakeImages.map((im) => im.surface_type).join(', ')} image{retakeImages.length > 1 ? 's failed' : ' failed'} sharpness/resolution checks. No synthetic declarations were fabricated; please capture a clearer photo.
             </p>
+            <ul className="list-disc pl-4 space-y-0.5 font-medium">
+              {retakeImages.map((im) => (
+                <li key={im.id}>
+                  <span className="font-bold">{im.surface_type}:</span>{' '}
+                  {im.quality_metadata?.issues?.length
+                    ? im.quality_metadata.issues.join(' | ')
+                    : `Quality score ${Math.round((im.quality_score || 0) * 100)}%`}
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       )}

@@ -289,16 +289,41 @@ class PDFReportService:
         elements.append(Paragraph(f"<b>Inspector Remarks:</b> {self._sanitize_pdf_text(remarks)}", body_style))
         elements.append(Spacer(1, 12))
         
+        base_verify_url = (settings.PUBLIC_BASE_URL or settings.PUBLIC_VERIFY_BASE_URL or "http://localhost:3000").rstrip("/")
+        verify_url = f"{base_verify_url}/verify?inspection_id={insp_id}"
+        qr_cell = Paragraph("<b>Official Digital Seal:</b><br/>[GOVERNMENT OF INDIA SECURE AUDIT LEDGER]", body_style)
+        try:
+            from reportlab.graphics.barcode import qr
+            from reportlab.graphics.shapes import Drawing
+
+            qr_widget = qr.QrCodeWidget(verify_url)
+            bounds = qr_widget.getBounds()
+            qw = max(1.0, bounds[2] - bounds[0])
+            qh = max(1.0, bounds[3] - bounds[1])
+            qr_size = 64.0
+            qr_drawing = Drawing(qr_size, qr_size, transform=[qr_size / qw, 0, 0, qr_size / qh, 0, 0])
+            qr_drawing.add(qr_widget)
+            qr_cell = [
+                qr_drawing,
+                Paragraph(
+                    f"<font size=6.5><b>Verify PDF Integrity (SHA-256 Ledger):</b><br/>{self._sanitize_pdf_text(verify_url)}</font>",
+                    body_style,
+                ),
+            ]
+        except Exception:
+            pass
+
         sig_data = [
             [
                 Paragraph("<b>Verified by:</b> Legal Metrology Inspectorate<br/>Automated Rule Engine v1.0 (SIH26034)", body_style),
-                Paragraph("<b>Official Digital Seal:</b><br/>[GOVERNMENT OF INDIA SECURE AUDIT LEDGER]", body_style)
+                qr_cell,
             ]
         ]
-        sig_table = Table(sig_data, colWidths=[270, 270])
+        sig_table = Table(sig_data, colWidths=[230, 310])
         sig_table.setStyle(TableStyle([
             ('LINEABOVE', (0,0), (-1,-1), 0.5, colors.HexColor('#94A3B8')),
             ('PADDING', (0,0), (-1,-1), 6),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
         ]))
         elements.append(sig_table)
 

@@ -33,7 +33,9 @@ set ENABLE_OCR_SIDECAR=false
 set DEFECT_DETECTOR_BACKEND=hybrid
 set LLM_ENABLED=false
 
-python -c "import fastapi, rapidocr_onnxruntime, openpyxl, docx" >nul 2>&1
+python -c "import pathlib, secrets, re; p = pathlib.Path('.env'); lines = p.read_text(encoding='utf-8').splitlines() if p.exists() else []; has_key = any(re.match(r'^SECRET_KEY\s*=\s*[\"\']?[A-Za-z0-9_\-]{16,}', l) for l in lines); key = secrets.token_hex(32); out = [l for l in lines if not l.startswith('SECRET_KEY=')] + [f'SECRET_KEY=\"{key}\"']; (not has_key) and (p.write_text('\n'.join(out) + '\n', encoding='utf-8') or print('[INFO] Persisted SECRET_KEY to backend\\.env'))"
+
+python -c "import fastapi, rapidocr_onnxruntime, openpyxl, docx, bcrypt, pillow_heif, reportlab" >nul 2>&1
 if %ERRORLEVEL% neq 0 (
     echo [INFO] Installing required backend packages...
     pip install -r requirements.txt

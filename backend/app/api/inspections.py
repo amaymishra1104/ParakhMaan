@@ -1,12 +1,15 @@
 import base64
+import io
 import os
 import uuid
 from datetime import datetime, timezone
 from typing import List, Optional
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Body
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Form, Body, Query, Request
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.database import get_db
+from app.core.rate_limit import get_client_ip, rate_limiter
 from app.api.auth import get_current_user, require_roles
 from app.models.all_models import (
     User, Inspection, Image as ImageModel, Declaration, ComplianceResult, AuditEvent
@@ -15,7 +18,10 @@ from app.schemas.all_schemas import (
     InspectionCreate, InspectionUpdate, InspectionResponse, InspectionDetailResponse,
     InspectionFinalizeRequest, ImageResponse
 )
-from app.services.storage_service import storage_service
+from app.services.audit_ledger_service import append_audit_entry, sha256_file, sha256_json
+from app.services.storage_service import MAX_UPLOAD_BYTES, storage_service
+from app.services.image_io import convert_file_to_jpeg_if_heif, decode_heif_to_pil, is_heif_data
+from app.services.inspection_pipeline import run_image_ocr_pipeline
 from app.services.image_quality import image_quality_analyzer
 from app.services.ocr_service import ocr_service
 from app.services.declaration_service import declaration_extractor
@@ -28,6 +34,33 @@ from app.services.llm_service import llm_service
 router = APIRouter(prefix="/inspections", tags=["Inspections"])
 
 LEGAL_MODE = "LEGAL_METROLOGY"
+
+
+@router.post("/preview")
+async def generate_image_preview(request: Request, file: UploadFile = File(...)):
+    """Decode an uploaded image (including iPhone HEIC/HEIF) to a browser-renderable JPEG data URL."""
+    rate_limiter.check("upload", get_client_ip(request), settings.UPLOAD_RATE_LIMIT_MAX, settings.RATE_LIMIT_WINDOW_SEC)
+    from PIL import Image as PILImage, ImageOps
+
+    content = await file.read()
+    if not content:
+        raise HTTPException(status_code=400, detail="Uploaded image file is empty.")
+    if len(content) > MAX_UPLOAD_BYTES:
+        max_mb = MAX_UPLOAD_BYTES // (1024 * 1024)
+        raise HTTPException(status_code=413, detail=f"Uploaded file exceeds maximum allowed size of {max_mb} MB.")
+    try:
+        if is_heif_data(file.filename, content):
+            pil_im = decode_heif_to_pil(content)
+        else:
+            with PILImage.open(io.BytesIO(content)) as raw_im:
+                pil_im = ImageOps.exif_transpose(raw_im).convert("RGB")
+        pil_im.thumbnail((1024, 1024))
+        buf = io.BytesIO()
+        pil_im.save(buf, format="JPEG", quality=85)
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        return {"preview_data_url": f"data:image/jpeg;base64,{b64}"}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=f"Unable to generate preview for uploaded image: {exc}")
 
 @router.post("", response_model=InspectionResponse)
 def create_inspection(
@@ -70,6 +103,14 @@ def create_inspection(
     )
     db.add(audit)
     db.commit()
+
+    append_audit_entry(
+        db,
+        user=current_user.email,
+        action="INSPECTION_CREATED",
+        record_id=inspection.id,
+        payload_hash=sha256_json({"inspection_number": insp_number, "category": inspection.category}),
+    )
 
     return inspection
 
@@ -163,32 +204,41 @@ def get_inspection_detail(id: str, db: Session = Depends(get_db)):
 @router.post("/{id}/images", response_model=ImageResponse)
 async def upload_inspection_image(
     id: str,
+    request: Request,
     file: UploadFile = File(...),
     surface_type: str = Form("FRONT"),
+    ocr_mode: str = Form("accurate"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
+    rate_limiter.check("upload", get_client_ip(request), settings.UPLOAD_RATE_LIMIT_MAX, settings.RATE_LIMIT_WINDOW_SEC)
+
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
         raise HTTPException(status_code=404, detail="Inspection not found")
 
-    # Save image to storage
+    # Save validated, EXIF-transposed & metadata-stripped image to storage
     file_path = await storage_service.save_upload(file, id)
+    photo_sha256 = storage_service.last_sha256 or sha256_file(file_path) or ""
 
-    # Perform OpenCV image quality analysis
-    quality_meta = image_quality_analyzer.analyze(file_path)
-
-    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
-    if quality_meta.get("retake_required"):
-        ocr_spans = []
-    else:
-        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+    # Execute shared image quality retake gate + OCR pipeline (same function used by offline eval)
+    pipe_res = run_image_ocr_pipeline(
+        file_path=file_path,
+        image_id=None,
+        surface_type=surface_type,
+        ocr_mode=ocr_mode,
+        use_quality_gate=True,
+        convert_heif=False,
+    )
+    quality_meta = pipe_res["quality_meta"]
+    ocr_spans = pipe_res["ocr_spans"]
 
     image = ImageModel(
         inspection_id=id,
         surface_type=surface_type.upper(),
         file_path=file_path,
         original_filename=file.filename or "uploaded_image.jpg",
+        sha256_hash=photo_sha256,
         quality_score=quality_meta["quality_score"],
         quality_metadata=quality_meta,
         ocr_raw_data=ocr_spans
@@ -203,22 +253,31 @@ async def upload_inspection_image(
     image.ocr_raw_data = ocr_spans
     db.commit()
 
-    # Audit event
+    # Audit event & hash-chain ledger
     audit = AuditEvent(
         inspection_id=id,
         user_id=current_user.id,
         event_type="IMAGE_UPLOADED",
-        description=f"Surface {surface_type} uploaded (Quality Score: {quality_meta['quality_score']})",
-        state_after={"image_id": image.id, "quality_score": image.quality_score}
+        description=f"Surface {surface_type} uploaded (Quality Score: {quality_meta['quality_score']}, SHA-256: {photo_sha256[:12]}...)",
+        state_after={"image_id": image.id, "quality_score": image.quality_score, "sha256_hash": photo_sha256}
     )
     db.add(audit)
     db.commit()
+
+    append_audit_entry(
+        db,
+        user=current_user.email,
+        action="IMAGE_UPLOADED",
+        record_id=image.id,
+        payload_hash=photo_sha256,
+    )
 
     return image
 
 @router.post("/{id}/images/capture", response_model=ImageResponse)
 def capture_camera_image(
     id: str,
+    request: Request,
     payload: dict = Body(...),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
@@ -226,6 +285,8 @@ def capture_camera_image(
     """
     Accepts Base64 image captured directly from PC webcam or mobile camera.
     """
+    rate_limiter.check("upload", get_client_ip(request), settings.UPLOAD_RATE_LIMIT_MAX, settings.RATE_LIMIT_WINDOW_SEC)
+
     insp = db.query(Inspection).filter(Inspection.id == id).first()
     if not insp:
         raise HTTPException(status_code=404, detail="Inspection not found")
@@ -242,21 +303,25 @@ def capture_camera_image(
         raise HTTPException(status_code=400, detail="Invalid base64 image data")
 
     file_path = storage_service.save_bytes(image_bytes, id, f"cam_{surface_type.lower()}.jpg")
+    photo_sha256 = storage_service.last_sha256 or sha256_file(file_path) or ""
 
-    # Quality check
-    quality_meta = image_quality_analyzer.analyze(file_path)
-
-    # Suppress OCR on blurry / low-res / blank photos so no values are fabricated
-    if quality_meta.get("retake_required"):
-        ocr_spans = []
-    else:
-        ocr_spans = ocr_service.extract_text(file_path, image_id=None, surface_type=surface_type)
+    pipe_res = run_image_ocr_pipeline(
+        file_path=file_path,
+        image_id=None,
+        surface_type=surface_type,
+        ocr_mode="accurate",
+        use_quality_gate=True,
+        convert_heif=False,
+    )
+    quality_meta = pipe_res["quality_meta"]
+    ocr_spans = pipe_res["ocr_spans"]
 
     image = ImageModel(
         inspection_id=id,
         surface_type=surface_type,
         file_path=file_path,
         original_filename=f"live_cam_{surface_type.lower()}.jpg",
+        sha256_hash=photo_sha256,
         quality_score=quality_meta["quality_score"],
         quality_metadata=quality_meta,
         ocr_raw_data=ocr_spans
@@ -271,16 +336,24 @@ def capture_camera_image(
     image.ocr_raw_data = ocr_spans
     db.commit()
 
-    # Audit event
+    # Audit event & hash-chain ledger
     audit = AuditEvent(
         inspection_id=id,
         user_id=current_user.id,
         event_type="CAMERA_CAPTURED",
         description=f"Surface {surface_type} captured via live camera (Quality Score: {quality_meta['quality_score']})",
-        state_after={"image_id": image.id, "quality_score": image.quality_score}
+        state_after={"image_id": image.id, "quality_score": image.quality_score, "sha256_hash": photo_sha256}
     )
     db.add(audit)
     db.commit()
+
+    append_audit_entry(
+        db,
+        user=current_user.email,
+        action="CAMERA_CAPTURED",
+        record_id=image.id,
+        payload_hash=photo_sha256,
+    )
 
     return image
 
@@ -477,7 +550,17 @@ def process_inspection_pipeline(
         }
         report_path = pdf_report_service.generate_inspection_report(insp_report_data)
         insp.report_path = report_path
+        pdf_sha = sha256_file(report_path) or ""
+        insp.report_sha256 = pdf_sha
         db.commit()
+        if pdf_sha:
+            append_audit_entry(
+                db,
+                user=current_user.email,
+                action="PDF_REPORT_GENERATED",
+                record_id=insp.id,
+                payload_hash=pdf_sha,
+            )
     except Exception as e:
         print(f"Error generating initial PDF: {e}")
 
@@ -491,6 +574,14 @@ def process_inspection_pipeline(
     )
     db.add(audit)
     db.commit()
+
+    append_audit_entry(
+        db,
+        user=current_user.email,
+        action="RULE_ENGINE_EVALUATED",
+        record_id=insp.id,
+        payload_hash=sha256_json({"status": insp.status, "overall_outcome": overall_outcome, "rules": len(compliance_results)}),
+    )
 
     return get_inspection_detail(id, db)
 
@@ -542,18 +633,36 @@ def finalize_inspection(
     }
     report_path = pdf_report_service.generate_inspection_report(insp_dict)
     insp.report_path = report_path
+    pdf_sha = sha256_file(report_path) or ""
+    insp.report_sha256 = pdf_sha
     db.commit()
 
-    # Audit event
+    # Audit event & hash-chain ledger
     audit = AuditEvent(
         inspection_id=id,
         user_id=current_user.id,
         event_type="INSPECTION_FINALIZED",
         description=f"Inspection finalized by {current_user.full_name}. Outcome: {insp.overall_outcome}",
-        state_after={"status": "FINALIZED", "outcome": insp.overall_outcome, "remarks": insp.final_remarks}
+        state_after={"status": "FINALIZED", "outcome": insp.overall_outcome, "remarks": insp.final_remarks, "report_sha256": pdf_sha}
     )
     db.add(audit)
     db.commit()
+
+    append_audit_entry(
+        db,
+        user=current_user.email,
+        action="INSPECTION_FINALIZED",
+        record_id=insp.id,
+        payload_hash=sha256_json({"status": "FINALIZED", "outcome": insp.overall_outcome, "remarks": insp.final_remarks}),
+    )
+    if pdf_sha:
+        append_audit_entry(
+            db,
+            user=current_user.email,
+            action="PDF_REPORT_GENERATED",
+            record_id=insp.id,
+            payload_hash=pdf_sha,
+        )
 
     return insp
 
@@ -582,6 +691,7 @@ def get_image_heatmap(id: str, image_id: str, db: Session = Depends(get_db)):
 @router.post("/{id}/reprocess", response_model=InspectionDetailResponse)
 def reprocess_inspection(
     id: str,
+    ocr_mode: str = Query("accurate"),
     db: Session = Depends(get_db),
     current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
@@ -594,14 +704,19 @@ def reprocess_inspection(
 
     for img in insp.images:
         if os.path.exists(img.file_path):
-            quality_meta = image_quality_analyzer.analyze(img.file_path)
+            pipe_res = run_image_ocr_pipeline(
+                file_path=img.file_path,
+                image_id=img.id,
+                surface_type=img.surface_type,
+                ocr_mode=ocr_mode,
+                use_quality_gate=True,
+                convert_heif=True,
+            )
+            img.file_path = pipe_res["file_path"]
+            quality_meta = pipe_res["quality_meta"]
             img.quality_score = quality_meta["quality_score"]
             img.quality_metadata = quality_meta
-            if quality_meta.get("retake_required"):
-                img.ocr_raw_data = []
-            else:
-                spans = ocr_service.extract_text(img.file_path, image_id=img.id, surface_type=img.surface_type)
-                img.ocr_raw_data = spans
+            img.ocr_raw_data = pipe_res["ocr_spans"]
     db.commit()
 
     return process_inspection_pipeline(id, db, current_user)

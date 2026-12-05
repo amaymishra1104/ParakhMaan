@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from app.services.ocr_service import ocr_service
 from app.services.declaration_service import declaration_extractor
+from app.services.inspection_pipeline import run_image_ocr_pipeline
 
 STATUTORY_EVAL_FIELDS = [
     "mrp",
@@ -118,6 +119,8 @@ def _run_pass(
     max_dim_limit: Optional[int] = 1800,
     enable_rotation_fallback: bool = True,
     enable_inkjet_roi: bool = True,
+    mode: Optional[str] = None,
+    use_quality_gate: bool = True,
 ) -> Dict[str, Any]:
     latencies_ms: List[float] = []
     field_stats_product = {f: {"tp": 0, "fp": 0, "fn": 0} for f in STATUTORY_EVAL_FIELDS}
@@ -125,43 +128,71 @@ def _run_pass(
     product_images_meta: Dict[str, List[Dict[str, Any]]] = {pid: [] for pid in products_dict.keys()}
     product_merged_map: Dict[str, Dict[str, Dict[str, Any]]] = {}
     per_image_results: List[Dict[str, Any]] = []
+    retake_flagged: List[Dict[str, Any]] = []
+    inkjet_ran_count = 0
 
     evaluated_products = set()
     raw_spans_by_img: Dict[str, List[Dict[str, Any]]] = {}
     for idx, img_path in enumerate(eval_images):
         fname = os.path.basename(img_path)
-        t0 = time.perf_counter()
-        spans = ocr_service.extract_text(
-            img_path,
+        pipe_res = run_image_ocr_pipeline(
+            file_path=img_path,
             image_id=fname,
+            surface_type="UNKNOWN",
+            ocr_mode=mode,
+            use_quality_gate=use_quality_gate,
+            convert_heif=False,
             max_dim_limit=max_dim_limit,
             enable_rotation_fallback=enable_rotation_fallback,
             enable_inkjet_roi=enable_inkjet_roi,
         )
+        q_meta = pipe_res["quality_meta"]
+        retake_skipped = bool(use_quality_gate and pipe_res["retake_required"])
+        spans = pipe_res["ocr_spans"]
+        if retake_skipped:
+            retake_flagged.append({
+                "image": fname,
+                "product_id": img_to_prod.get(fname, ""),
+                "quality_score": q_meta.get("quality_score"),
+                "sharpness_score": q_meta.get("sharpness_score"),
+                "issues": q_meta.get("issues", []),
+            })
+        elif pipe_res["inkjet_ran"]:
+            inkjet_ran_count += 1
         raw_spans_by_img[fname] = spans
-        elapsed_ms = (time.perf_counter() - t0) * 1000.0
+        elapsed_ms = float(pipe_res["scan_time_ms"])
         latencies_ms.append(elapsed_ms)
 
-        decls = declaration_extractor.extract_from_spans(spans)
+        decls = pipe_res["declarations"]
         decl_map = {d["field_name"]: d for d in decls}
 
         pid = img_to_prod.get(fname, "")
         if pid in products_dict:
             evaluated_products.add(pid)
             product_decls[pid].append(decls)
-            product_images_meta[pid].append({"image_id": fname, "surface_type": "UNKNOWN"})
+            product_images_meta[pid].append({
+                "image_id": fname,
+                "surface_type": "UNKNOWN",
+                "retake_required": retake_skipped,
+                "quality_score": q_meta.get("quality_score"),
+                "issues": q_meta.get("issues", []),
+            })
 
         per_image_results.append({
             "image": fname,
             "product_id": pid,
+            "retake_skipped": retake_skipped,
+            "retake_reasons": q_meta.get("issues", []),
+            "inkjet_ran": False if retake_skipped else bool(pipe_res["inkjet_ran"]),
             "spans_count": len(spans),
             "scan_time_ms": round(elapsed_ms, 1),
-            "rotation_angle": getattr(ocr_service, "last_best_angle", 0),
+            "rotation_angle": 0 if retake_skipped else int(pipe_res["rotation_angle"]),
             "declarations_detected": list(decl_map.keys()),
         })
+        tag = " [RETAKE_SKIPPED]" if retake_skipped else (" [inkjet]" if pipe_res["inkjet_ran"] else "")
         print(
-            f"  [{idx+1:02d}/{len(eval_images)}] {fname} rot={getattr(ocr_service, 'last_best_angle', 0):>3}° "
-            f"({elapsed_ms:.0f} ms) spans={len(spans)} fields={list(decl_map.keys())}",
+            f"  [{idx+1:02d}/{len(eval_images)}] {fname} rot={0 if retake_skipped else pipe_res['rotation_angle']:>3}° "
+            f"({elapsed_ms:.0f} ms) spans={len(spans)}{tag} fields={list(decl_map.keys())}",
             flush=True,
         )
 
@@ -224,6 +255,9 @@ def _run_pass(
         "images_evaluated": len(eval_images),
         "products_evaluated": len(evaluated_products),
         "verified_products_count": len(verified_products),
+        "use_quality_gate": use_quality_gate,
+        "retake_flagged": retake_flagged,
+        "inkjet_ran_images": inkjet_ran_count,
         "latency_ms": {
             "total_ms": round(float(np.sum(arr)), 1),
             "mean_ms": round(float(np.mean(arr)), 1),
@@ -241,7 +275,15 @@ def _run_pass(
     }
 
 
-def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compare_inkjet: bool = False):
+def evaluate_dataset(
+    max_images: int = 41,
+    max_dim: Optional[int] = 1800,
+    compare_inkjet: bool = False,
+    mode: str = "accurate",
+    use_quality_gate: bool = True,
+    compare_modes: bool = False,
+    compare_quality_gate: bool = False,
+):
     print("=" * 78)
     print(" LEGAL METROLOGY OCR EXTRACTION BENCHMARK (PRODUCT-LEVEL)")
     print("=" * 78)
@@ -279,11 +321,15 @@ def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compar
         for im in pdata.get("images", [])
     }
 
-    dim_desc = "fullres" if max_dim is None else f"{max_dim}px"
-    print(f"\nRunning default config (max_dim={dim_desc}, rot_fallback=ON, inkjet_roi=ON) on {len(eval_images)} images...")
+    eff_mode = None if max_dim != 1800 else mode
+    dim_desc = "quick (1280px, no inkjet)" if eff_mode == "quick" else (
+        "accurate (1800px, gated inkjet)" if eff_mode == "accurate" else ("fullres" if max_dim is None else f"{max_dim}px")
+    )
+    print(f"\nRunning primary config ({dim_desc}, quality_gate={use_quality_gate}) on {len(eval_images)} images...")
     main_res = _run_pass(
         eval_images, products_dict, img_to_prod, verified_rows,
         max_dim_limit=max_dim, enable_rotation_fallback=True, enable_inkjet_roi=True,
+        mode=eff_mode, use_quality_gate=use_quality_gate,
     )
 
     if verified_row_count > 0:
@@ -312,6 +358,7 @@ def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compar
         no_inkjet = _run_pass(
             eval_images, products_dict, img_to_prod, verified_rows,
             max_dim_limit=max_dim, enable_rotation_fallback=True, enable_inkjet_roi=False,
+            use_quality_gate=use_quality_gate,
         )
         t_no = no_inkjet["verified_visible_field_summary"] if verified_row_count > 0 else no_inkjet["field_summary_product"]
         no_hits = sum(t_no[f]["tp"] for f in CORE_REPORT_FIELDS)
@@ -328,6 +375,51 @@ def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compar
             "per_field_delta_tp": {f: table[f]["tp"] - t_no[f]["tp"] for f in CORE_REPORT_FIELDS},
         }
 
+    modes_cmp = {}
+    if compare_modes:
+        other_mode = "quick" if (eff_mode or "accurate") == "accurate" else "accurate"
+        print(f"\nRunning mode comparison ({other_mode}, quality_gate={use_quality_gate}) on {len(eval_images)} images...")
+        other_res = _run_pass(
+            eval_images, products_dict, img_to_prod, verified_rows,
+            mode=other_mode, use_quality_gate=use_quality_gate,
+        )
+        other_res.pop("raw_spans_by_img", None)
+        t_other = other_res["verified_visible_field_summary"] if verified_row_count > 0 else other_res["field_summary_product"]
+        other_hits = sum(t_other[f]["tp"] for f in CORE_REPORT_FIELDS)
+        modes_cmp = {
+            "primary_mode": eff_mode or "accurate",
+            "other_mode": other_mode,
+            "other_run": other_res,
+            "other_core_hits": other_hits,
+        }
+        print(
+            f"Mode comparison: {(eff_mode or 'accurate')} hits={total_tp_core} (mean={main_res['latency_ms']['mean_ms']}ms, p95={main_res['latency_ms']['p95_ms']}ms) | "
+            f"{other_mode} hits={other_hits} (mean={other_res['latency_ms']['mean_ms']}ms, p95={other_res['latency_ms']['p95_ms']}ms)"
+        )
+
+    qgate_cmp = {}
+    if compare_quality_gate:
+        alt_qg = not use_quality_gate
+        print(f"\nRunning quality-gate comparison (use_quality_gate={alt_qg}) on {len(eval_images)} images...")
+        qg_res = _run_pass(
+            eval_images, products_dict, img_to_prod, verified_rows,
+            max_dim_limit=max_dim, enable_rotation_fallback=True, enable_inkjet_roi=True,
+            mode=eff_mode, use_quality_gate=alt_qg,
+        )
+        qg_res.pop("raw_spans_by_img", None)
+        t_qg = qg_res["verified_visible_field_summary"] if verified_row_count > 0 else qg_res["field_summary_product"]
+        qg_hits = sum(t_qg[f]["tp"] for f in CORE_REPORT_FIELDS)
+        qgate_cmp = {
+            "primary_use_quality_gate": use_quality_gate,
+            "alt_use_quality_gate": alt_qg,
+            "alt_run": qg_res,
+            "alt_core_hits": qg_hits,
+        }
+        print(
+            f"Quality-gate comparison: qg={use_quality_gate} hits={total_tp_core} | qg={alt_qg} hits={qg_hits} "
+            f"(retake_flagged={qg_res['retake_flagged'] if alt_qg else main_res['retake_flagged']})"
+        )
+
     raw_spans = main_res.pop("raw_spans_by_img", {})
     raw_spans_path = os.path.join(base_dir, "storage", "benchmarks", "raw_ocr_spans_latest.json")
     with open(raw_spans_path, "w", encoding="utf-8") as sf:
@@ -338,10 +430,14 @@ def evaluate_dataset(max_images: int = 41, max_dim: Optional[int] = 1800, compar
         "verified_rows_count": verified_row_count,
         "verified_products_count": main_res["verified_products_count"],
         "ocr_engine": ocr_service.engine_name,
+        "mode": eff_mode or "custom",
+        "use_quality_gate": use_quality_gate,
         "default_max_dim": max_dim,
         "evaluation_note": "Per-image all-40 denominator dropped as unfair to single-face photos; product-level recall uses applicable (or verified visible='Y') products.",
         "main_run": main_res,
         "inkjet_comparison": inkjet_cmp,
+        "modes_comparison": modes_cmp,
+        "quality_gate_comparison": qgate_cmp,
     }
     out_path = os.path.join(base_dir, "storage", "benchmarks", "ocr_eval.json")
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -354,7 +450,31 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("max_images", nargs="?", type=int, default=41)
     parser.add_argument("--max-dim", type=int, default=1800, help="Max dimension (0 for full resolution)")
+    parser.add_argument("--mode", choices=["quick", "accurate"], default="accurate")
+    parser.add_argument(
+        "--use-quality-gate",
+        dest="use_quality_gate",
+        action="store_true",
+        default=True,
+        help="Enable image_quality_analyzer retake gate matching app upload path (default: enabled)",
+    )
+    parser.add_argument(
+        "--no-quality-gate",
+        dest="use_quality_gate",
+        action="store_false",
+        help="Disable retake gate (raw OCR comparison only)",
+    )
     parser.add_argument("--compare-inkjet", action="store_true", help="Compare with vs without inkjet 2x adaptive ROI")
+    parser.add_argument("--compare-modes", action="store_true", help="Compare quick vs accurate modes on the dataset")
+    parser.add_argument("--compare-quality-gate", action="store_true", help="Compare recall without vs with quality retake gate")
     args = parser.parse_args()
     dim_val = None if args.max_dim <= 0 else args.max_dim
-    evaluate_dataset(args.max_images, max_dim=dim_val, compare_inkjet=args.compare_inkjet)
+    evaluate_dataset(
+        args.max_images,
+        max_dim=dim_val,
+        compare_inkjet=args.compare_inkjet,
+        mode=args.mode,
+        use_quality_gate=args.use_quality_gate,
+        compare_modes=args.compare_modes,
+        compare_quality_gate=args.compare_quality_gate,
+    )

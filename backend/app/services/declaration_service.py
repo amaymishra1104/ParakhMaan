@@ -14,7 +14,7 @@ class DeclarationExtractor:
     """
 
     EXPLICIT_MRP_PATTERN = re.compile(
-        r"(?:m\.?r\.?p\.?|max(?:imum)?\s+retail\s+price|rsp)\s*[:.-]?\s*(?:(?:rs\.?|inr|₹)|[7₹](?=\s+[0-9]{2,}))?\s*([0-9]+(?:\.[0-9]{1,2})?)",
+        r"(?:m\.?r\.?p\.?|max(?:imum)?\s+retail\s+price|rsp)\s*[:.-]?\s*(?:(?:rs\.?|inr|₹)|[7₹]\.?(?=\s+[0-9]{2,}))?\s*([0-9]+(?:\.[0-9]{1,2})?)",
         re.IGNORECASE
     )
     CURRENCY_MRP_PATTERNS = [

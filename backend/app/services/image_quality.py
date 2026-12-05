@@ -37,20 +37,9 @@ class ImageQualityAnalyzer:
                 "issues": ["Image file not found on server"]
             }
 
-        # Load image via OpenCV with PIL / HEIF fallback
-        img = cv2.imread(image_path)
-        if img is None:
-            try:
-                from PIL import Image as PILImage
-                try:
-                    import pillow_heif
-                    pillow_heif.register_heif_opener()
-                except Exception:
-                    pass
-                pil_img = PILImage.open(image_path).convert('RGB')
-                img = cv2.cvtColor(np.array(pil_img), cv2.COLOR_RGB2BGR)
-            except Exception:
-                img = None
+        # Load image via OpenCV with shared PIL / HEIF fallback
+        from app.services.image_io import load_image_bgr
+        img = load_image_bgr(image_path)
 
         if img is None:
             return {
@@ -89,8 +78,19 @@ class ImageQualityAnalyzer:
         if not resolution_ok:
             issues.append(f"RETAKE_PHOTO: Low resolution ({width}x{height}px). Minimum required is {self.min_width}x{self.min_height}px.")
 
-        # 3. Blur / Sharpness Detection (Laplacian Variance)
-        laplacian = cv2.Laplacian(gray, cv2.CV_64F)
+        # 3. Blur / Sharpness Detection (Laplacian Variance, scale-normalized to max 1280px
+        #    so crisp 12MP phone photos like 4032x3024 aren't penalized by wider stroke pixels)
+        max_dim = max(width, height)
+        if max_dim > 1280:
+            scale = 1280.0 / float(max_dim)
+            sharp_gray = cv2.resize(
+                gray,
+                (max(1, int(width * scale)), max(1, int(height * scale))),
+                interpolation=cv2.INTER_AREA,
+            )
+        else:
+            sharp_gray = gray
+        laplacian = cv2.Laplacian(sharp_gray, cv2.CV_64F)
         sharpness_score = float(laplacian.var())
         is_blurry = sharpness_score < self.blur_threshold and not is_empty
         if is_blurry:

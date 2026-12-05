@@ -1,0 +1,41 @@
+{
+  "description": "Pre-registered sensitivity exclusions (committed before running final test evaluation): cells flagged in label_review_list.csv as possible typing mistakes (FSSAI != 14 digits, net_quantity missing/invalid unit, unscoreable or typo dates). Cells flagged only for alternatives are NOT excluded.",
+  "excluded_cells": [
+    {
+      "filename": "IMG_5451.HEIC",
+      "field": "net_quantity",
+      "typed_value": "500",
+      "reason": "net_quantity missing unit ('500')"
+    },
+    {
+      "filename": "IMG_5514.HEIC",
+      "field": "net_quantity",
+      "typed_value": "2.00 per g",
+      "reason": "net_quantity uses rate/non-quantity unit ('2.00 per g'); unscoreable under STRICT"
+    },
+    {
+      "filename": "IMG_5516.HEIC",
+      "field": "fssai_license",
+      "typed_value": "10014022000",
+      "reason": "FSSAI not 14 digits: 11 digits (10014022000)"
+    },
+    {
+      "filename": "IMG_5579.HEIC",
+      "field": "fssai_license",
+      "typed_value": "114177850000056",
+      "reason": "FSSAI not 14 digits: 15 digits (114177850000056)"
+    },
+    {
+      "filename": "IMG_5580.HEIC",
+      "field": "manufacturing_date",
+      "typed_value": "01SEO2026",
+      "reason": "unscoreable / typo date ('01SEO2026')"
+    },
+    {
+      "filename": "IMG_5646.HEIC",
+      "field": "expiry_date",
+      "typed_value": "24/03/207",
+      "reason": "unscoreable / typo 3-digit year date ('24/03/207')"
+    }
+  ]
+}

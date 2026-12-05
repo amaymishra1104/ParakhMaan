@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { defectApi } from '@/lib/api';
+import { api, defectApi } from '@/lib/api';
 import { DefectDetectorStatus, DefectInspection } from '@/lib/types';
 import { defectColor, defectLabel, outcomeStyle } from '@/lib/defects';
 import { formatDate } from '@/lib/formatters';
@@ -103,14 +103,16 @@ export default function DefectInspectionPage() {
     }
   };
 
-  const addFiles = (files: FileList | null) => {
+  const addFiles = async (files: FileList | null) => {
     if (!files) return;
-    const items = Array.from(files).map((file) => ({
-      key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
-      previewUrl: URL.createObjectURL(file),
-      file,
-      label: file.name,
-    }));
+    const items = await Promise.all(
+      Array.from(files).map(async (file) => ({
+        key: `${file.name}-${file.size}-${Math.random().toString(36).slice(2, 7)}`,
+        previewUrl: await api.getImagePreviewUrl(file),
+        file,
+        label: file.name,
+      }))
+    );
     setQueue((prev) => [...prev, ...items].slice(0, 12));
   };
 
