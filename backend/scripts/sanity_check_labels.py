@@ -29,7 +29,7 @@ _VALID_QTY_UNITS = {
     "kg", "kgs", "kilogram", "kilograms",
     "ml", "milliliter", "millilitre", "milliliters", "millilitres",
     "l", "ltr", "ltrs", "liter", "litre", "liters", "litres",
-    "mg", "mcg", "oz",
+    "mg", "mcg", "oz", "ounce", "ounces", "lb", "lbs", "pound", "pounds",
 }
 
 _DATE_TOKEN_RE = re.compile(

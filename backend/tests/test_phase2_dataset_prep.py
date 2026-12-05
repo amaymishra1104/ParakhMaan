@@ -7,8 +7,10 @@ from scripts.evaluate_user_dataset import (
     EVAL_FIELDS,
     MATCHING_RULES,
     _split_gt_alternatives,
+    build_failure_gallery_html,
     evaluate_split,
     is_scoreable_gt,
+    load_sensitivity_exclusions,
     main as evaluate_cli_main,
     score_verified_photo,
     values_match,
@@ -661,6 +663,14 @@ def test_strict_vs_lenient_matching_modes_and_unscoreable(tmp_path):
     assert values_match({"quantity": 5.0, "unit": "unit"}, "5 nos", "net_quantity", mode="strict")
     assert values_match({"quantity": 500.0, "unit": "g"}, "500", "net_quantity", mode="strict")
     assert not values_match({"quantity": 500.0, "unit": "ml"}, "500 g", "net_quantity", mode="strict")
+    # Parenthetical multi-quantity & oz/lb parsing-only improvements
+    assert values_match({"quantity": 910.0, "unit": "g"}, "1L (910G)", "net_quantity", mode="strict")
+    assert values_match({"quantity": 1.0, "unit": "L"}, "1L (910G)", "net_quantity", mode="strict")
+    assert values_match({"quantity": 453.59, "unit": "g"}, "16 oz", "net_quantity", mode="strict")
+    assert values_match({"quantity": 453.59, "unit": "g"}, "1 lb", "net_quantity", mode="strict")
+    assert not is_scoreable_gt("2.00 per g", "net_quantity", mode="strict")
+    assert not is_scoreable_gt("24/03/207", "expiry_date", mode="strict")
+    assert not values_match({"detected_value": "24/03/2024", "normalized_value": "2024-03-24"}, "24/03/207", "expiry_date", mode="strict")
 
     # 5. FSSAI digits-only strict equality vs lenient substring
     assert not values_match({"detected_value": "10014022000123", "normalized_value": "10014022000123"}, "10014022000", "fssai_license", mode="strict")
@@ -725,3 +735,47 @@ def test_label_sanity_report_flags_expected_issues(tmp_path):
     assert res["flagged_cells"] == 1
     assert (tmp_path / "rev.csv").exists()
     assert "http://" not in (tmp_path / "rev.html").read_text(encoding="utf-8")
+
+
+def test_sensitivity_exclusions_and_failure_gallery(tmp_path):
+    pre_reg = load_sensitivity_exclusions()
+    assert len(pre_reg) == 6
+    assert any(x["filename"] == "IMG_5516.HEIC" and x["field"] == "fssai_license" for x in pre_reg)
+    assert any(x["filename"] == "IMG_5646.HEIC" and x["field"] == "expiry_date" for x in pre_reg)
+
+    rows = []
+    for i in range(40):
+        fn = f"IMG_{8000 + i}.HEIC" if i > 0 else "IMG_5516.HEIC"
+        for f in EVAL_FIELDS:
+            is_vis = (f in ("mrp", "fssai_license"))
+            tv = "10014022000" if (fn == "IMG_5516.HEIC" and f == "fssai_license") else ("50" if is_vis else "")
+            rows.append({
+                "filename": fn,
+                "split": "test",
+                "seen_status": "UNSEEN",
+                "field": f,
+                "true_value": tv,
+                "visible_in_photos": "yes" if is_vis else "no",
+                "readable": "yes" if is_vis else "no",
+                "visible_and_readable": "yes" if is_vis else "no",
+                "verification_status": "VERIFIED",
+            })
+    with open(tmp_path / "ocr_ground_truth_corrected.csv", "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    with open(tmp_path / "label_review_list.csv", "w", encoding="utf-8", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=["filename", "field", "visible_and_readable", "typed_value", "reason"])
+        w.writeheader()
+        w.writerow({"filename": "IMG_5516.HEIC", "field": "fssai_license", "visible_and_readable": "yes", "typed_value": "10014022000", "reason": "11 digits"})
+
+    res = evaluate_split(str(tmp_path), target_split="test", use_quality_gate=False)
+    assert res["overall"]["fn"] == 80
+    assert res["sensitivity_overall"]["fn"] == 79
+    assert len(res["sensitivity_excluded_cells"]) == 1
+    flagged_fails = [f for f in res["failures"] if f["flagged_in_review_list"]]
+    assert len(flagged_fails) == 1 and flagged_fails[0]["filename"] == "IMG_5516.HEIC"
+    gal = build_failure_gallery_html(res, str(tmp_path / "gallery.html"))
+    gal_text = open(gal, "r", encoding="utf-8").read()
+    assert "FLAGGED CELL" in gal_text
+    assert "http://" not in gal_text

@@ -17,7 +17,9 @@ Strict Rules:
 """
 
 import argparse
+import base64
 import csv
+import html as html_mod
 import json
 import math
 import os
@@ -123,6 +125,8 @@ _QTY_UNIT_MAP: Dict[str, Tuple[str, float]] = {
     "g": ("g", 1.0), "gm": ("g", 1.0), "gms": ("g", 1.0), "gram": ("g", 1.0), "grams": ("g", 1.0),
     "kg": ("g", 1000.0), "kgs": ("g", 1000.0), "kilogram": ("g", 1000.0), "kilograms": ("g", 1000.0),
     "mg": ("g", 0.001), "milligram": ("g", 0.001), "milligrams": ("g", 0.001),
+    "oz": ("g", 28.349523125), "ounce": ("g", 28.349523125), "ounces": ("g", 28.349523125),
+    "lb": ("g", 453.59237), "lbs": ("g", 453.59237), "pound": ("g", 453.59237), "pounds": ("g", 453.59237),
     "ml": ("ml", 1.0), "milliliter": ("ml", 1.0), "millilitre": ("ml", 1.0),
     "milliliters": ("ml", 1.0), "millilitres": ("ml", 1.0),
     "l": ("ml", 1000.0), "ltr": ("ml", 1000.0), "ltrs": ("ml", 1000.0),
@@ -186,6 +190,18 @@ def _normalize_qty_and_unit(num: float, unit: str) -> Tuple[float, str]:
     return num, clean_u
 
 
+def _extract_qty_pairs(text: str) -> List[Tuple[float, str]]:
+    """Extract all (number, normalized_or_raw_unit) pairs, including parentheticals like '1L (910G)'."""
+    pairs: List[Tuple[float, str]] = []
+    for m in re.finditer(r"([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)", (text or "").lower()):
+        num = float(m.group(1))
+        raw_u = re.sub(r"[^a-z]", "", (m.group(2) or "").lower())
+        if raw_u in ("per",):
+            continue
+        pairs.append((num, raw_u))
+    return pairs
+
+
 def _normalize_year(year_str: str) -> Optional[int]:
     if not year_str.isdigit():
         return None
@@ -198,6 +214,16 @@ def _normalize_year(year_str: str) -> Optional[int]:
 
 def _parse_calendar_date_tokens(toks: List[str]) -> Optional[Tuple[Optional[int], Optional[int], Optional[int]]]:
     """Parse tokenized date parts into (day, month, year)."""
+    # Reject explicit 3-part numeric dates with a malformed 3-digit year (e.g. 24/03/207)
+    if (
+        len(toks) == 3
+        and toks[0].isdigit()
+        and toks[1].isdigit()
+        and toks[2].isdigit()
+        and len(toks[0]) <= 2
+        and len(toks[2]) not in (2, 4)
+    ):
+        return None
     # Try sliding windows so leading prefix words don't break detection
     for start in range(len(toks)):
         sub = toks[start:]
@@ -218,7 +244,7 @@ def _parse_calendar_date_tokens(toks: List[str]) -> Optional[Tuple[Optional[int]
                     return int(b), _MONTH_MAP[a], y
                 if a.isdigit() and b.isdigit() and 1 <= int(a) <= 31 and 1 <= int(b) <= 12:
                     return int(a), int(b), y
-        # 2-token Month + Year forms (MM/YYYY, MMM YY, YYYY-MM)
+        # 2-token Month + Year forms (MM/YYYY, MMM YY, YYYY-MM; 4-digit year required if year-first)
         if len(sub) >= 2:
             a, b = sub[0], sub[1]
             y_b = _normalize_year(b)
@@ -227,8 +253,8 @@ def _parse_calendar_date_tokens(toks: List[str]) -> Optional[Tuple[Optional[int]
                     return None, _MONTH_MAP[a], y_b
                 if a.isdigit() and 1 <= int(a) <= 12:
                     return None, int(a), y_b
-            y_a = _normalize_year(a)
-            if y_a is not None:
+            if a.isdigit() and len(a) == 4:
+                y_a = int(a)
                 if b in _MONTH_MAP:
                     return None, _MONTH_MAP[b], y_a
                 if b.isdigit() and 1 <= int(b) <= 12:
@@ -305,7 +331,7 @@ def _is_alternative_scoreable(alt: str, field: str) -> bool:
         cleaned = re.sub(r"(?<=\d),(?=\d)", "", _strip_currency_symbols(low))
         return bool(re.search(r"[0-9]+(?:\.[0-9]+)?", cleaned))
     if field == "net_quantity":
-        return bool(re.search(r"[0-9]+(?:\.[0-9]+)?", low))
+        return bool(_extract_qty_pairs(low))
     if field == "fssai_license":
         return bool(re.sub(r"\D", "", low))
     if field in ("manufacturing_date", "expiry_date"):
@@ -392,32 +418,36 @@ def _match_single_value_strict(extracted_decl: Dict[str, Any], expected_alt: str
         return det_num is not None and abs(exp_num - float(det_num)) < 0.01
 
     if field == "net_quantity":
-        m_exp = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)", exp_low)
-        if not m_exp:
+        exp_pairs = _extract_qty_pairs(exp_low)
+        if not exp_pairs:
             return False
-        exp_num = float(m_exp.group(1))
-        exp_unit = (m_exp.group(2) or "").strip()
-
-        det_num = extracted_decl.get("quantity")
-        det_unit = str(extracted_decl.get("unit") or "").strip()
-        if det_num is None or (exp_unit and not det_unit):
-            m_det = re.search(r"([0-9]+(?:\.[0-9]+)?)\s*([a-zA-Z]*)", norm or det)
-            if m_det:
-                if det_num is None:
-                    det_num = float(m_det.group(1))
-                if not det_unit:
-                    det_unit = (m_det.group(2) or "").strip()
-        if det_num is None:
+        det_pairs: List[Tuple[float, str]] = []
+        if extracted_decl.get("quantity") is not None:
+            q_num = float(extracted_decl["quantity"])
+            q_unit = str(extracted_decl.get("unit") or "").strip()
+            if not q_unit:
+                parsed_str = _extract_qty_pairs(norm or det)
+                if parsed_str:
+                    q_unit = parsed_str[0][1]
+            det_pairs.append((q_num, q_unit))
+        for src in (norm, det):
+            for p_num, p_unit in _extract_qty_pairs(src):
+                if (p_num, p_unit) not in det_pairs:
+                    det_pairs.append((p_num, p_unit))
+        if not det_pairs:
             return False
-        det_num_f = float(det_num)
-        if not exp_unit:
-            det_norm_val, _ = _normalize_qty_and_unit(det_num_f, det_unit)
-            return abs(exp_num - det_num_f) < 0.01 or abs(exp_num - det_norm_val) < 0.01
-        if not det_unit:
-            return False
-        exp_norm_val, exp_norm_unit = _normalize_qty_and_unit(exp_num, exp_unit)
-        det_norm_val, det_norm_unit = _normalize_qty_and_unit(det_num_f, det_unit)
-        return exp_norm_unit == det_norm_unit and abs(exp_norm_val - det_norm_val) < 0.01
+        for exp_num, exp_unit in exp_pairs:
+            for det_num_f, det_unit in det_pairs:
+                if not exp_unit:
+                    det_norm_val, _ = _normalize_qty_and_unit(det_num_f, det_unit)
+                    if abs(exp_num - det_num_f) < 0.01 or abs(exp_num - det_norm_val) < 0.01:
+                        return True
+                elif det_unit:
+                    exp_norm_val, exp_norm_unit = _normalize_qty_and_unit(exp_num, exp_unit)
+                    det_norm_val, det_norm_unit = _normalize_qty_and_unit(det_num_f, det_unit)
+                    if exp_norm_unit == det_norm_unit and abs(exp_norm_val - det_norm_val) < 0.01:
+                        return True
+        return False
 
     if field == "fssai_license":
         d_exp = re.sub(r"\D", "", exp_low)
@@ -674,6 +704,123 @@ def _aggregate_mode_metrics(
     return overall, summary_fields
 
 
+DEFAULT_SENSITIVITY_PATH = os.path.join(SCRIPT_DIR, "sensitivity_exclusions.json")
+
+
+def load_sensitivity_exclusions(path: Optional[str] = DEFAULT_SENSITIVITY_PATH) -> List[Dict[str, str]]:
+    if not path or not os.path.exists(path):
+        return []
+    with open(path, "r", encoding="utf-8") as fh:
+        data = json.load(fh)
+    return list(data.get("excluded_cells", [])) if isinstance(data, dict) else []
+
+
+def load_review_flags(user_dir: str) -> Dict[Tuple[str, str], str]:
+    rev_path = os.path.join(user_dir, "label_review_list.csv")
+    if not os.path.exists(rev_path):
+        return {}
+    flags: Dict[Tuple[str, str], str] = {}
+    with open(rev_path, "r", encoding="utf-8-sig", newline="") as fh:
+        for r in csv.DictReader(fh):
+            fn = (r.get("filename") or "").strip()
+            fld = (r.get("field") or "").strip()
+            if fn and fld:
+                flags[(fn, fld)] = (r.get("reason") or "").strip()
+    return flags
+
+
+def build_failure_gallery_html(res: Dict[str, Any], out_html_path: str) -> str:
+    """Write a self-contained offline HTML failure gallery with embedded crop images."""
+    fails = list(res.get("failures", []))
+    by_reason: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+    for item in fails:
+        by_reason[item.get("reason", "OTHER")].append(item)
+
+    sections: List[str] = []
+    order = ["WRONG_VALUE", "MISSED_EXTRACTION", "FALSE_POSITIVE_NOT_VISIBLE", "UNSCOREABLE_LABEL"]
+    for reason in order + [k for k in by_reason if k not in order]:
+        items = by_reason.get(reason, [])
+        if not items:
+            continue
+        cards: List[str] = []
+        for idx, it in enumerate(items, start=1):
+            crop_path = it.get("crop_path") or ""
+            img_tag = "<div class='no-img'>(No crop image available)</div>"
+            if crop_path and os.path.isfile(crop_path):
+                with open(crop_path, "rb") as imf:
+                    b64 = base64.b64encode(imf.read()).decode("ascii")
+                img_tag = f'<img src="data:image/jpeg;base64,{b64}" alt="{html_mod.escape(it["filename"])}" />'
+            flagged_badge = ""
+            if it.get("flagged_in_review_list"):
+                flagged_badge = f'<span class="badge flagged">FLAGGED CELL: {html_mod.escape(it.get("flagged_reason") or "in label_review_list.csv")}</span>'
+            cards.append(
+                f"""
+                <div class="card">
+                  <div class="card-head">
+                    <span><b>#{idx}</b> &middot; {html_mod.escape(it['filename'])} &middot; <code>{html_mod.escape(it['field'])}</code></span>
+                    {flagged_badge}
+                  </div>
+                  <div class="card-body">
+                    <div class="crop">{img_tag}</div>
+                    <div class="meta">
+                      <div><b>Reason:</b> {html_mod.escape(reason)}</div>
+                      <div><b>Expected GT:</b> <code>{html_mod.escape(str(it.get('expected') or '(empty)'))}</code></div>
+                      <div><b>Predicted:</b> <code>{html_mod.escape(str(it.get('predicted') or '(none)'))}</code></div>
+                    </div>
+                  </div>
+                </div>
+                """
+            )
+        sections.append(f"<h2>{html_mod.escape(reason)} ({len(items)})</h2><div class='grid'>{''.join(cards)}</div>")
+
+    ov = res["overall"]
+    sv = res.get("sensitivity_overall") or {}
+    lv = res.get("lenient_overall") or {}
+    doc = f"""<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>ParakhMaan STRICT Failure Gallery ({html_mod.escape(res['split'].upper())})</title>
+<style>
+  body {{ margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; }}
+  header {{ padding: 16px 24px; background: #1e293b; border-bottom: 1px solid #334155; }}
+  h1 {{ margin: 0; font-size: 18px; }}
+  h2 {{ margin: 22px 0 10px; font-size: 15px; border-bottom: 1px solid #334155; padding-bottom: 6px; }}
+  .sub {{ font-size: 13px; color: #94a3b8; margin-top: 6px; }}
+  main {{ max-width: 1460px; margin: 16px auto; padding: 0 20px 40px; }}
+  .grid {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(460px, 1fr)); gap: 16px; }}
+  .card {{ background: #1e293b; border: 1px solid #334155; border-radius: 10px; overflow: hidden; }}
+  .card-head {{ padding: 8px 12px; background: #172033; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13px; }}
+  .badge.flagged {{ background: #78350f; color: #fde68a; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }}
+  .card-body {{ padding: 12px; display: flex; flex-direction: column; gap: 10px; }}
+  .crop {{ background: #020617; border-radius: 8px; padding: 6px; text-align: center; }}
+  .crop img {{ max-width: 100%; max-height: 360px; object-fit: contain; }}
+  .meta {{ font-size: 12px; line-height: 1.5; }}
+  code {{ background: #0f172a; padding: 2px 5px; border-radius: 4px; color: #f8fafc; word-break: break-word; }}
+  .no-img {{ padding: 30px; color: #94a3b8; font-size: 12px; }}
+</style>
+</head>
+<body>
+  <header>
+    <h1>ParakhMaan {html_mod.escape(res['split'].upper())} Evaluation Failure Gallery (STRICT Primary)</h1>
+    <div class="sub">
+      Photos={res['photos_evaluated']} &middot;
+      STRICT (all): TP={ov.get('tp')} FP={ov.get('fp')} FN={ov.get('fn')} Unsc={ov.get('unscoreable')} &middot;
+      STRICT Sensitivity (excl. {len(res.get('sensitivity_excluded_cells', []))}): TP={sv.get('tp')} FP={sv.get('fp')} FN={sv.get('fn')} &middot;
+      LENIENT: TP={lv.get('tp')} FP={lv.get('fp')} FN={lv.get('fn')}
+    </div>
+  </header>
+  <main>{''.join(sections) or '<p>No failures recorded.</p>'}</main>
+</body>
+</html>
+"""
+    os.makedirs(os.path.dirname(os.path.abspath(out_html_path)), exist_ok=True)
+    with open(out_html_path, "w", encoding="utf-8") as fh:
+        fh.write(doc)
+    return os.path.abspath(out_html_path)
+
+
 def evaluate_split(
     user_dir: str,
     target_split: str = "dev",
@@ -681,8 +828,17 @@ def evaluate_split(
     use_quality_gate: bool = True,
     max_photos: Optional[int] = None,
     save_failure_crops_dir: Optional[str] = None,
+    sensitivity_exclusions: Optional[List[Dict[str, str]]] = None,
 ) -> Dict[str, Any]:
     meta_by_file, gt_rows = load_per_photo_gt(user_dir)
+    review_flags = load_review_flags(user_dir)
+    if sensitivity_exclusions is None:
+        sensitivity_exclusions = load_sensitivity_exclusions()
+    excl_keys = {
+        ((item.get("filename") or "").strip(), (item.get("field") or "").strip())
+        for item in sensitivity_exclusions
+        if item.get("filename") and item.get("field")
+    }
 
     rows_by_photo: Dict[str, Dict[str, Dict[str, str]]] = defaultdict(dict)
     split_by_photo: Dict[str, str] = {}
@@ -724,10 +880,6 @@ def evaluate_split(
         else:
             unverified_photos.append(fn)
 
-    # Guard for final test before wasting OCR scans when unready
-    if target_split == "test" and len(verified_photos) < 40:
-        pass  # Count visible fields below too so exact counts are always reported
-
     counts = {
         "total_photos_in_split": len(selected_photos),
         "verified_photos": len(verified_photos),
@@ -735,8 +887,13 @@ def evaluate_split(
         "verified_visible_readable_fields": 0,
         "verified_not_visible_or_unreadable_fields": 0,
         "unscoreable_fields": 0,
+        "sensitivity_excluded_cells_matched": 0,
     }
     stats_strict: Dict[str, Dict[str, int]] = {
+        f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "unscoreable": 0, "photos_with_tp_or_fn": 0}
+        for f in EVAL_FIELDS
+    }
+    stats_sens: Dict[str, Dict[str, int]] = {
         f: {"tp": 0, "fp": 0, "fn": 0, "visible_readable": 0, "not_visible": 0, "unscoreable": 0, "photos_with_tp_or_fn": 0}
         for f in EVAL_FIELDS
     }
@@ -749,6 +906,7 @@ def evaluate_split(
     retake_count = 0
     failures: List[Dict[str, Any]] = []
     lenient_failures: List[Dict[str, Any]] = []
+    matched_exclusions: List[Dict[str, str]] = []
 
     for fn in verified_photos:
         img_path = os.path.join(user_dir, fn)
@@ -773,7 +931,20 @@ def evaluate_split(
         else:
             pred_map = {}
 
+        rows_sens = {}
+        for fld, row_val in rows_by_photo[fn].items():
+            if (fn, fld) in excl_keys:
+                counts["sensitivity_excluded_cells_matched"] += 1
+                matched_exclusions.append({
+                    "filename": fn,
+                    "field": fld,
+                    "typed_value": (row_val.get("true_value") or "").strip(),
+                })
+            else:
+                rows_sens[fld] = row_val
+
         deltas_s, ph_fails_s, vc, nvc = score_verified_photo(pred_map, rows_by_photo[fn], mode="strict")
+        deltas_sv, _, _, _ = score_verified_photo(pred_map, rows_sens, mode="strict")
         deltas_l, ph_fails_l, _, _ = score_verified_photo(pred_map, rows_by_photo[fn], mode="lenient")
 
         counts["verified_visible_readable_fields"] += vc
@@ -782,9 +953,12 @@ def evaluate_split(
             counts["unscoreable_fields"] += deltas_s[f]["unscoreable"]
             for k in ("tp", "fp", "fn", "visible_readable", "not_visible", "unscoreable"):
                 stats_strict[f][k] += deltas_s[f][k]
+                stats_sens[f][k] += deltas_sv[f][k]
                 stats_lenient[f][k] += deltas_l[f][k]
             if deltas_s[f]["tp"] + deltas_s[f]["fn"] > 0:
                 stats_strict[f]["photos_with_tp_or_fn"] += 1
+            if deltas_sv[f]["tp"] + deltas_sv[f]["fn"] > 0:
+                stats_sens[f]["photos_with_tp_or_fn"] += 1
             if deltas_l[f]["tp"] + deltas_l[f]["fn"] > 0:
                 stats_lenient[f]["photos_with_tp_or_fn"] += 1
 
@@ -793,6 +967,7 @@ def evaluate_split(
             if save_failure_crops_dir and os.path.exists(img_path):
                 crop_file = os.path.join(save_failure_crops_dir, f"{os.path.splitext(fn)[0]}_{fail['field']}_{fail['reason']}.jpg")
                 crop_path = _save_failure_crop(img_path, fail.get("bbox"), crop_file)
+            flag_reason = review_flags.get((fn, fail["field"]), "")
             failures.append({
                 "filename": fn,
                 "field": fail["field"],
@@ -800,6 +975,8 @@ def evaluate_split(
                 "expected": fail["expected"],
                 "predicted": fail["predicted"],
                 "crop_path": crop_path,
+                "flagged_in_review_list": bool(flag_reason),
+                "flagged_reason": flag_reason,
             })
 
         for fail in ph_fails_l:
@@ -821,6 +998,7 @@ def evaluate_split(
         inconclusive_reasons.append(f"verified_visible_readable_fields={counts['verified_visible_readable_fields']} < 60")
 
     overall, summary_fields = _aggregate_mode_metrics(stats_strict, len(verified_photos), conclusive)
+    sens_overall, sens_fields = _aggregate_mode_metrics(stats_sens, len(verified_photos), conclusive)
     lenient_overall, lenient_fields = _aggregate_mode_metrics(stats_lenient, len(verified_photos), conclusive)
 
     arr = np.array(latencies_ms, dtype=float) if latencies_ms else np.array([0.0])
@@ -828,6 +1006,7 @@ def evaluate_split(
         "split": target_split,
         "unit": "per_photo",
         "primary_mode": "STRICT",
+        "sensitivity_mode": "STRICT_SENSITIVITY",
         "secondary_mode": "LENIENT",
         "status": "CONCLUSIVE" if conclusive else "INCONCLUSIVE",
         "inconclusive_reasons": inconclusive_reasons,
@@ -844,6 +1023,9 @@ def evaluate_split(
         "overall": overall,
         "per_field": summary_fields,
         "failures": failures,
+        "sensitivity_overall": sens_overall,
+        "sensitivity_per_field": sens_fields,
+        "sensitivity_excluded_cells": matched_exclusions,
         "lenient_overall": lenient_overall,
         "lenient_per_field": lenient_fields,
         "lenient_failures": lenient_failures,
@@ -864,19 +1046,23 @@ def main() -> None:
     parser.add_argument("--mode", choices=["quick", "accurate"], default="accurate")
     parser.add_argument("--no-quality-gate", dest="quality_gate", action="store_false", default=True)
     parser.add_argument("--max-photos", type=int, default=None)
+    parser.add_argument("--sensitivity-exclusions", default=DEFAULT_SENSITIVITY_PATH)
     args = parser.parse_args()
 
     if args.split == "test" and not args.run_final_test_once:
         raise SystemExit("Refusing to touch 'test' split without --run-final-test-once (final evaluation only).")
 
+    user_dir = os.path.abspath(args.user_dir)
     crops_dir = os.path.join(BACKEND_DIR, "storage", "benchmarks", f"user_failure_crops_{args.split}")
+    excl = load_sensitivity_exclusions(args.sensitivity_exclusions)
     res = evaluate_split(
-        user_dir=os.path.abspath(args.user_dir),
+        user_dir=user_dir,
         target_split=args.split,
         ocr_mode=args.mode,
         use_quality_gate=args.quality_gate,
         max_photos=args.max_photos,
         save_failure_crops_dir=crops_dir,
+        sensitivity_exclusions=excl,
     )
     print(f"=== PER-PHOTO {res['split'].upper()} Evaluation [{res['status']}] (verified_photos={res['photos_evaluated']}, retake={res['retake_flagged']}) ===")
     if res["inconclusive_reasons"]:
@@ -885,37 +1071,53 @@ def main() -> None:
     print(f"Latency ({res['ocr_mode']}): mean={res['latency_ms']['mean_ms']}ms, p95={res['latency_ms']['p95_ms']}ms")
 
     ov_s = res["overall"]
+    ov_sv = res["sensitivity_overall"]
     ov_l = res["lenient_overall"]
     print(
-        f"OVERALL STRICT  (photos={ov_s['verified_photos']}, unsc={ov_s['unscoreable']}): "
+        f"OVERALL STRICT (primary, all)    (unsc={ov_s['unscoreable']}): "
         f"Prec={_fmt_ci(ov_s['precision'], ov_s['precision_ci95'], ov_s['tp'], ov_s['precision_denom'])} | "
         f"Rec={_fmt_ci(ov_s['recall'], ov_s['recall_ci95'], ov_s['tp'], ov_s['recall_denom'])}"
     )
     print(
-        f"OVERALL LENIENT (secondary): "
+        f"OVERALL STRICT (sensitivity -{len(res['sensitivity_excluded_cells'])}): "
+        f"Prec={_fmt_ci(ov_sv['precision'], ov_sv['precision_ci95'], ov_sv['tp'], ov_sv['precision_denom'])} | "
+        f"Rec={_fmt_ci(ov_sv['recall'], ov_sv['recall_ci95'], ov_sv['tp'], ov_sv['recall_denom'])}"
+    )
+    print(
+        f"OVERALL LENIENT (secondary, all):                  "
         f"Prec={_fmt_ci(ov_l['precision'], ov_l['precision_ci95'], ov_l['tp'], ov_l['precision_denom'])} | "
         f"Rec={_fmt_ci(ov_l['recall'], ov_l['recall_ci95'], ov_l['tp'], ov_l['recall_denom'])}"
     )
     hdr = (
         f"{'Field':<18} | {'Vis':<3} | {'Unsc':<4} | "
-        f"{'STRICT Prec [95% CI]':<28} | {'STRICT Rec [95% CI]':<28} | "
-        f"{'LENIENT Prec':<18} | {'LENIENT Rec'}"
+        f"{'STRICT Prec [CI]':<26} | {'STRICT Rec [CI]':<26} | "
+        f"{'SENS Prec [CI]':<26} | {'SENS Rec [CI]':<26} | "
+        f"{'LENIENT P / R'}"
     )
     print(hdr)
     print("-" * len(hdr))
     for f in EVAL_FIELDS:
         s = res["per_field"][f]
+        sv = res["sensitivity_per_field"][f]
         l_s = res["lenient_per_field"][f]
         sp = _fmt_ci(s["precision"], s["precision_ci95"], s["tp"], s["precision_denom"])
         sr = _fmt_ci(s["recall"], s["recall_ci95"], s["tp"], s["recall_denom"])
-        lp = f"{l_s['precision']:.3f} ({l_s['tp']}/{l_s['precision_denom']})" if l_s["precision"] is not None else "INCONCL"
-        lr = f"{l_s['recall']:.3f} ({l_s['tp']}/{l_s['recall_denom']})" if l_s["recall"] is not None else "INCONCL"
-        print(f"{f:<18} | {s['visible_readable']:<3} | {s['unscoreable']:<4} | {sp:<28} | {sr:<28} | {lp:<18} | {lr}")
+        svp = _fmt_ci(sv["precision"], sv["precision_ci95"], sv["tp"], sv["precision_denom"])
+        svr = _fmt_ci(sv["recall"], sv["recall_ci95"], sv["tp"], sv["recall_denom"])
+        lp = f"{l_s['precision']:.3f}({l_s['tp']}/{l_s['precision_denom']})" if l_s["precision"] is not None else "INCONCL"
+        lr = f"{l_s['recall']:.3f}({l_s['tp']}/{l_s['recall_denom']})" if l_s["recall"] is not None else "INCONCL"
+        print(f"{f:<18} | {s['visible_readable']:<3} | {s['unscoreable']:<4} | {sp:<26} | {sr:<26} | {svp:<26} | {svr:<26} | {lp} / {lr}")
 
     out_path = os.path.join(BACKEND_DIR, "storage", "benchmarks", f"user_eval_{res['split']}_{res['ocr_mode']}.json")
     with open(out_path, "w", encoding="utf-8") as fh:
         json.dump(res, fh, indent=2)
     print(f"Saved report to {out_path}")
+
+    gal_bench = os.path.join(BACKEND_DIR, "storage", "benchmarks", f"user_failure_gallery_{res['split']}_{res['ocr_mode']}.html")
+    gal_user = os.path.join(user_dir, f"failure_gallery_{res['split']}.html")
+    build_failure_gallery_html(res, gal_bench)
+    build_failure_gallery_html(res, gal_user)
+    print(f"Saved failure gallery HTML: {gal_bench} & {gal_user}")
 
 
 if __name__ == "__main__":
