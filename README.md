@@ -511,6 +511,32 @@ All settings can be configured via environment variables or a `.env` file in the
 
 ---
 
+## Moving the demo to another laptop
+
+1. **Files to copy from the source laptop** *(stop the backend server first so SQLite commits any WAL/journal state)*:
+   * `backend/legal_metrology.db` — SQLite database holding all inspection records, declarations, audit log chain, and user accounts.
+   * `backend/storage/` — Uploaded inspection photos (`storage/uploads/`), generated PDF/DOCX/XLSX/CSV reports (`storage/reports/`), sample demo images (`storage/demo_images/`), and anomaly/defect artifacts.
+   * *(Optional)* `backend/.env` — Keeps the same `SECRET_KEY` (if omitted, `start_demo.bat` writes a fresh `SECRET_KEY` into `backend/.env`).
+2. **How to restore on the target laptop:**
+   ```bat
+   git clone -b post-fixes <repo-url> ParakhMaan
+   cd ParakhMaan
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+   cd frontend && npm ci && npm run build && cd ..
+   ```
+   With no backend running on the target laptop, copy your saved files into place (replacing any fresh `legal_metrology.db` / `storage` files):
+   * `<source>\backend\legal_metrology.db` $\rightarrow$ `ParakhMaan\backend\legal_metrology.db`
+   * `<source>\backend\storage\*` $\rightarrow$ `ParakhMaan\backend\storage\`
+3. **How to create the four demo users (`inspector@gov.in`, `supervisor@gov.in`, `admin@gov.in`, `viewer@gov.in`):**
+   ```bat
+   cd backend
+   ..\.venv\Scripts\python.exe scripts\seed_demo_users.py
+   ```
+   This idempotently creates (or verifies) all four bcrypt-hashed RBAC accounts with password `demo` (`INSPECTOR`, `SUPERVISOR`, `ADMIN`, `VIEWER` — override password via `DEMO_PASSWORD`) even under strict mode (`REQUIRE_AUTH=true`, `DEMO_MODE=false`), and seeds baseline demo inspections if absent. Running `start_demo.bat` from the repository root also runs `scripts/seed_demo_users.py` automatically before launching the backend and production frontend.
+
+---
+
 ## 🧪 Automated Verification & Test Suite
 
 ParakhMaan includes comprehensive automated test coverage spanning computer-vision algorithms, image quality metrics, API endpoints, decision engines, and legal metrology calculators.
