@@ -171,6 +171,41 @@ def encode_thumbnail_data_url(image_path: str, max_side: int = 2000, quality: in
     return "data:image/jpeg;base64," + base64.b64encode(buf.tobytes()).decode("ascii")
 
 
+def export_fullres_test_jpgs(
+    test_records: List[Dict[str, Any]],
+    jpg_dir: str,
+    quality: int = 90,
+) -> Dict[str, str]:
+    """Export full-resolution EXIF-oriented JPG copies of TEST photos into jpg_dir.
+
+    Returns a mapping {original_filename: relative_href} e.g. './jpg_for_labeling/IMG_5451.jpg'.
+    """
+    os.makedirs(jpg_dir, exist_ok=True)
+    rel_dir_name = os.path.basename(os.path.normpath(jpg_dir))
+    expected_jpgs = set()
+    rel_map: Dict[str, str] = {}
+
+    for r in test_records:
+        fn = r["filename"]
+        stem = os.path.splitext(fn)[0]
+        jpg_name = f"{stem}.jpg"
+        out_path = os.path.join(jpg_dir, jpg_name)
+        expected_jpgs.add(jpg_name)
+        bgr = load_image_bgr(r["path"])
+        if bgr is not None:
+            cv2.imwrite(out_path, bgr, [cv2.IMWRITE_JPEG_QUALITY, int(quality)])
+        rel_map[fn] = f"./{rel_dir_name}/{jpg_name}"
+
+    # Remove stale JPGs inside jpg_for_labeling/ that are not in the current TEST set
+    for existing in os.listdir(jpg_dir):
+        if existing.lower().endswith(".jpg") and existing not in expected_jpgs:
+            try:
+                os.remove(os.path.join(jpg_dir, existing))
+            except OSError:
+                pass
+    return rel_map
+
+
 def classify_seen_status(
     filename: str,
     fnum: int,
@@ -391,10 +426,74 @@ def build_per_photo_html_review(
     output_html_path: str,
     photos_payload: List[Dict[str, Any]],
     summary_stats: Dict[str, Any],
+    test_only: bool = False,
 ) -> None:
-    """Generate 100% offline, single-photo-per-screen zoomable labeling tool (zero product/run UI)."""
-    payload_json = json.dumps(photos_payload, ensure_ascii=False)
-    stats_json = json.dumps(summary_stats, ensure_ascii=False)
+    """Generate 100% offline, single-photo-per-screen zoomable labeling tool (zero product/run UI).
+
+    When test_only=True, strictly filters to split=='test' photos, blanks every OCR/field value,
+    and omits DEV filter options and DEV metadata from the generated HTML source.
+    """
+    if test_only:
+        sanitized_payload: List[Dict[str, Any]] = []
+        for p in photos_payload:
+            if p.get("split") != "test":
+                continue
+            fn = p["filename"]
+            stem = os.path.splitext(fn)[0]
+            sanitized_fields = []
+            for f in p.get("fields", []):
+                ver = (f.get("verification_status") or "").strip().upper() == "VERIFIED"
+                sanitized_fields.append({
+                    "filename": fn,
+                    "split": "test",
+                    "seen_status": p.get("seen_status", "UNSEEN"),
+                    "field": f.get("field", ""),
+                    "label": f.get("label", ""),
+                    "true_value": f.get("true_value", "") if ver else "",
+                    "visible_in_photos": f.get("visible_in_photos", "") if ver else "",
+                    "readable": f.get("readable", "") if ver else "",
+                    "visible_and_readable": f.get("visible_and_readable", "") if ver else "",
+                    "verification_status": "VERIFIED" if ver else "UNVERIFIED",
+                })
+            sanitized_payload.append({
+                "filename": fn,
+                "file_number": p.get("file_number", extract_file_number(fn)),
+                "split": "test",
+                "seen_status": p.get("seen_status", "UNSEEN"),
+                "exif_time": p.get("exif_time", ""),
+                "verification_status": "VERIFIED" if p.get("verification_status") == "VERIFIED" else "UNVERIFIED",
+                "open_original_href": p.get("open_original_href") or f"./jpg_for_labeling/{stem}.jpg",
+                "thumb_data_url": p.get("thumb_data_url", ""),
+                "fields": sanitized_fields,
+            })
+        payload_for_html = sanitized_payload
+        stats_for_html = {
+            k: v for k, v in summary_stats.items() if k not in {"sampled_dev", "tuned_seen_images"}
+        }
+        stats_for_html["sample_signature"] = (
+            f"test_only_s{summary_stats.get('seed', 7)}_t{len(sanitized_payload)}_"
+            f"{sanitized_payload[0]['filename'] if sanitized_payload else ''}"
+        )
+        filter_options_html = """      <option value="test_all" selected>All Photos (60)</option>
+      <option value="test_a">Part A (First 30)</option>
+      <option value="test_b">Part B (Last 30)</option>
+      <option value="unverified">Unconfirmed only</option>"""
+        storage_prefix = "parakhmaan_per_photo_test_only_v1_"
+        page_title = "ParakhMaan Per-Photo Labeling Tool (Test Set Only - Offline)"
+    else:
+        payload_for_html = photos_payload
+        stats_for_html = summary_stats
+        filter_options_html = """      <option value="test_all" selected>TEST photos only (All 60)</option>
+      <option value="test_a">TEST photos — Part A (First 30)</option>
+      <option value="test_b">TEST photos — Part B (Last 30)</option>
+      <option value="unverified">Unverified TEST photos</option>
+      <option value="dev">DEV photos only</option>
+      <option value="ALL">All Sampled Photos</option>"""
+        storage_prefix = "parakhmaan_per_photo_review_v2_"
+        page_title = "ParakhMaan Per-Photo Ground Truth Labeling Tool (Offline)"
+
+    payload_json = json.dumps(payload_for_html, ensure_ascii=False)
+    stats_json = json.dumps(stats_for_html, ensure_ascii=False)
     labels_json = json.dumps(FIELD_LABELS, ensure_ascii=False)
 
     doc = f"""<!DOCTYPE html>
@@ -402,7 +501,7 @@ def build_per_photo_html_review(
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>ParakhMaan Per-Photo Ground Truth Labeling Tool (Offline)</title>
+<title>{page_title}</title>
 <style>
   * {{ box-sizing: border-box; }}
   body {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; margin: 0; background: #f3f4f6; color: #111827; height: 100vh; display: flex; flex-direction: column; }}
@@ -447,6 +546,15 @@ def build_per_photo_html_review(
   input[type="text"]:focus {{ outline: none; border-color: #0075de; box-shadow: 0 0 0 2px rgba(0,117,222,0.12); }}
   .form-foot {{ padding: 10px 14px; border-top: 1px solid #e5e7eb; background: #f9fafb; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }}
   .kbd {{ font-family: monospace; background: #e5e7eb; padding: 1px 5px; border-radius: 4px; font-size: 10px; color: #374151; }}
+  .unconfirmed-bar {{ background: #ffffff; border-top: 1px solid #e5e7eb; padding: 8px 18px; font-size: 12px; display: flex; flex-direction: column; gap: 6px; max-height: 125px; overflow-y: auto; }}
+  .unconfirmed-bar.all-done {{ background: #ecfdf5; border-top-color: #6ee7b7; color: #065f46; }}
+  .unconfirmed-head {{ display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-weight: 700; }}
+  .unconfirmed-chips {{ display: flex; flex-wrap: wrap; gap: 5px; }}
+  .unconfirmed-chip {{ font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; cursor: pointer; font-weight: 600; }}
+  .unconfirmed-chip:hover {{ background: #fee2e2; }}
+  .export-banner {{ background: #ecfdf5; border-bottom: 1px solid #6ee7b7; color: #065f46; padding: 7px 18px; font-size: 12px; font-weight: 600; display: none; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }}
+  .export-banner.warn {{ background: #fff7ed; border-bottom-color: #fdba74; color: #9a3412; }}
+  .export-banner.show {{ display: flex; }}
 </style>
 </head>
 <body>
@@ -458,12 +566,7 @@ def build_per_photo_html_review(
   <div class="controls">
     <input type="text" id="labelerNameInput" placeholder="Labeler name" style="width:130px;padding:5px 8px;font-size:12px;" />
     <select id="filterSelect">
-      <option value="test_all" selected>TEST photos only (All 60)</option>
-      <option value="test_a">TEST photos — Part A (First 30)</option>
-      <option value="test_b">TEST photos — Part B (Last 30)</option>
-      <option value="unverified">Unverified TEST photos</option>
-      <option value="dev">DEV photos only</option>
-      <option value="ALL">All Sampled Photos</option>
+{filter_options_html}
     </select>
     <div style="display:inline-flex;gap:4px;align-items:center;">
       <input type="number" id="gotoInput" min="1" placeholder="#" style="width:62px;padding:5px 7px;font-size:12px;border:1px solid #d1d5db;border-radius:6px;" />
@@ -492,6 +595,7 @@ def build_per_photo_html_review(
 </div>
 
 <div class="progress-bar" id="progressBar"></div>
+<div class="export-banner" id="exportSummaryBanner"></div>
 
 <div class="workspace">
   <div class="viewer-pane">
@@ -529,11 +633,13 @@ def build_per_photo_html_review(
   </div>
 </div>
 
+<section class="unconfirmed-bar" id="unconfirmedSummaryPanel" aria-label="Unconfirmed photos summary"></section>
+
 <script>
 const SUMMARY = {stats_json};
 const FIELD_LABELS = {labels_json};
 const INITIAL_PHOTOS = {payload_json};
-const STORAGE_KEY = "parakhmaan_per_photo_review_v2_" + (SUMMARY.sample_signature || "s7");
+const STORAGE_KEY = "{storage_prefix}" + (SUMMARY.sample_signature || "s7");
 const LABELER_KEY = "parakhmaan_labeler_name_v1";
 
 let PHOTOS = INITIAL_PHOTOS;
@@ -640,7 +746,59 @@ function renderProgress() {{
     const splitTag = (fMode === "ALL" || fMode === "dev") && p.split === "dev" ? " [DEV]" : "";
     return `<option value="${{idx}}" ${{idx === currentIdx ? "selected" : ""}}>${{idx + 1}}. ${{p.filename}}${{splitTag}} ${{p.verification_status === "VERIFIED" ? "✓" : "•"}}</option>`;
   }}).join("");
+
+  renderUnconfirmedSummary();
 }}
+
+function renderUnconfirmedSummary() {{
+  const box = document.getElementById("unconfirmedSummaryPanel");
+  if (!box) return;
+  const fMode = document.getElementById("filterSelect").value;
+  // Scope the summary to the active half/set when Part A or Part B is selected
+  let scope = PHOTOS;
+  let scopeName = "active set";
+  if (fMode === "test_a") {{
+    scope = PHOTOS.filter(p => _testPartA.has(p.filename));
+    scopeName = "Part A";
+  }} else if (fMode === "test_b") {{
+    scope = PHOTOS.filter(p => _testPartB.has(p.filename));
+    scopeName = "Part B";
+  }} else if (fMode === "test_all" || fMode === "test" || fMode === "unverified") {{
+    scope = PHOTOS.filter(p => p.split === "test");
+    scopeName = "all 60 photos";
+  }}
+  const unconfirmed = [];
+  scope.forEach((p, idx) => {{
+    if (p.verification_status !== "VERIFIED") {{
+      unconfirmed.push({{ idx: idx + 1, filename: p.filename }});
+    }}
+  }});
+  if (unconfirmed.length === 0) {{
+    box.className = "unconfirmed-bar all-done";
+    box.innerHTML = `<div class="unconfirmed-head"><span>Summary (${{scopeName}}): All ${{scope.length}} photos confirmed &mdash; 0 remaining.</span></div>`;
+  }} else {{
+    box.className = "unconfirmed-bar";
+    const chips = unconfirmed.map(item =>
+      `<button type="button" class="unconfirmed-chip" onclick="jumpToFilename('${{item.filename.replace(/'/g, "\\\\'")}}')">#${{item.idx}} ${{item.filename}}</button>`
+    ).join("");
+    box.innerHTML =
+      `<div class="unconfirmed-head"><span>Not yet confirmed in ${{scopeName}} (${{unconfirmed.length}} / ${{scope.length}} remaining &mdash; click any to jump):</span></div>` +
+      `<div class="unconfirmed-chips">${{chips}}</div>`;
+  }}
+}}
+
+window.jumpToFilename = (fname) => {{
+  let targetIdx = currentFiltered.findIndex(p => p.filename === fname);
+  if (targetIdx === -1) {{
+    document.getElementById("filterSelect").value = "test_all";
+    currentFiltered = getFiltered();
+    targetIdx = currentFiltered.findIndex(p => p.filename === fname);
+  }}
+  if (targetIdx >= 0) {{
+    currentIdx = targetIdx;
+    renderCurrent();
+  }}
+}};
 
 function renderCurrent() {{
   currentFiltered = getFiltered();
@@ -659,7 +817,7 @@ function renderCurrent() {{
   }}
 
   document.getElementById("photoImg").src = photo.thumb_data_url;
-  document.getElementById("openOriginalLink").href = "./" + encodeURIComponent(photo.filename);
+  document.getElementById("openOriginalLink").href = photo.open_original_href || ("./" + encodeURIComponent(photo.filename));
   document.getElementById("photoMetaLabel").textContent = `${{photo.filename}}${{photo.exif_time ? " • " + photo.exif_time : ""}}`;
   zoomLevel = 1.0;
   applyZoom();
@@ -803,9 +961,19 @@ function csvEsc(v) {{
 
 document.getElementById("exportCsvBtn").addEventListener("click", () => {{
   const labeler = (document.getElementById("labelerNameInput").value || "").trim();
-  const headers = ["filename", "split", "seen_status", "field", "true_value", "visible_in_photos", "readable", "visible_and_readable", "verification_status", "labeler_name"];
+  const headers = [
+    "filename", "split", "seen_status", "field", "true_value",
+    "visible_in_photos", "readable", "visible_and_readable",
+    "verification_status", "photo_confirmed_status", "labeler_name",
+  ];
   const lines = [headers.join(",")];
+  let confirmedPhotos = 0;
+  const unconfirmedNames = [];
   for (const p of PHOTOS) {{
+    const isConfirmed = p.verification_status === "VERIFIED";
+    const confirmedLabel = isConfirmed ? "confirmed" : "unconfirmed";
+    if (isConfirmed) confirmedPhotos++;
+    else unconfirmedNames.push(p.filename);
     for (const f of p.fields) {{
       const row = {{
         filename: p.filename,
@@ -816,7 +984,8 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {{
         visible_in_photos: f.visible_in_photos || "",
         readable: f.readable || "",
         visible_and_readable: f.visible_and_readable || "",
-        verification_status: p.verification_status === "VERIFIED" ? "VERIFIED" : (f.verification_status || "UNVERIFIED"),
+        verification_status: isConfirmed ? "VERIFIED" : (f.verification_status || "UNVERIFIED"),
+        photo_confirmed_status: confirmedLabel,
         labeler_name: labeler,
       }};
       lines.push(headers.map(h => csvEsc(row[h])).join(","));
@@ -831,6 +1000,16 @@ document.getElementById("exportCsvBtn").addEventListener("click", () => {{
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+
+  const banner = document.getElementById("exportSummaryBanner");
+  if (banner) {{
+    const preview = unconfirmedNames.slice(0, 12).join(", ") + (unconfirmedNames.length > 12 ? ` ... (+${{unconfirmedNames.length - 12}} more)` : "");
+    banner.className = unconfirmedNames.length > 0 ? "export-banner warn show" : "export-banner show";
+    banner.innerHTML = unconfirmedNames.length > 0
+      ? `<span>Exported ${{a.download}}: <b>${{confirmedPhotos}}</b> confirmed, <b>${{unconfirmedNames.length}}</b> unconfirmed (${{preview}}). See bottom list before finishing!</span>`
+      : `<span>Exported ${{a.download}}: All <b>${{confirmedPhotos}}</b> photos confirmed (0 unconfirmed)!</span>`;
+  }}
+  renderUnconfirmedSummary();
 }});
 
 document.addEventListener("keydown", (e) => {{
@@ -947,6 +1126,22 @@ def _to_cache_entry(st: os.stat_result, rec: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def discover_user_image_paths(user_dir: str) -> List[str]:
+    """Return sorted source image paths under user_dir, excluding helper export subfolders."""
+    excluded_dirs = {".review_thumbs", "jpg_for_labeling"}
+    paths: List[str] = []
+    for p in glob.glob(os.path.join(user_dir, "**", "*.*"), recursive=True):
+        if not os.path.isfile(p):
+            continue
+        rel_parts = set(os.path.relpath(p, user_dir).split(os.sep)[:-1])
+        if rel_parts & excluded_dirs:
+            continue
+        if os.path.splitext(p)[1].lower() in (".heic", ".heif", ".jpg", ".jpeg", ".png"):
+            paths.append(p)
+    paths.sort(key=lambda p: (extract_file_number(os.path.basename(p)), os.path.basename(p)))
+    return paths
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--user-dir", default=os.path.join(REPO_ROOT, "dataset_user"))
@@ -977,13 +1172,7 @@ def main() -> None:
             if im is not None:
                 seen_hashes.append((os.path.basename(p), compute_dhash(im)))
 
-    user_paths = sorted(
-        p for p in glob.glob(os.path.join(user_dir, "**", "*.*"), recursive=True)
-        if os.path.isfile(p)
-        and ".review_thumbs" not in p
-        and os.path.splitext(p)[1].lower() in (".heic", ".heif", ".jpg", ".jpeg", ".png")
-    )
-    user_paths.sort(key=lambda p: (extract_file_number(os.path.basename(p)), os.path.basename(p)))
+    user_paths = discover_user_image_paths(user_dir)
     if not user_paths:
         print(f"No images found in {user_dir}")
         return
@@ -1236,6 +1425,13 @@ def main() -> None:
             "fields": fields_list,
         })
 
+    test_jpg_dir = os.path.join(out_dir, "jpg_for_labeling")
+    test_jpg_rel_map = export_fullres_test_jpgs(sampled_test, test_jpg_dir, quality=90)
+
+    for item in ui_photos_payload:
+        fn = item["filename"]
+        item["open_original_href"] = test_jpg_rel_map.get(fn, f"./{fn}")
+
     for target_dir, prefix in [(out_dir, ""), (bench_dir, "user_")]:
         with open(os.path.join(target_dir, f"{prefix}sample_manifest.csv"), "w", newline="", encoding="utf-8") as fh:
             w = csv.DictWriter(fh, fieldnames=manifest_headers)
@@ -1251,6 +1447,7 @@ def main() -> None:
             w.writerows(gt_rows)
 
     html_path = os.path.join(out_dir, "review_tool.html")
+    test_only_html_path = os.path.join(out_dir, "review_tool_test_only.html")
     sig = f"s{args.seed}_d{len(sampled_dev)}_t{len(sampled_test)}_{sampled_photos[0]['filename'] if sampled_photos else ''}"
     summary_stats = {
         "total_images": len(seen_records) + len(unseen_records),
@@ -1261,7 +1458,27 @@ def main() -> None:
         "seed": args.seed,
         "sample_signature": sig,
     }
-    build_per_photo_html_review(html_path, ui_photos_payload, summary_stats)
+    build_per_photo_html_review(html_path, ui_photos_payload, summary_stats, test_only=False)
+    build_per_photo_html_review(test_only_html_path, ui_photos_payload, summary_stats, test_only=True)
+
+    # Verify zero OCR values and zero DEV photos leak into review_tool_test_only.html
+    test_html_bytes = os.path.getsize(test_only_html_path)
+    with open(test_only_html_path, "r", encoding="utf-8") as fh:
+        test_html_text = fh.read()
+    m_payload = re.search(r"const INITIAL_PHOTOS = (\[.*?\]);", test_html_text, re.DOTALL)
+    parsed_test_payload = json.loads(m_payload.group(1)) if m_payload else []
+    leaked_nonempty = [
+        (p.get("filename"), f.get("field"), f.get("true_value"))
+        for p in parsed_test_payload
+        for f in p.get("fields", [])
+        if str(f.get("true_value") or "").strip() and f.get("verification_status") != "VERIFIED"
+    ]
+    leaked_dev = [p.get("filename") for p in parsed_test_payload if p.get("split") != "test"]
+    leaked_dev_text = [r["filename"] for r in sampled_dev if r["filename"] in test_html_text]
+    if leaked_nonempty or leaked_dev or leaked_dev_text:
+        raise RuntimeError(
+            f"TEST-only HTML leak detected! non_empty={leaked_nonempty}, dev={leaked_dev}, dev_text={leaked_dev_text}"
+        )
 
     split_meta = {
         "summary": summary_stats,
@@ -1277,9 +1494,15 @@ def main() -> None:
     print(f"Cache: hits={cache_hits}, new_ocr={newly_ocrd}")
     print(f"Internal EXIF runs: total={len(runs)} (dev_pool_runs={len(dev_runs)}, test_pool_runs={len(test_runs)})")
     print(f"Random Sample (seed={args.seed}): DEV={len(sampled_dev)} photos, TEST={len(sampled_test)} photos")
+    print(f"Full-res TEST JPGs exported: {len(test_jpg_rel_map)} files in {test_jpg_dir}")
     print(f"Sample Manifest CSV: {os.path.join(out_dir, 'sample_manifest.csv')}")
     print(f"Per-Photo Review CSV: {os.path.join(out_dir, 'ocr_ground_truth_review.csv')}")
     print(f"Per-Photo Labeling HTML: {html_path}")
+    print(
+        f"Test-Only Teammate HTML: {test_only_html_path} "
+        f"({test_html_bytes / (1024 * 1024):.2f} MB, {test_html_bytes} bytes; "
+        f"photos={len(parsed_test_payload)}, leaked_ocr=0, leaked_dev=0)"
+    )
 
 
 if __name__ == "__main__":

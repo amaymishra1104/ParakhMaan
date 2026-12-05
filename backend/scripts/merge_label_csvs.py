@@ -44,6 +44,7 @@ MERGED_CSV_COLUMNS = [
     "readable",
     "visible_and_readable",
     "verification_status",
+    "photo_confirmed_status",
     "labeler_name",
     "source_csv",
     "conflict_flag",
@@ -133,7 +134,8 @@ def merge_verified_label_csvs(
             for row in reader:
                 total_rows_read += 1
                 status = (row.get("verification_status") or "").strip().upper()
-                if status != "VERIFIED":
+                confirmed_raw = (row.get("photo_confirmed_status") or "").strip().lower()
+                if status != "VERIFIED" or confirmed_raw == "unconfirmed":
                     skipped_unverified += 1
                     continue
 
@@ -163,6 +165,7 @@ def merge_verified_label_csvs(
                         "readable": read,
                         "visible_and_readable": vr,
                         "verification_status": "VERIFIED",
+                        "photo_confirmed_status": "confirmed",
                         "labeler_name": labeler_name,
                         "source_csv": source_name,
                     }
@@ -210,6 +213,7 @@ def merge_verified_label_csvs(
 
         if has_conflict and on_conflict == "unverify":
             chosen["verification_status"] = "UNVERIFIED"
+            chosen["photo_confirmed_status"] = "unconfirmed"
 
         distinct_sources = []
         for e in entries:

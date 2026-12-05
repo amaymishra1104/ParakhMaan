@@ -20,6 +20,8 @@ from scripts.prepare_user_dataset import (
     classify_seen_status,
     compute_dhash,
     compute_hsv_hist,
+    discover_user_image_paths,
+    export_fullres_test_jpgs,
     extract_file_number,
     hamming_dist,
     sample_per_photo_splits,
@@ -431,3 +433,102 @@ def test_build_spotcheck_html_samples_10_and_handles_empty(tmp_path):
     assert "Open original" in html_text
     assert "Tester" in html_text
     assert "http://" not in html_text and "https://" not in html_text
+
+
+def test_review_test_only_strips_dev_and_ocr_and_includes_summary(tmp_path):
+    import json
+    import re
+
+    test_only_html = tmp_path / "review_tool_test_only.html"
+    photos = [
+        {
+            "filename": "IMG_5450.HEIC",
+            "file_number": 5450,
+            "split": "test",
+            "seen_status": "UNSEEN",
+            "open_original_href": "./jpg_for_labeling/IMG_5450.jpg",
+            "thumb_data_url": "data:image/jpeg;base64,testpic",
+            "fields": [
+                {
+                    "field": f,
+                    "label": f,
+                    "true_value": "SECRET_OCR_LEAK" if f == "mrp" else "",
+                    "visible_and_readable": "yes" if f == "mrp" else "no",
+                    "verification_status": "UNVERIFIED",
+                }
+                for f in EVAL_FIELDS
+            ],
+        },
+        {
+            "filename": "IMG_5482.HEIC",
+            "file_number": 5482,
+            "split": "dev",
+            "seen_status": "UNSEEN",
+            "open_original_href": "./IMG_5482.HEIC",
+            "thumb_data_url": "data:image/jpeg;base64,devpic",
+            "fields": [
+                {
+                    "field": f,
+                    "label": f,
+                    "true_value": "DEV_ONLY_VALUE",
+                    "visible_and_readable": "yes",
+                    "verification_status": "UNVERIFIED",
+                }
+                for f in EVAL_FIELDS
+            ],
+        },
+    ]
+    build_per_photo_html_review(
+        str(test_only_html),
+        photos,
+        {"sample_signature": "s7", "sampled_dev": 40, "sampled_test": 60},
+        test_only=True,
+    )
+    text = test_only_html.read_text(encoding="utf-8")
+    assert "SECRET_OCR_LEAK" not in text
+    assert "DEV_ONLY_VALUE" not in text
+    assert "IMG_5482.HEIC" not in text
+    assert 'value="dev"' not in text
+    assert "photo_confirmed_status" in text
+    assert 'id="unconfirmedSummaryPanel"' in text
+    assert "./jpg_for_labeling/IMG_5450.jpg" in text
+    m = re.search(r"const INITIAL_PHOTOS = (\[.*?\]);", text, re.DOTALL)
+    assert m is not None
+    parsed = json.loads(m.group(1))
+    assert len(parsed) == 1
+    assert parsed[0]["filename"] == "IMG_5450.HEIC"
+    assert all(f["true_value"] == "" for f in parsed[0]["fields"])
+
+
+def test_export_fullres_test_jpgs_applies_exif_orientation(tmp_path):
+    from PIL import Image as PILImage
+
+    # Create a 60x30 wide image with EXIF Orientation=6 (rotate 270/90 -> becomes 30x60 portrait)
+    src = tmp_path / "IMG_9001.jpg"
+    im = PILImage.new("RGB", (60, 30), color=(200, 50, 50))
+    ex = im.getexif()
+    ex[0x0112] = 6
+    im.save(src, "JPEG", exif=ex.tobytes(), quality=95)
+
+    jpg_dir = tmp_path / "jpg_for_labeling"
+    rel_map = export_fullres_test_jpgs(
+        [{"filename": "IMG_9001.HEIC", "path": str(src)}],
+        str(jpg_dir),
+        quality=90,
+    )
+    assert rel_map == {"IMG_9001.HEIC": "./jpg_for_labeling/IMG_9001.jpg"}
+    out_jpg = jpg_dir / "IMG_9001.jpg"
+    assert out_jpg.exists()
+    with PILImage.open(out_jpg) as exported:
+        assert exported.size == (30, 60)
+
+
+def test_discover_user_image_paths_excludes_jpg_for_labeling_and_review_thumbs(tmp_path):
+    (tmp_path / "IMG_5451.HEIC").write_bytes(b"a")
+    (tmp_path / "jpg_for_labeling").mkdir()
+    (tmp_path / "jpg_for_labeling" / "IMG_5451.jpg").write_bytes(b"b")
+    (tmp_path / ".review_thumbs").mkdir()
+    (tmp_path / ".review_thumbs" / "IMG_5451.jpg").write_bytes(b"c")
+    found = discover_user_image_paths(str(tmp_path))
+    assert [p.split("\\")[-1].split("/")[-1] for p in found] == ["IMG_5451.HEIC"]
+    assert len(found) == 1
