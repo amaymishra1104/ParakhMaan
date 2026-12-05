@@ -1,0 +1,53 @@
+# ParakhMaan Demonstration Script & Held-Out Benchmark Notes
+
+## 1. Quick Live Walkthrough (5 Minutes)
+
+1. **Defect Inspection & Quality Gate (`/defects`, `/defects/[id]`, `/defects/analytics`):**
+   - Sign in using demo credentials (`inspector@gov.in` / `demo`; `viewer@gov.in` is blocked with `403` on mutations).
+   - Seed demo inspections, open the live camera modal (blur/glare triggers `RETAKE` / `MANUAL REVIEW`), inspect an evidence dossier (ONNX + OpenCV fusion, ORB/RANSAC thermal $\Delta E^*$ overlay), and export the PDF report or Pareto 80/20 analytics.
+2. **Legal Metrology Statutory Workflow (`/inspections`, `/rules`):**
+   - Create an inspection (`MRP`, `Net Quantity`, `Dates`, `Manufacturer`, `Consumer Care`, `FSSAI`, plus physical PDP dimensions in mm for Rule 7).
+   - Upload a retail package photo (including `.HEIC`), run OCR processing, inspect extracted statutory declarations and violation codes, review and finalize (RBAC-enforced), download **PDF / DOCX / XLSX / CSV**, and verify the embedded QR URL (`/verify?inspection_id=...`).
+
+---
+
+## 2. Final Held-Out Test Set Results (`dataset_user`, 60 Random Unseen Test Photos)
+
+Evaluated once via `python scripts/evaluate_user_dataset.py --split test --run-final-test-once --mode accurate` on the `dataset_user` held-out random test set (`seed=7`, `labels_Aditi_final.csv`, zero `TUNED/SEEN` photos):
+
+### Headline Result: STRICT (all labeled cells)
+- **Overall Precision:** **`0.414` (41.4%)**, Wilson 95% CI `[0.341, 0.491]` (`67/162`; `TP=67`, `FP=95`)
+- **Overall Recall:** **`0.303` (30.3%)**, Wilson 95% CI `[0.246, 0.367]` (`67/221`; `TP=67`, `FN=154`, `unscoreable=3`)
+- **False extractions on fields not marked visible:** **`12`** (`manufacturer: 5`, `net_quantity: 3`, `mrp: 2`, `consumer_care: 1`, `manufacturing_date: 1`), `retake_flagged: 1`
+- **Scan time (`accurate` mode):** mean **`8,251.3 ms`**, $P_{95}$ **`15,176.1 ms`**
+
+### Comparison Across Scoring Modes
+
+| Mode | Scope | TP | FP | FN | Unscoreable | Precision [95% CI] | Recall [95% CI] |
+| :--- | :--- | :---: | :---: | :---: | :---: | :--- | :--- |
+| **STRICT (Headline)** | All cells (`224` visible) | 67 | 95 | 154 | 3 | `0.414` [0.341, 0.491] (67/162) | `0.303` [0.246, 0.367] (67/221) |
+| **STRICT Sensitivity** | Excluding 6 flagged cells | 67 | 93 | 151 | 0 | `0.419` [0.345, 0.496] (67/160) | `0.307` [0.250, 0.371] (67/218) |
+| **LENIENT (Secondary)** | All cells (`224` visible) | 82 | 80 | 142 | 0 | `0.506` [0.430, 0.582] (82/162) | `0.366` [0.306, 0.431] (82/224) |
+
+### Per-Field STRICT Breakdown (Headline)
+
+| Field | Visible | Unsc | TP | FP | FN | Precision [95% CI] | Recall [95% CI] |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- | :--- |
+| `mrp` | 37 | 0 | 12 | 13 | 25 | `0.480` [0.300, 0.665] (12/25) | `0.324` [0.196, 0.485] (12/37) |
+| `net_quantity` | 38 | 1 | 24 | 13 | 13 | `0.649` [0.488, 0.782] (24/37) | `0.649` [0.488, 0.782] (24/37) |
+| `manufacturing_date` | 34 | 1 | 15 | 9 | 18 | `0.625` [0.427, 0.788] (15/24) | `0.455` [0.298, 0.620] (15/33) |
+| `expiry_date` | 24 | 1 | 5 | 4 | 18 | `0.556` [0.267, 0.811] (5/9) | `0.217` [0.097, 0.419] (5/23) |
+| `manufacturer` | 36 | 0 | 1 | 29 | 35 | `0.033` [0.006, 0.167] (1/30) | `0.028` [0.005, 0.142] (1/36) |
+| `consumer_care` | 37 | 0 | 5 | 21 | 32 | `0.192` [0.085, 0.379] (5/26) | `0.135` [0.059, 0.280] (5/37) |
+| `fssai_license` | 18 | 0 | 5 | 6 | 13 | `0.455` [0.213, 0.720] (5/11) | `0.278` [0.125, 0.509] (5/18) |
+
+---
+
+## 3. Mandatory Caveats
+
+- One labeler with no second check.
+- The labeler did not recheck the flagged cells, so some labels may contain typing mistakes.
+- Photos of the same pack are not independent so the intervals are optimistic.
+- One shop and one phone.
+- 60 random test photos (`dataset_user` held-out test split).
+- Recall counts only visible and readable fields.
