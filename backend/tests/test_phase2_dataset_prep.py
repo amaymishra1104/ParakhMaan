@@ -12,6 +12,7 @@ from scripts.prepare_user_dataset import (
     compute_hsv_hist,
     extract_file_number,
     hamming_dist,
+    segment_sequence_runs,
     select_random_sample,
     sort_review_products_unseen_first,
 )
@@ -174,17 +175,28 @@ def test_keep_tuned_seen_flags_and_unseen_first_sort():
 
 
 def test_random_sample_seed7_and_html_merge_split_controls(tmp_path):
-    unseen = [{"product_id": f"PROD_{i:03d}", "seen_status": "UNSEEN"} for i in range(19, 45)]
-    dev_pick, test_pick = select_random_sample(unseen, sample_total=16, sample_dev=5, sample_test=11, seed=7)
-    dev_pick2, test_pick2 = select_random_sample(
-        [{"product_id": f"PROD_{i:03d}", "seen_status": "UNSEEN"} for i in range(19, 45)],
-        sample_total=16, sample_dev=5, sample_test=11, seed=7,
-    )
+    def _mk_unseen():
+        return [
+            {
+                "product_id": f"PROD_{i:03d}",
+                "run_idx": i,
+                "seen_status": "UNSEEN",
+                "member_indices": [i * 3, i * 3 + 1, i * 3 + 2],
+            }
+            for i in range(19, 46)
+        ]
+
+    dev_pick, test_pick = select_random_sample(_mk_unseen(), sample_total=16, sample_dev=5, sample_test=11, seed=7)
+    dev_pick2, test_pick2 = select_random_sample(_mk_unseen(), sample_total=16, sample_dev=5, sample_test=11, seed=7)
     assert len(dev_pick) == 5 and len(test_pick) == 11
     assert [p["product_id"] for p in dev_pick] == [p["product_id"] for p in dev_pick2]
     assert [p["product_id"] for p in test_pick] == [p["product_id"] for p in test_pick2]
     assert {p["split"] for p in dev_pick} == {"dev"}
     assert {p["split"] for p in test_pick} == {"test"}
+    for d in dev_pick:
+        for t in test_pick:
+            assert d["run_idx"] != t["run_idx"]
+            assert abs(d["run_idx"] - t["run_idx"]) > 1
 
     html_path = tmp_path / "sample_review.html"
     build_html_review(
@@ -192,19 +204,96 @@ def test_random_sample_seed7_and_html_merge_split_controls(tmp_path):
         [
             {
                 "product_id": "PROD_020",
+                "run_id": "RUN_002",
                 "split": "test",
                 "seen_status": "UNSEEN",
-                "photos": [{"filename": "IMG_5450.HEIC", "file_number": 5450, "product_id": "PROD_020", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": 0.5, "sharpness_score": 100.0, "retake_required": False, "mapping_status": "UNVERIFIED", "thumb_data_url": "data:image/jpeg;base64,/9j/4AAQ"}],
-                "fields": [{"product_id": "PROD_020", "split": "test", "seen_status": "UNSEEN", "field": "mrp", "true_value": "", "visible_in_photos": "", "readable": "", "photos_used": "IMG_5450.HEIC", "verification_status": "UNVERIFIED"}],
+                "photos": [
+                    {"filename": "IMG_5450.HEIC", "file_number": 5450, "exif_time": "21:33:13", "product_id": "PROD_020", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": 0.5, "sharpness_score": 100.0, "retake_required": False, "mapping_status": "UNVERIFIED", "thumb_data_url": "data:image/jpeg;base64,/9j/4AAQ"},
+                    {"filename": "IMG_5451.HEIC", "file_number": 5451, "exif_time": "21:33:16", "dt_prev_sec": 3.0, "vis_prev": 0.77, "product_id": "PROD_020", "seen_status": "UNSEEN", "matched_seen_file": "", "seen_hamming_dist": 0.5, "sharpness_score": 100.0, "retake_required": False, "mapping_status": "UNVERIFIED", "thumb_data_url": "data:image/jpeg;base64,/9j/4AAQ"},
+                ],
+                "fields": [{"product_id": "PROD_020", "split": "test", "seen_status": "UNSEEN", "field": "mrp", "true_value": "", "visible_in_photos": "", "readable": "", "photos_used": "IMG_5450.HEIC, IMG_5451.HEIC", "verification_status": "UNVERIFIED"}],
             }
         ],
-        {"total_images": 1, "tuned_seen_images": 0, "unseen_images": 1},
+        {"total_images": 2, "tuned_seen_images": 0, "unseen_images": 2},
     )
     html_txt = html_path.read_text(encoding="utf-8")
+    assert "mergeWithNext(" in html_txt
+    assert "splitAtIndex(" in html_txt
     assert "mergeProducts(" in html_txt
-    assert "splitPhoto(" in html_txt
     assert "renameProduct(" in html_txt
-    assert "SINGLE PHOTO (1)" in html_txt
+    assert "Split here" in html_txt
+
+
+def test_sequence_run_grouping_and_same_product_never_split():
+    from datetime import datetime, timedelta
+
+    base_t = datetime(2026, 9, 8, 21, 30, 0)
+    green = np.full((120, 120, 3), (40, 180, 40), dtype=np.uint8)
+    blue = np.full((120, 120, 3), (180, 40, 40), dtype=np.uint8)
+    h_green = compute_hsv_hist(green)
+    h_blue = compute_hsv_hist(blue)
+    dh1 = compute_dhash(green)
+    dh2 = compute_dhash(blue)
+
+    def _rec(fn, fnum, sec, hsv, dh, toks):
+        return {
+            "filename": fn,
+            "file_number": fnum,
+            "exif_dt": base_t + timedelta(seconds=sec),
+            "hsv_hist": hsv,
+            "dhash": dh,
+            "distinctive_tokens": toks,
+            "fssai_set": set(),
+            "contact_anchors": set(),
+            "seen_status": "UNSEEN",
+        }
+
+    recs = [
+        # Run 1 (green pack, 3 photos, dt=2s,3s)
+        _rec("IMG_5450.HEIC", 5450, 0, h_green, dh1, ["alpha", "brandx"]),
+        _rec("IMG_5451.HEIC", 5451, 2, h_green, dh1, ["alpha"]),
+        _rec("IMG_5452.HEIC", 5452, 5, h_green, dh1, ["brandx"]),
+        # Big 35s time gap -> Run 2 (blue pack, 2 photos)
+        _rec("IMG_5453.HEIC", 5453, 40, h_blue, dh2, ["betay"]),
+        _rec("IMG_5454.HEIC", 5454, 43, h_blue, dh2, ["betay"]),
+        # File number jump -> isolated single photo (Run 3)
+        _rec("IMG_5460.HEIC", 5460, 100, h_green, dh1, ["solo"]),
+    ]
+    runs, boundaries, idf = segment_sequence_runs(recs)
+    assert [len(r["members"]) for r in runs] == [3, 2, 1]
+    assert len(boundaries) == 2
+    assert boundaries[0]["confidence"] == "HIGH"
+    assert "TIME_GAP" in boundaries[0]["reason"]
+    assert "FILE_JUMP" in boundaries[1]["reason"]
+    assert runs[2]["isolated_reason"]
+
+    # Build 30 multi-photo + 5 single-photo runs and verify same run & adjacent runs never cross splits
+    multi_runs = []
+    for i in range(30):
+        multi_runs.append({
+            "product_id": f"PROD_{i + 1:03d}",
+            "run_idx": i,
+            "seen_status": "UNSEEN",
+            "members": [_rec(f"IMG_{6000 + i*3 + k}.HEIC", 6000 + i*3 + k, i*100 + k*2, h_green, dh1, [f"uniqbrand{i}"]) for k in range(3)],
+        })
+    # Also include 5 single-photo runs that MUST NOT be sampled
+    for i in range(30, 35):
+        multi_runs.append({
+            "product_id": f"PROD_{i + 1:03d}",
+            "run_idx": i,
+            "seen_status": "UNSEEN",
+            "members": [_rec(f"IMG_{7000 + i}.HEIC", 7000 + i, 5000 + i*100, h_blue, dh2, [f"single{i}"])],
+        })
+
+    dev_p, test_p = select_random_sample(multi_runs, sample_total=16, sample_dev=5, sample_test=11, seed=7, idf=idf, min_photos=2)
+    assert len(dev_p) == 5 and len(test_p) == 11
+    assert all(len(p["members"]) >= 2 for p in dev_p + test_p)
+    dev_files = {m["filename"] for p in dev_p for m in p["members"]}
+    test_files = {m["filename"] for p in test_p for m in p["members"]}
+    assert dev_files.isdisjoint(test_files)
+    for d in dev_p:
+        for t in test_p:
+            assert abs(d["run_idx"] - t["run_idx"]) > 1
 
 
 def test_final_test_inconclusive_guard_threshold(tmp_path, monkeypatch):
