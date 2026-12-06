@@ -95,6 +95,17 @@ async function parseErrorDetail(res: Response): Promise<string> {
   } catch {
     // ignore non-JSON body
   }
+  if (
+    res.status === 401 ||
+    /missing bearer token|could not validate credentials|not authenticated|token.*expired/i.test(errorDetail)
+  ) {
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('token');
+      localStorage.removeItem('user');
+      window.dispatchEvent(new Event('parakhmaan-auth-changed'));
+    }
+    return 'Please sign in again.';
+  }
   return errorDetail;
 }
 
@@ -219,8 +230,13 @@ export const api = {
     if (typeof window !== 'undefined' && data?.access_token) {
       localStorage.setItem('token', data.access_token);
       localStorage.setItem('user', JSON.stringify(data.user));
+      window.dispatchEvent(new Event('parakhmaan-auth-changed'));
     }
     return data;
+  },
+
+  async getMe(): Promise<any> {
+    return fetchJson<any>(`${API_BASE}/auth/me`);
   },
 
   // Demo Seeding

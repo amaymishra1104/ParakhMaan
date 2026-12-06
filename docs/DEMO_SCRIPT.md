@@ -10,10 +10,11 @@
 3. **Legal Metrology Scan & Real Timing (`/inspections/new` → `/inspections/[id]`):**
    - Click **New Inspection**, enter product name and physical PDP dimensions in mm (Rule 7, e.g. `180 x 120` mm), and upload a retail package photo (e.g. `.HEIC` such as `IMG_5415.HEIC` or `IMG_5577.HEIC`, or `dataset_images/IMG_5434.jpg`).
    - Click **Run Statutory Compliance Analysis** (`accurate` mode):
-     - **Measured browser timing (`IMG_5415.HEIC`, strict auth, warmed backend):** **`26.74 s`** on the first scan (includes first Next.js detail route compile) and **`15.23 s`** on the second scan; across the 60 held-out test photos in `accurate` mode, mean scan time is **`8.25 s`** ($P_{95}$ `15.18 s`).
+     - **Measured browser timing (`start_demo.bat` strict production build):** **`14.57 s` median** end-to-end across 46 completed browser scans (`15.25 s` median on 38 single-image non-retake scans; `IMG_5415.HEIC` is **`~15–19 s`** warmed depending on route cache/first-compile `26.74 s`). Across the 60 held-out test photos in offline `accurate` OCR-only evaluation, mean scan time is **`8.25 s`** ($P_{50}$ `7.93 s`, $P_{95}$ `15.18 s`).
+   - Note on `/inspections` list controls: the Legal Metrology inspections table supports **text search** and **outcome filter pills** (`ALL`, `PASS`, `REVIEW`, `NON_COMPLIANCE`) only (no OCR mode filter, pagination UI, or column sorting).
    - Point out the **"AI-extracted: verify against the pack"** notice next to extracted declarations and **"Decision support"** verdict banner / compliance matrix.
 4. **Statutory Reports & QR Integrity Verification (`/verify`):**
-   - Download **PDF** (`GET /api/v1/reports/{id}/pdf`) and **DOCX**, both carrying the **"AI-extracted: verify against the pack"** and **decision support** notices.
+   - Download **PDF** (`GET /api/v1/reports/{id}/pdf`) and **DOCX**, both carrying embedded package photos plus **"AI-extracted: verify against the pack"** and **decision support** notices; **XLSX** and **CSV** exports provide structured tables and a `Photo Evidence` metadata sheet/section with **no embedded photos** (`0` images in `.xlsx`).
    - Scan the embedded QR code (or open `http://localhost:3000/verify?inspection_id=<id>` unauthenticated) to verify the SHA-256 audit ledger and PDF integrity status.
 5. **Defect Inspection & Quality Gate (`/defects`, `/defects/[id]`, `/defects/analytics`):**
    - Inspect an evidence dossier (ONNX + OpenCV fusion, ORB/RANSAC thermal $\Delta E^*$ overlay), live camera quality gate (`RETAKE` / `MANUAL REVIEW` on blur/glare), and Pareto 80/20 analytics.

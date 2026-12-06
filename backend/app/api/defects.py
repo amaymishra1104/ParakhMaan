@@ -11,7 +11,7 @@ from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse
 from sqlalchemy.orm import Session
 
-from app.api.auth import get_current_user
+from app.api.auth import get_current_user, require_roles
 from app.core.config import settings
 from app.core.database import get_db
 from app.models.all_models import (
@@ -369,7 +369,7 @@ def _save_training_sample(det: DefectDetection, label: str, verdict: str) -> Opt
 
 # ---------------------------------------------------------------- inspections
 @router.get("/status")
-def get_detector_status():
+def get_detector_status(_current_user: User = Depends(get_current_user)):
     return defect_detector.status()
 
 
@@ -377,7 +377,7 @@ def get_detector_status():
 def create_defect_inspection(
     req: DefectInspectionCreate,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = Inspection(
         inspection_number=_next_inspection_number(db),
@@ -406,7 +406,8 @@ def create_defect_inspection(
 def list_defect_inspections(
     outcome: Optional[str] = None,
     search: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
 ):
     query = db.query(Inspection).filter(Inspection.inspection_mode == DEFECT_MODE)
     if outcome:
@@ -447,7 +448,11 @@ def list_defect_inspections(
 
 
 @router.get("/inspections/{id}", response_model=DefectInspectionDetailResponse)
-def get_defect_inspection(id: str, db: Session = Depends(get_db)):
+def get_defect_inspection(
+    id: str,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     return _build_detail(_get_defect_inspection(db, id))
 
 
@@ -456,7 +461,7 @@ async def upload_reference_image(
     id: str,
     file: UploadFile = File(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     """Golden (defect-free) sample used for colour, contour, and printed-design comparison."""
     insp = _get_defect_inspection(db, id)
@@ -491,7 +496,7 @@ async def analyze_uploaded_image(
     surface_type: str = Form("SURFACE"),
     sensitive_mode: bool = Form(False),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = _get_defect_inspection(db, id)
     file_path = await storage_service.save_upload(file, id)
@@ -506,7 +511,7 @@ def analyze_camera_capture(
     id: str,
     payload: dict = Body(...),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = _get_defect_inspection(db, id)
     surface_type = str(payload.get("surface_type", "SURFACE")).upper()
@@ -617,7 +622,7 @@ async def analyze_video(
     max_frames: int = Form(40),
     sensitive_mode: bool = Form(False),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = _get_defect_inspection(db, id)
     max_frames = max(1, min(int(max_frames), 120))
@@ -632,7 +637,12 @@ async def analyze_video(
 
 
 @router.delete("/inspections/{id}/images/{image_id}")
-def delete_defect_image(id: str, image_id: str, db: Session = Depends(get_db)):
+def delete_defect_image(
+    id: str,
+    image_id: str,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     insp = _get_defect_inspection(db, id)
     img = db.query(ImageModel).filter(ImageModel.id == image_id, ImageModel.inspection_id == id).first()
     if not img:
@@ -651,7 +661,12 @@ def delete_defect_image(id: str, image_id: str, db: Session = Depends(get_db)):
 
 
 @router.get("/inspections/{id}/overlay/{image_id}")
-def get_defect_overlay(id: str, image_id: str, db: Session = Depends(get_db)):
+def get_defect_overlay(
+    id: str,
+    image_id: str,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     insp = _get_defect_inspection(db, id)
     img = db.query(ImageModel).filter(ImageModel.id == image_id, ImageModel.inspection_id == insp.id).first()
     if not img or not os.path.exists(img.file_path):
@@ -668,7 +683,7 @@ def finalize_defect_inspection(
     id: str,
     req: DefectFinalizeRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     insp = _get_defect_inspection(db, id)
     if req.override_outcome:
@@ -689,7 +704,11 @@ def finalize_defect_inspection(
 
 
 @router.get("/inspections/{id}/report")
-def get_defect_report(id: str, db: Session = Depends(get_db)):
+def get_defect_report(
+    id: str,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     insp = _get_defect_inspection(db, id)
     path = insp.report_path if insp.report_path and os.path.exists(insp.report_path) else generate_defect_report_for(db, insp)
     return FileResponse(path, media_type="application/pdf", filename=os.path.basename(path))
@@ -701,7 +720,7 @@ def submit_detection_feedback(
     detection_id: str,
     req: DefectFeedbackRequest,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_user)
+    current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))
 ):
     det = db.query(DefectDetection).filter(DefectDetection.id == detection_id).first()
     if not det:
@@ -749,7 +768,11 @@ def submit_detection_feedback(
 
 # ---------------------------------------------------------------- live / real-time
 @router.post("/analyze-frame")
-def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
+def analyze_live_frame(
+    req: DefectFrameRequest,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     """Live camera loop frame analysis with intelligent Scene Gate, temporal voting tracker & PatchCore."""
     t0 = time.perf_counter()
     img = decode_base64_image(req.image_base64)
@@ -854,7 +877,10 @@ def analyze_live_frame(req: DefectFrameRequest, db: Session = Depends(get_db)):
 
 @router.post("/enroll-product")
 @router.post("/anomaly/enroll")
-def enroll_anomaly_product(req: DefectEnrollRequest):
+def enroll_anomaly_product(
+    req: DefectEnrollRequest,
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     """Enrolls a golden product model from clean frames without defects."""
     if len(req.images_base64) < 2:
         raise HTTPException(status_code=400, detail="At least 2 clean images required for enrollment.")
@@ -873,7 +899,7 @@ def enroll_anomaly_product(req: DefectEnrollRequest):
 
 
 @router.get("/anomaly/models")
-def list_enrolled_models():
+def list_enrolled_models(_current_user: User = Depends(get_current_user)):
     """Lists all enrolled few-shot anomaly models."""
     from pathlib import Path
     models_dir = Path(__file__).resolve().parent.parent.parent / "storage" / "anomaly_models"
@@ -899,7 +925,8 @@ def list_enrolled_models():
 def get_defect_analytics(
     days: int = Query(30, ge=1, le=365),
     product: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
 ):
     since = datetime.now(timezone.utc) - timedelta(days=days)
     query = db.query(Inspection).filter(Inspection.inspection_mode == DEFECT_MODE, Inspection.created_at >= since.replace(tzinfo=None))
@@ -925,7 +952,8 @@ def get_defect_log(
     product: Optional[str] = None,
     limit: int = Query(100, ge=1, le=500),
     offset: int = Query(0, ge=0),
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
 ):
     query = db.query(DefectDetection, Inspection).join(Inspection, Inspection.id == DefectDetection.inspection_id)
     if defect_type:
@@ -1017,18 +1045,21 @@ def seed_defect_demo_data(db: Session) -> Dict[str, Any]:
 
 
 @router.post("/demo/seed")
-def seed_defect_demo(db: Session = Depends(get_db)):
+def seed_defect_demo(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     return seed_defect_demo_data(db)
 
 
 @router.get("/types")
-def get_defect_types():
+def get_defect_types(_current_user: User = Depends(get_current_user)):
     return {"defect_types": DEFECT_TYPES}
 
 
 # ---------------------------------------------------------------- benchmarks & models
 @router.get("/benchmarks")
-def get_benchmarks():
+def get_benchmarks(_current_user: User = Depends(get_current_user)):
     """Retrieve verified edge performance benchmarks and comparative model metrics."""
     edge_path = os.path.join(settings.STORAGE_DIR, "benchmarks", "edge_benchmark_report.json")
     comp_path = os.path.join(settings.STORAGE_DIR, "benchmarks", "benchmark_results.json")
@@ -1058,7 +1089,7 @@ def get_benchmarks():
 
 
 @router.get("/models/status")
-def get_model_status():
+def get_model_status(_current_user: User = Depends(get_current_user)):
     """Return detector status, active inference engine, model version, and class labels."""
     status = defect_detector.status()
     meta_path = os.path.join(os.path.dirname(settings.DEFECT_MODEL_PATH), "metadata.json")
@@ -1078,7 +1109,11 @@ def get_model_status():
 
 
 @router.post("/reference/compare")
-def compare_reference(req: GoldenReferenceCompareRequest, db: Session = Depends(get_db)):
+def compare_reference(
+    req: GoldenReferenceCompareRequest,
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     """Run reference-guided alignment, LAB Delta-E difference mapping, and tolerance evaluation."""
     inspected = decode_base64_image(req.inspected_image_base64)
     if inspected is None:
@@ -1105,7 +1140,11 @@ def compare_reference(req: GoldenReferenceCompareRequest, db: Session = Depends(
 
 
 @router.get("/analytics/pareto")
-def get_pareto_analytics(days: int = Query(90, ge=1, le=365), db: Session = Depends(get_db)):
+def get_pareto_analytics(
+    days: int = Query(90, ge=1, le=365),
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(get_current_user),
+):
     """Compute real 80/20 Pareto distribution of detected vs confirmed defects."""
     since = datetime.now(timezone.utc) - timedelta(days=days)
     query = db.query(Inspection).filter(Inspection.inspection_mode == DEFECT_MODE, Inspection.created_at >= since.replace(tzinfo=None))
@@ -1157,7 +1196,10 @@ def get_pareto_analytics(days: int = Query(90, ge=1, le=365), db: Session = Depe
 
 
 @router.post("/dataset/export")
-def export_reviewed_dataset(db: Session = Depends(get_db)):
+def export_reviewed_dataset(
+    db: Session = Depends(get_db),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     """Export reviewed & confirmed annotations for the controlled model-improvement loop."""
     dets = db.query(DefectDetection, ImageModel).join(ImageModel, ImageModel.id == DefectDetection.image_id).filter(
         DefectDetection.reviewer_status.in_(["CONFIRMED", "RELABELED"])
@@ -1210,7 +1252,7 @@ def export_reviewed_dataset(db: Session = Depends(get_db)):
 
 # ---------------------------------------------------------------- Edge Hardware & Quantization
 @router.get("/models/jetson-profile")
-def get_jetson_profile():
+def get_jetson_profile(_current_user: User = Depends(get_current_user)):
     """Retrieve NVIDIA Jetson Orin Nano edge gateway deployment specifications & benchmarks."""
     import tempfile
     tmp_dir = os.getenv("PARAKHMAAN_QUANT_DIR") or os.path.join(tempfile.gettempdir(), "parakhmaan_quantized")
@@ -1229,7 +1271,7 @@ def get_jetson_profile():
 
 
 @router.post("/models/quantize")
-def quantize_model():
+def quantize_model(_current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN"))):
     """Quantize FP32 ONNX model dynamically to INT8 precision in a temp cache directory."""
     import tempfile
     from scripts.quantize_model_int8 import quantize_fp32_to_int8
@@ -1245,7 +1287,10 @@ def quantize_model():
 
 
 @router.post("/models/precision")
-def switch_model_precision(precision: str = Query("INT8", pattern=r"^(?i)(FP32|INT8)$")):
+def switch_model_precision(
+    precision: str = Query("INT8", pattern=r"^(?i)(FP32|INT8)$"),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
+):
     """Switch active runtime precision between FP32 and INT8 quantization modes."""
     return defect_detector.switch_precision(precision)
 
@@ -1255,6 +1300,7 @@ def switch_model_precision(precision: str = Query("INT8", pattern=r"^(?i)(FP32|I
 async def predict_anomaly(
     file: Optional[UploadFile] = File(None),
     frame_base64: Optional[str] = Form(None),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
 ):
     """Zero-shot novelty detection using PatchCore memory bank without requiring defect labels."""
     from app.services.patchcore_anomaly_service import patchcore_service
@@ -1277,6 +1323,7 @@ async def predict_anomaly(
 async def train_anomaly_memory_bank(
     files: List[UploadFile] = File(...),
     coreset_ratio: float = Form(0.30),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
 ):
     """Calibrate and fit the PatchCore memory bank using defect-free golden reference images."""
     from app.services.patchcore_anomaly_service import patchcore_service
@@ -1296,7 +1343,7 @@ async def train_anomaly_memory_bank(
 
 # ---------------------------------------------------------------- Industrial PLC Integration
 @router.get("/plc/status")
-def get_plc_status():
+def get_plc_status(_current_user: User = Depends(get_current_user)):
     """Retrieve real-time Modbus TCP / OPC-UA coil registers and pneumatic actuator state."""
     from app.services.industrial_plc_service import plc_service
     return plc_service.get_status()
@@ -1307,6 +1354,7 @@ def trigger_plc_reject(
     duration_ms: int = Query(150, ge=20, le=2000),
     defect_class: str = Query("SCRATCH"),
     confidence: float = Query(0.95, ge=0.0, le=1.0),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
 ):
     """Manually test and actuate high-speed pneumatic blow-off rejection valve."""
     from app.services.industrial_plc_service import plc_service
@@ -1324,6 +1372,7 @@ def configure_plc(
     protocol: Optional[str] = Body(None),
     simulation_mode: Optional[bool] = Body(None),
     default_pulse_ms: Optional[int] = Body(None),
+    _current_user: User = Depends(require_roles("INSPECTOR", "SUPERVISOR", "ADMIN")),
 ):
     """Configure industrial PLC communication parameters and hardware vs simulation mode."""
     from app.services.industrial_plc_service import plc_service
