@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { Shield, PlusCircle, LayoutDashboard, FileText, RefreshCw, BookOpen, Scale, ScanSearch, BarChart3 } from 'lucide-react';
 import { api, defectApi } from '@/lib/api';
 import AskRuleBookDrawer from '@/components/AskRuleBookDrawer';
@@ -19,21 +19,57 @@ const DEFECT_LINKS = [
   { href: '/defects/analytics', label: 'Defect Analytics', icon: BarChart3 },
 ];
 
+const PUBLIC_ROUTES = new Set(['/', '/login', '/verify']);
+
 export default function Navbar() {
   const pathname = usePathname();
+  const router = useRouter();
   const [seeding, setSeeding] = useState(false);
   const [seedSuccess, setSeedSuccess] = useState(false);
   const [ragOpen, setRagOpen] = useState(false);
   const [activeUser, setActiveUser] = useState<{ full_name?: string; role?: string } | null>(null);
 
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem('user');
-      if (raw) setActiveUser(JSON.parse(raw));
-    } catch {
-      // ignore
-    }
-  }, [pathname]);
+    const syncAuth = async () => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('token') : null;
+      const rawUser = typeof window !== 'undefined' ? localStorage.getItem('user') : null;
+
+      if (!token) {
+        setActiveUser(null);
+        if (pathname && !PUBLIC_ROUTES.has(pathname)) {
+          router.replace(`/login?reason=auth_required&next=${encodeURIComponent(pathname)}`);
+        }
+        return;
+      }
+
+      if (rawUser) {
+        try {
+          setActiveUser(JSON.parse(rawUser));
+          return;
+        } catch {
+          // fall through to /auth/me lookup
+        }
+      }
+
+      try {
+        const me = await api.getMe();
+        if (me) {
+          localStorage.setItem('user', JSON.stringify(me));
+          setActiveUser(me);
+        }
+      } catch {
+        setActiveUser(null);
+      }
+    };
+
+    syncAuth();
+    window.addEventListener('storage', syncAuth);
+    window.addEventListener('parakhmaan-auth-changed', syncAuth);
+    return () => {
+      window.removeEventListener('storage', syncAuth);
+      window.removeEventListener('parakhmaan-auth-changed', syncAuth);
+    };
+  }, [pathname, router]);
 
   const isDefectMode = pathname.startsWith('/defects');
   const navLinks = isDefectMode ? DEFECT_LINKS : LEGAL_LINKS;
@@ -165,14 +201,14 @@ export default function Navbar() {
                 title="Sign in or switch RBAC officer role"
               >
                 <div className="w-8 h-8 rounded-full bg-[#213183] text-white flex items-center justify-center font-bold text-xs">
-                  {activeUser?.role ? activeUser.role.slice(0, 2) : (isDefectMode ? 'QC' : 'LM')}
+                  {activeUser?.role ? activeUser.role.slice(0, 2) : '--'}
                 </div>
                 <div className="hidden xl:block text-left">
                   <p className="text-xs font-semibold text-[#000000] leading-none">
-                    {activeUser?.full_name || (isDefectMode ? 'Quality Inspector' : 'Inspector #8821')}
+                    {activeUser?.full_name || 'Not signed in'}
                   </p>
                   <p className="text-[10px] text-[#615d59] leading-tight">
-                    {activeUser?.role ? `Role: ${activeUser.role}` : (isDefectMode ? 'Final QC Station' : 'North Zone Division')}
+                    {activeUser?.role ? `Role: ${activeUser.role}` : 'Sign in required'}
                   </p>
                 </div>
               </Link>

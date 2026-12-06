@@ -61,6 +61,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
   }, [id]);
 
   const loadInspection = async () => {
+    if (typeof window !== 'undefined' && !localStorage.getItem('token')) {
+      return;
+    }
     setLoading(true);
     try {
       const data = await api.getInspection(id);
@@ -149,8 +152,19 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
     setFinalizing(true);
     setActionError(null);
     try {
+      let signer = 'Authorized Officer';
+      if (typeof window !== 'undefined') {
+        try {
+          const u = JSON.parse(localStorage.getItem('user') || '{}');
+          if (u?.full_name) {
+            signer = u.role ? `${u.full_name} (${u.role})` : u.full_name;
+          }
+        } catch {
+          // ignore
+        }
+      }
       await api.finalizeInspection(inspection.id, {
-        final_remarks: 'Statutory inspection finalized and digitally signed by Officer #LM-8821'
+        final_remarks: `Statutory inspection finalized and digitally signed by ${signer}`
       });
       await loadInspection();
     } catch (err: any) {

@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import { useRouter } from 'next/navigation';
+import React, { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { api } from '@/lib/api';
 import {
@@ -9,13 +9,23 @@ import {
   CheckCircle2, Scale, BookOpen, Layers
 } from 'lucide-react';
 
-export default function LoginPage() {
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const reason = searchParams.get('reason');
+  const nextPath = searchParams.get('next');
   const [email, setEmail] = useState('inspector@gov.in');
   const [password, setPassword] = useState('demo');
   const [role, setRole] = useState<'INSPECTOR' | 'SUPERVISOR' | 'ADMIN' | 'VIEWER'>('INSPECTOR');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const authNotice =
+    reason === 'auth_required'
+      ? 'Please sign in to access this page.'
+      : reason === 'expired'
+      ? 'Please sign in again to continue.'
+      : null;
 
   const handleRoleSelect = (selectedRole: 'INSPECTOR' | 'SUPERVISOR' | 'ADMIN' | 'VIEWER') => {
     setRole(selectedRole);
@@ -33,7 +43,8 @@ export default function LoginPage() {
 
     try {
       await api.login(email, password);
-      router.push('/dashboard');
+      const target = nextPath && nextPath.startsWith('/') && !nextPath.startsWith('/login') ? nextPath : '/dashboard';
+      router.push(target);
     } catch (err: any) {
       setError(err.message || 'Authentication failed. Please verify credentials.');
     } finally {
@@ -119,6 +130,13 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {authNotice && !error && (
+          <div className="mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 flex items-center gap-2 text-xs text-[#854D0E]">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{authNotice}</span>
+          </div>
+        )}
+
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-red-50 border border-red-200 flex items-center gap-2 text-xs text-[#991B1B]">
             <AlertCircle className="w-4 h-4 shrink-0" />
@@ -183,17 +201,17 @@ export default function LoginPage() {
 
         <div className="mt-5 pt-4 border-t border-[#e6e6e6] flex items-center justify-between text-xs">
           <Link
-            href="/dashboard"
+            href="/verify"
             className="text-[#0075de] font-semibold hover:underline flex items-center gap-1"
           >
-            <span>Continue as Guest Officer</span>
+            <span>Verify Report Integrity</span>
             <ArrowRight className="w-3 h-3" />
           </Link>
           <Link
-            href="/rules"
+            href="/"
             className="text-[#615d59] hover:text-[#000000]"
           >
-            View Statutory Rules
+            Platform Home
           </Link>
         </div>
       </div>
@@ -208,5 +226,13 @@ export default function LoginPage() {
         </p>
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense fallback={<div className="max-w-md mx-auto py-8 text-xs text-[#615d59] text-center">Loading officer sign-in...</div>}>
+      <LoginForm />
+    </Suspense>
   );
 }
