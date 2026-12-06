@@ -1,32 +1,89 @@
-# ParakhMaan (परखमान) — AI-Powered Industrial Defect Inspection & Statutory Legal Metrology Compliance Platform
+# ParakhMaan (परखमान) — Statutory Legal Metrology & Industrial Visual Quality Platform
 
-[![SIH 2026](https://img.shields.io/badge/SIH_2026-Problem_SIH26034-blue.svg)](#-legal-metrology-statutory-compliance-sih26034)
+[![SIH 2026](https://img.shields.io/badge/SIH_2026-Problem_SIH26034-blue.svg)](#-preserved-legal-metrology-statutory-system-sih26034)
 [![Indux 5.0 Hackathon](https://img.shields.io/badge/Hackathon-Indux_5.0_Finalist-red.svg)](#)
 [![FastAPI](https://img.shields.io/badge/Backend-FastAPI_0.118+-green.svg)](https://fastapi.tiangolo.com)
 [![Next.js 16](https://img.shields.io/badge/Frontend-Next.js_16_(App_Router)-black.svg)](https://nextjs.org)
 [![ONNX Runtime](https://img.shields.io/badge/Inference-ONNXRuntime_CPU-blue.svg)](https://onnxruntime.ai)
 [![RapidOCR](https://img.shields.io/badge/OCR-RapidOCR_ONNX-orange.svg)](https://github.com/RapidAI/RapidOCR)
-[![PyTest](https://img.shields.io/badge/Backend_Tests-Passing_(100%25)-success.svg)](backend/tests)
+[![Strict Auth & RBAC](https://img.shields.io/badge/Security-JWT_%2B_SHA--256_Audit_Chain-teal.svg)](#%EF%B8%8F-environment-configuration--security-defaults)
 [![Low-End CPU Ready](https://img.shields.io/badge/Hardware-Normal_Laptop_(8GB_RAM)-purple.svg)](docs/RUNNING_ON_LOW_END_LAPTOP.md)
 
-**ParakhMaan (परखमान)** is an enterprise-grade visual compliance and quality-intelligence platform delivering two core capabilities:
-1. **Statutory Legal Metrology Compliance (SIH 2026 Problem SIH26034)**: End-to-end automated verification of pre-packaged commodities under the **Legal Metrology (Packaged Commodities) Rules, 2011**, including multi-view product merging, Rule 6 statutory declarations, Rule 7 PDP area bands & minimum font height tables, Schedule II standard pack checks, and Schedule III/IV MPE tolerances, with **formal export to PDF, DOCX (Word), XLSX (Excel), and CSV**.
-2. **Industrial Surface & Product Defect Inspection (Indux 5.0 Finalist)**: Real-time visual quality inspection featuring an **intelligent pre-inspection Scene Gate** (rejects faces, hands, and scene backgrounds), **PatchCore few-shot anomaly detection** with per-product memory bank enrollment, **YOLOv8n ONNX** defect detection, and **temporal video stabilization**.
+**ParakhMaan (परखमान)** is an AI-assisted **decision-support** and quality-intelligence platform running on standard CPU hardware, combining two full-stack inspection workflows behind strict JWT RBAC and a tamper-evident SHA-256 audit chain:
 
-> **No Dedicated Hardware Required**: Runs on standard CPU-only laptops and via Docker Compose (`parakhmaan-main-backend`: `2.3 GB`, `parakhmaan-main-frontend`: `1.61 GB`, configurable `${FRONTEND_PORT:-3001}:3000`, zero PyTorch in `backend/requirements.docker.txt`).
+1. **Statutory Legal Metrology Compliance (SIH 2026 Problem SIH26034):** Automated inspection of pre-packaged commodities under the **Legal Metrology (Packaged Commodities) Rules, 2011**, covering optical quality gating, orientation correction, multi-surface merging, Rule 6 statutory declarations, Rule 7 Principal Display Panel (PDP) area & minimum font-height checks, Schedule II/III/V inspector tools, QR-verified dossiers, and **PDF, DOCX, XLSX, and CSV** exports.
+2. **Industrial Surface & Product Defect Inspection (Indux 5.0 Finalist — Experimental Extension):** Real-time visual quality inspection combining an **Optical Quality Gate & Scene Gate** (rejects faces/non-product scenes), **PatchCore few-shot anomaly detection**, **ONNX neural + OpenCV morphological hybrid detection**, and **Modbus TCP / OPC-UA PLC simulator hooks**.
+
+> **Runs on Standard Laptops & Docker:** Zero dedicated GPU required (`parakhmaan-main-backend`: `2.3 GB`, `parakhmaan-main-frontend`: `1.61 GB`, zero PyTorch inside `backend/requirements.docker.txt`). Every AI-extracted declaration displays **"AI-extracted: verify against the pack"** and routes verdicts as decision support for human officers.
+
+---
+
+## 📊 At a Glance (Measured Benchmarks)
+
+| Track | Primary Unbiased Result | Latency & Runtime | Safeguards |
+| :--- | :--- | :--- | :--- |
+| **Legal Metrology (60-Photo Unseen Test Split, STRICT)** | **`0.414` (41.4%) Precision** / **`0.303` (30.3%) Recall** (`67/162` & `67/221`) | **`8.25 s`** mean OCR eval; **`14.57 s`** median full E2E browser scan (`46` live scans) | Blur/blank/invalid-byte gate, `AI-extracted` banners, SHA-256 report QR verify |
+| **Legal Metrology (Post-Fix, Offline In-Sample)** | `0.591` Precision / `0.398` Recall on same 60 cached spans *(post-hoc, in-sample)* | Offline parser re-scoring on cached `accurate` OCR spans | Preserves unbiased `0.414 / 0.303` headline |
+| **Surface Defect Extension (Experimental)** | Validation **mAP50 `0.956`**, test **`0.937`** *(retail-pack recall not measured)* | **`15.43 ms`** ONNX inference (`~64.8 FPS`); **`489.07 ms`** hybrid end-to-end | Scene Gate, blur/glare check, 403 RBAC (`VIEWER` blocked on writes) |
+
+---
+
+## 📸 Platform Visual Walkthrough
+
+Captured directly from strict production runs (`REQUIRE_AUTH=true`, `DEMO_MODE=false`, production Next.js + warmed RapidOCR/SceneGate):
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_01_dashboard.png"><img src="docs/screenshots/shot_01_dashboard.png" alt="Legal Metrology Command Center Dashboard" /></a>
+      <br /><strong>1. Legal Metrology Command Center (<code>/dashboard</code>)</strong><br />
+      <sub>Live compliance distribution, top triggered rules (<code>PC-DEC-008</code>, <code>PC-DEC-007</code>, <code>PC-DEC-001</code>, <code>PC-PLACE-001</code>, <code>PC-FONT-001</code>), category breakdown, and recent dossiers.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_02_scan_5645_review.png"><img src="docs/screenshots/shot_02_scan_5645_review.png" alt="Held-out Pack 5645 Inspection Dossier" /></a>
+      <br /><strong>2. Held-Out Pack Scan &amp; OCR Mesh (<code>/inspections/[id]</code>)</strong><br />
+      <sub>Pack <code>IMG_5645.HEIC</code> with physical dimensions (<code>180 x 120 mm</code>), OpenCV quality score, localized OCR boxes, <em>"AI-extracted: verify against the pack"</em> labels, and decision-support <code>REVIEW</code> banner.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_03_scan_5415_rotated_font.png"><img src="docs/screenshots/shot_03_scan_5415_rotated_font.png" alt="Sideways Label Rotation and Statutory Compliance Matrix" /></a>
+      <br /><strong>3. Auto-Rotation &amp; Statutory Compliance Matrix</strong><br />
+      <sub>Sideways tuning pack <code>IMG_5415.HEIC</code> rotated upright before OCR, showing parsed consumer care/net quantity, optional local LLM reasoning button, and deterministic rule matrix.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_04_blurry_retake.png"><img src="docs/screenshots/shot_04_blurry_retake.png" alt="Optical Quality Gate Retake Photo Warning" /></a>
+      <br /><strong>4. Anti-Hallucination Optical Quality Gate</strong><br />
+      <sub>Blurred upload (<code>sharpness index: 2.2 &lt; 65.0</code>) triggers <code>RETAKE PHOTO WARNING</code> and suppresses OCR so no declarations are ever fabricated from unreadable frames.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_05_verify_modified_tamper.png"><img src="docs/screenshots/shot_05_verify_modified_tamper.png" alt="Public QR Integrity Verification Flagging Tampered PDF" /></a>
+      <br /><strong>5. Public QR Integrity &amp; Tamper Evidence (<code>/verify</code>)</strong><br />
+      <sub>Unauthenticated QR verification checks the append-only SHA-256 audit chain and flags single-byte PDF alterations immediately as <code>MODIFIED / MISMATCH</code> while proving raw upload hashes intact.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/shot_06_defect_damaged.png"><img src="docs/screenshots/shot_06_defect_damaged.png" alt="Experimental Surface Defect Detection on Crushed Carton" /></a>
+      <br /><strong>6. Experimental Defect Screening (<code>/defects/[id]</code>)</strong><br />
+      <sub>ONNX + OpenCV hybrid screening flags <code>Package Damage</code> (<code>93%</code>) under policy <code>2026.1-industrial-qc</code> with live optical quality gate metrics and latency telemetry.</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
 ## 📑 Table of Contents
-1. [Core Architecture & Inspection Pipeline](#-core-architecture--inspection-pipeline)
-2. [Legal Metrology Statutory Compliance (SIH26034)](#-legal-metrology-statutory-compliance-sih26034)
-3. [Editable Statutory Reports (DOCX, XLSX, CSV, PDF)](#-editable-statutory-reports-docx-xlsx-csv-pdf)
-4. [Industrial Defect Inspection & Scene Gate](#-industrial-defect-inspection--scene-gate)
-5. [PatchCore Few-Shot Anomaly Detection](#-unsupervised-anomaly-model-patchcore-memory-bank)
-6. [Empirical Edge Performance Benchmarks](#-empirical-edge-performance-benchmarks)
-7. [Running on Low-End Laptops](#-running-on-low-end-laptops)
-8. [Automated Verification & Test Suite](#-automated-verification--test-suite)
-9. [Detailed Technical Reports & Coverage](#-detailed-technical-reports--coverage)
+1. [Visual Walkthrough](#-platform-visual-walkthrough)
+2. [Core Architecture & Inspection Pipeline](#-core-architecture--inspection-pipeline)
+3. [Preserved Legal Metrology Statutory System (SIH26034)](#-preserved-legal-metrology-statutory-system-sih26034)
+4. [Target Defect Taxonomy & Deep-Learning Model](#-target-defect-taxonomy)
+5. [PatchCore Anomaly Detection & Benchmarks](#-unsupervised-anomaly-model-patchcore-memory-bank)
+6. [Complete REST API Reference](#-complete-rest-api-reference)
+7. [Quick Start Guide & Strict Demo Launcher](#-quick-start-guide)
+8. [Environment Configuration, RBAC & Moving the Demo](#-environment-configuration--security-defaults)
+9. [Automated Verification & Test Suite](#-automated-verification--test-suite)
+10. [Known Limitations & Engineering Roadmap](#-known-limitations--engineering-roadmap)
 
 ---
 
@@ -354,7 +411,7 @@ Evaluated once on the **60-photo unseen test set (`dataset_user` held-out random
 ## 📂 Repository Structure
 
 ```
-ParakhMaan-Indux5.0/
+ParakhMaan/
 ├── backend/
 │   ├── app/
 │   │   ├── main.py                          # FastAPI entrypoint, middleware, and routers
@@ -406,6 +463,12 @@ ParakhMaan-Indux5.0/
 │   │       ├── api.ts                       # Complete TypeScript API client
 │   │       └── types.ts                     # Strict TypeScript interfaces
 │   └── package.json                         # Next.js 16 dependencies
+├── docs/
+│   ├── DEMO_SCRIPT.md                       # Live strict-mode demonstration walkthrough
+│   ├── FAILURE_ANALYSIS.md                  # 60-photo failure taxonomy & root-cause audit
+│   ├── RUNNING_ON_LOW_END_LAPTOP.md         # CPU/RAM tuning & Docker deployment notes
+│   └── screenshots/                         # Verified UI captures showcased above
+├── start_demo.bat                           # Strict-auth production launcher with warm-up
 └── README.md                                # Master project documentation
 ```
 
@@ -424,7 +487,7 @@ ParakhMaan-Indux5.0/
 
 #### Option A: One-Click Strict Production Demo (Windows)
 ```bat
-git clone -b post-fixes <repo-url> ParakhMaan
+git clone -b post-fixes https://github.com/amaymishra1104/ParakhMaan.git ParakhMaan
 cd ParakhMaan
 python -m venv .venv
 .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
@@ -521,7 +584,7 @@ All settings can be configured via environment variables or a `.env` file in the
    * *(Optional)* `backend/.env` — Keeps the same `SECRET_KEY` (if omitted, `start_demo.bat` writes a fresh `SECRET_KEY` into `backend/.env`).
 2. **How to restore on the target laptop:**
    ```bat
-   git clone -b post-fixes <repo-url> ParakhMaan
+   git clone -b post-fixes https://github.com/amaymishra1104/ParakhMaan.git ParakhMaan
    cd ParakhMaan
    python -m venv .venv
    .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
@@ -617,9 +680,10 @@ Follow this structured demonstration walkthrough to present ParakhMaan's capabil
 
 In the spirit of scientific honesty and industrial rigor, we disclose the current operational boundaries of the platform:
 
-1. **Synthetic Training Convergence:** The embedded `ParakhMaanDefectNet v1.0` model was trained for 3 epochs on synthetic steel defect batches to validate the full PyTorch $\rightarrow$ ONNX $\rightarrow$ ONNXRuntime $\rightarrow$ FastAPI deployment chain. While its feature extractor and spatial pyramid are fully operational at 64.8 FPS, its classification heads are still converging. The hybrid fusion engine intelligently leverages the high-precision classical OpenCV filters for verified detections while recording candidate model proposals for continuous active-learning retraining.
-2. **Surface Planarity Assumption:** The golden-reference alignment uses planar homography (RANSAC). Non-planar, highly contoured 3D parts require multi-view camera calibration or structured-light 3D depth sensors for accurate difference mapping.
-3. **Lighting Standardization:** While the optical quality gate effectively catches specular glare and severe underexposure, highly reflective mirror-polished surfaces benefit from polarized lighting or diffuse dome illumination.
+1. **Legal Metrology Coverage & Extraction Boundaries:** As detailed in [docs/FAILURE_ANALYSIS.md](docs/FAILURE_ANALYSIS.md), faint dot-matrix stamps, specular glare on glossy pouches, tiny print, and Hindi declarations remain challenging (`0.414` Precision / `0.303` Recall STRICT on 60 unseen photos). All extracted values are strictly surfaced as **decision support** requiring human verification against the physical pack.
+2. **Synthetic Training Convergence:** The embedded `ParakhMaanDefectNet v1.0` model was trained for 3 epochs on synthetic steel defect batches to validate the full PyTorch $\rightarrow$ ONNX $\rightarrow$ ONNXRuntime $\rightarrow$ FastAPI deployment chain. While its feature extractor and spatial pyramid are fully operational at 64.8 FPS, its classification heads are still converging. The hybrid fusion engine intelligently leverages the high-precision classical OpenCV filters for verified detections while recording candidate model proposals for continuous active-learning retraining.
+3. **Surface Planarity Assumption:** The golden-reference alignment uses planar homography (RANSAC). Non-planar, highly contoured 3D parts require multi-view camera calibration or structured-light 3D depth sensors for accurate difference mapping.
+4. **Lighting Standardization:** While the optical quality gate effectively catches specular glare and severe underexposure, highly reflective mirror-polished surfaces benefit from polarized lighting or diffuse dome illumination.
 
 ### Technical Roadmap
 * [ ] **Phase 2 (Edge Hardware):** Port ONNX runtime to NVIDIA TensorRT and compile INT8 quantized models for NVIDIA Jetson Orin Nano edge gateways.
@@ -630,5 +694,5 @@ In the spirit of scientific honesty and industrial rigor, we disclose the curren
 
 ## 👥 Authors & Acknowledgments
 
-Developed by **Team ParakhMaan** for the **Indux 5.0 Hackathon**.
-Built with precision engineering, computer-vision rigor, and industrial quality standards.
+Developed by **Team ParakhMaan** for **SIH 2026 (Problem SIH26034)** and the **Indux 5.0 Hackathon**.
+Built with precision engineering, computer-vision rigor, and statutory compliance standards.
