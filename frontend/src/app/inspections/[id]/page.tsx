@@ -378,6 +378,9 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
             <p className="text-xs opacity-90 mt-0.5">
               {inspection.product_name || 'Packaged Commodity'} • Category: {inspection.category.replace('_', ' ')}
             </p>
+            <p className="text-[11px] font-medium opacity-85 mt-1">
+              Decision support verdict: AI-assisted compliance check — verify findings against physical packaging before official action.
+            </p>
           </div>
         </div>
 
@@ -514,9 +517,14 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
 
           {/* Extracted Structured Declarations Table */}
           <div className="bg-white rounded-xl border border-[#e6e6e6] p-4 elevation-0">
-            <h3 className="font-bold text-xs text-[#000000] uppercase tracking-wider mb-2.5 pb-2 border-b border-[#e6e6e6]">
-              Extracted Legal Declarations
-            </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2.5 pb-2 border-b border-[#e6e6e6]">
+              <h3 className="font-bold text-xs text-[#000000] uppercase tracking-wider">
+                Extracted Legal Declarations
+              </h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-amber-50 text-[#854D0E] border border-amber-200">
+                AI-extracted: verify against the pack
+              </span>
+            </div>
             <div className="space-y-2">
               {(inspection.declarations || []).length === 0 ? (
                 <div className="text-center py-4">
@@ -531,11 +539,16 @@ export default function InspectionDetailPage({ params }: { params: Promise<{ id:
               ) : (
                 (inspection.declarations || []).map((d) => (
                   <div key={d.id} className="p-2.5 rounded-lg bg-[#f6f5f4] border border-[#e6e6e6] text-xs">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-[#000000]">{(d.field_name || d.field || '').replace('_', ' ').toUpperCase()}</span>
-                      <span className="text-[10px] text-[#0075de] font-mono">
-                        {Math.round((d.confidence ?? 0.0) * 100)}% conf
-                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[10px] font-medium text-[#854D0E]">
+                          AI-extracted: verify against the pack
+                        </span>
+                        <span className="text-[10px] text-[#0075de] font-mono">
+                          {Math.round((d.confidence ?? 0.0) * 100)}% conf
+                        </span>
+                      </div>
                     </div>
                     <p className="font-mono text-[11px] text-[#31302e] mt-1 break-words">
                       {d.reviewer_value || d.normalized_value || d.detected_value}

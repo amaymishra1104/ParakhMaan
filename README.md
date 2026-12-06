@@ -297,6 +297,8 @@ Evaluated once on the **60-photo unseen test set (`dataset_user` held-out random
   * Sample size is 60 random unseen test photos (`224` visible+readable field cells, `196` not-visible/unreadable field cells across `420` rows).
   * Recall counts only fields marked visible and readable (`221` scoreable under STRICT after excluding `3` unscoreable labels).
 * **Failure Crops & Artifacts:** Offline HTML failure gallery generated at `dataset_user/failure_gallery_test.html` (`169` failure entries across `WRONG_VALUE=83`, `MISSED_EXTRACTION=71`, `FALSE_POSITIVE_NOT_VISIBLE=12`, `UNSCOREABLE_LABEL=3`; `32` involve flagged review cells) and machine-readable report at `backend/storage/benchmarks/user_eval_test_accurate.json`.
+* **Post-Fix Offline Span Evaluation (`post-fixes`, post-hoc, in-sample — tuned after viewing these photos):** After locking `final-test-result` (`0.414` Precision / `0.303` Recall STRICT above), three generic parser fixes (cue-header lookahead & nutrition/USP guards, OCR CamelCase/company-suffix de-gluing, date role pairing & chronology) were evaluated offline via `python scripts/rescore_from_spans.py` on the cached `accurate` OCR spans of the same 60 photos under unchanged STRICT rules (`None` reverted; max per-field precision change `+0.474`, zero precision drops):
+  * **STRICT (post-hoc, in-sample):** Precision **`0.591`** (`88/149`; `TP=88, FP=61`, `+0.177`), Recall **`0.398`** (`88/221`; `FN=133`, `+0.095`), STRICT Sensitivity `0.599` Prec (`88/147`) / `0.404` Rec (`88/218`), LENIENT `0.691` Prec (`103/149`) / `0.460` Rec (`103/224`). *(These numbers remain in-sample relative to the 60 photos inspected in [docs/FAILURE_ANALYSIS.md](docs/FAILURE_ANALYSIS.md); the frozen held-out test baseline above remains the primary unbiased benchmark.)*
 * **Docker Build & Dual-Container Verification (`docker compose up -d`):** `parakhmaan-main-backend: 2.3 GB`, `parakhmaan-main-frontend: 1.61 GB`; `sih26034_backend` (`8080`) + `sih26034_frontend` (`${FRONTEND_PORT:-3001}`) ran together, real `IMG_5434.jpg` scan completed in `14,310.9 ms` (`71` spans, PDF `817,163` bytes), and Playwright smoke test (`frontend/e2e/playwright_smoke.py`) passed end-to-end.
 
 ---
@@ -418,43 +420,55 @@ ParakhMaan-Indux5.0/
 
 ### Running Locally
 
-#### Step 1: Start the Backend (Port 8080)
-```bash
-# Navigate to the backend directory
-cd backend
+#### Option A: One-Click Strict Production Demo (Windows)
+```bat
+git clone -b post-fixes <repo-url> ParakhMaan
+cd ParakhMaan
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+cd frontend && npm ci && npm run build && cd ..
+start_demo.bat
+```
+`start_demo.bat` automatically activates `.venv` if present, persists `SECRET_KEY`, seeds the four demo accounts via `backend/scripts/seed_demo_users.py`, builds `.next` if missing or stale, starts the single FastAPI backend on port `8000` and production Next.js (`npm start`) on port `3000`, waits for OCR/SceneGate warm-up, pre-warms page routes, and opens `http://localhost:3000/login`.
 
-# Create and activate a virtual environment
+#### Option B: Manual Backend & Frontend Terminals
+
+##### Step 1: Start the Backend (Port 8000)
+```bash
+# Create and activate a virtual environment at repo root (or backend/)
 python -m venv .venv
 # On Windows:
 .venv\Scripts\activate
 # On Linux/macOS:
 source .venv/bin/activate
 
-# Install dependencies
-pip install -r requirements.txt
+# Install backend dependencies
+pip install -r backend/requirements.txt
 
-# Run all automated tests (106 test cases)
-python -m pytest tests
+# Initialize DB and create the 4 demo users (required when DEMO_MODE=false)
+cd backend
+python scripts/seed_demo_users.py
 
-# Launch FastAPI development server
-python -m uvicorn app.main:app --host 0.0.0.0 --port 8080 --reload
+# Run full automated test suite
+python -m pytest
+
+# Launch FastAPI server (matches frontend default http://localhost:8000/api/v1)
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 1
 ```
-* **Interactive OpenAPI Swagger Docs:** [http://localhost:8080/docs](http://localhost:8080/docs)
-* **Backend Health Check:** [http://localhost:8080/api/health](http://localhost:8080/api/health)
+* **Interactive OpenAPI Swagger Docs:** [http://localhost:8000/docs](http://localhost:8000/docs)
+* **Backend Health Check:** [http://localhost:8000/api/health](http://localhost:8000/api/health)
 
-#### Step 2: Start the Frontend (Port 3000)
+##### Step 2: Start the Production Frontend (Port 3000)
 ```bash
 # Open a new terminal and navigate to frontend directory
 cd frontend
 
-# Install Node dependencies
-npm install
-
-# Build to verify production readiness (optional)
+# Install exact Node dependencies and build production bundle
+npm ci
 npm run build
 
-# Start Next.js development server
-npm run dev
+# Start Next.js production server (or use `npm run dev` for local HMR)
+npm start -- --port 3000
 ```
 * **Industrial Defect Inspection Portal:** [http://localhost:3000/defects](http://localhost:3000/defects)
 * **Quality Intelligence Dashboard:** [http://localhost:3000/defects/analytics](http://localhost:3000/defects/analytics)
@@ -494,6 +508,32 @@ All settings can be configured via environment variables or a `.env` file in the
 | **Viewer (RO)** | `viewer@gov.in` | `demo` | Read-only inspection viewing & verification (`POST` create/upload/finalize blocked with `403`) |
 
 > **Phone QR Scanning on LAN:** To let a phone on the same Wi-Fi scan the PDF QR code and open `/verify`, find your laptop's LAN IP (`ipconfig` on Windows, e.g. `192.168.1.42`) and set `PUBLIC_BASE_URL=http://192.168.1.42:3000` (and `NEXT_PUBLIC_API_URL=http://192.168.1.42:8000/api/v1` when starting the frontend). `PUBLIC_BASE_URL` is automatically appended to allowed CORS origins.
+
+---
+
+## Moving the demo to another laptop
+
+1. **Files to copy from the source laptop** *(stop the backend server first so SQLite commits any WAL/journal state)*:
+   * `backend/legal_metrology.db` — SQLite database holding all inspection records, declarations, audit log chain, and user accounts.
+   * `backend/storage/` — Uploaded inspection photos (`storage/uploads/`), generated PDF/DOCX/XLSX/CSV reports (`storage/reports/`), sample demo images (`storage/demo_images/`), and anomaly/defect artifacts.
+   * *(Optional)* `backend/.env` — Keeps the same `SECRET_KEY` (if omitted, `start_demo.bat` writes a fresh `SECRET_KEY` into `backend/.env`).
+2. **How to restore on the target laptop:**
+   ```bat
+   git clone -b post-fixes <repo-url> ParakhMaan
+   cd ParakhMaan
+   python -m venv .venv
+   .venv\Scripts\python.exe -m pip install -r backend\requirements.txt
+   cd frontend && npm ci && npm run build && cd ..
+   ```
+   With no backend running on the target laptop, copy your saved files into place (replacing any fresh `legal_metrology.db` / `storage` files):
+   * `<source>\backend\legal_metrology.db` $\rightarrow$ `ParakhMaan\backend\legal_metrology.db`
+   * `<source>\backend\storage\*` $\rightarrow$ `ParakhMaan\backend\storage\`
+3. **How to create the four demo users (`inspector@gov.in`, `supervisor@gov.in`, `admin@gov.in`, `viewer@gov.in`):**
+   ```bat
+   cd backend
+   ..\.venv\Scripts\python.exe scripts\seed_demo_users.py
+   ```
+   This idempotently creates (or verifies) all four bcrypt-hashed RBAC accounts with password `demo` (`INSPECTOR`, `SUPERVISOR`, `ADMIN`, `VIEWER` — override password via `DEMO_PASSWORD`) even under strict mode (`REQUIRE_AUTH=true`, `DEMO_MODE=false`), and seeds baseline demo inspections if absent. Running `start_demo.bat` from the repository root also runs `scripts/seed_demo_users.py` automatically before launching the backend and production frontend.
 
 ---
 

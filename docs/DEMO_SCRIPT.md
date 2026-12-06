@@ -2,12 +2,21 @@
 
 ## 1. Quick Live Walkthrough (5 Minutes)
 
-1. **Defect Inspection & Quality Gate (`/defects`, `/defects/[id]`, `/defects/analytics`):**
-   - Sign in using demo credentials (`inspector@gov.in` / `demo`; `viewer@gov.in` is blocked with `403` on mutations).
-   - Seed demo inspections, open the live camera modal (blur/glare triggers `RETAKE` / `MANUAL REVIEW`), inspect an evidence dossier (ONNX + OpenCV fusion, ORB/RANSAC thermal $\Delta E^*$ overlay), and export the PDF report or Pareto 80/20 analytics.
-2. **Legal Metrology Statutory Workflow (`/inspections`, `/rules`):**
-   - Create an inspection (`MRP`, `Net Quantity`, `Dates`, `Manufacturer`, `Consumer Care`, `FSSAI`, plus physical PDP dimensions in mm for Rule 7).
-   - Upload a retail package photo (including `.HEIC`), run OCR processing, inspect extracted statutory declarations and violation codes, review and finalize (RBAC-enforced), download **PDF / DOCX / XLSX / CSV**, and verify the embedded QR URL (`/verify?inspection_id=...`).
+1. **Launch Strict Demo Stack (`start_demo.bat`):**
+   - Run `start_demo.bat` from the repo root. It stops stale listeners on `8000`/`3000`, sets `REQUIRE_AUTH=true` and `DEMO_MODE=false`, runs `python scripts/seed_demo_users.py` to seed all 4 accounts, warms up **RapidOCR ONNX**, **WinOCR**, and **SceneGate** (`~0.8–1.3 s` dummy inference at startup), waits for `/api/health` (`warmed_up: true`) and frontend `:3000/login`, and opens the browser.
+2. **Authentication & RBAC Enforcement (`/login`):**
+   - Unauthenticated API calls (`GET` / `POST /api/v1/inspections`) return **`401 Unauthorized`**.
+   - Click **Inspector** (`inspector@gov.in` / `demo`) and **Sign In** (or verify **Viewer (RO)** — `viewer@gov.in` / `demo` — is blocked with **`403 Forbidden`** on inspection creation and finalization).
+3. **Legal Metrology Scan & Real Timing (`/inspections/new` → `/inspections/[id]`):**
+   - Click **New Inspection**, enter product name and physical PDP dimensions in mm (Rule 7, e.g. `180 x 120` mm), and upload a retail package photo (e.g. `.HEIC` such as `IMG_5415.HEIC` or `IMG_5577.HEIC`, or `dataset_images/IMG_5434.jpg`).
+   - Click **Run Statutory Compliance Analysis** (`accurate` mode):
+     - **Measured browser timing (`IMG_5415.HEIC`, strict auth, warmed backend):** **`26.74 s`** on the first scan (includes first Next.js detail route compile) and **`15.23 s`** on the second scan; across the 60 held-out test photos in `accurate` mode, mean scan time is **`8.25 s`** ($P_{95}$ `15.18 s`).
+   - Point out the **"AI-extracted: verify against the pack"** notice next to extracted declarations and **"Decision support"** verdict banner / compliance matrix.
+4. **Statutory Reports & QR Integrity Verification (`/verify`):**
+   - Download **PDF** (`GET /api/v1/reports/{id}/pdf`) and **DOCX**, both carrying the **"AI-extracted: verify against the pack"** and **decision support** notices.
+   - Scan the embedded QR code (or open `http://localhost:3000/verify?inspection_id=<id>` unauthenticated) to verify the SHA-256 audit ledger and PDF integrity status.
+5. **Defect Inspection & Quality Gate (`/defects`, `/defects/[id]`, `/defects/analytics`):**
+   - Inspect an evidence dossier (ONNX + OpenCV fusion, ORB/RANSAC thermal $\Delta E^*$ overlay), live camera quality gate (`RETAKE` / `MANUAL REVIEW` on blur/glare), and Pareto 80/20 analytics.
 
 ---
 

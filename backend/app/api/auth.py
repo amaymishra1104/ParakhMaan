@@ -26,6 +26,32 @@ _DEMO_ACCOUNTS = {
 }
 
 
+def ensure_demo_accounts(db: Session) -> list[str]:
+    """Idempotently create/update demo officer accounts with bcrypt passwords."""
+    ensured: list[str] = []
+    for email, (role, full_name, badge) in _DEMO_ACCOUNTS.items():
+        user = db.query(User).filter(User.email == email).first()
+        if not user:
+            user = User(
+                email=email,
+                full_name=full_name,
+                hashed_password=get_password_hash(settings.DEMO_PASSWORD),
+                role=role,
+                badge_number=badge,
+                is_active=True,
+            )
+            db.add(user)
+            ensured.append(f"created:{email}({role})")
+        else:
+            if is_legacy_hash(user.hashed_password):
+                user.hashed_password = get_password_hash(settings.DEMO_PASSWORD)
+            user.role = role
+            user.is_active = True
+            ensured.append(f"verified:{email}({role})")
+    db.commit()
+    return ensured
+
+
 def get_current_user(
     credentials: HTTPAuthorizationCredentials = Depends(security_scheme),
     db: Session = Depends(get_db),

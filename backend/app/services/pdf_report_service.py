@@ -137,8 +137,8 @@ class PDFReportService:
             [
                 Paragraph("<b>Inspector ID:</b>", body_style),
                 Paragraph(self._sanitize_pdf_text(inspection_data.get("inspector_name") or "Officer #LM-8421"), body_style),
-                Paragraph("<b>Status:</b>", body_style),
-                Paragraph(f"<b><font color='{outcome_color}'>{self._sanitize_pdf_text(outcome)}</font></b>", body_style)
+                Paragraph("<b>Verdict (Decision Support):</b>", body_style),
+                Paragraph(f"<b><font color='{outcome_color}'>{self._sanitize_pdf_text(outcome)}</font></b> <font size=7>(Decision support)</font>", body_style)
             ]
         ]
         meta_table = Table(meta_data, colWidths=[100, 170, 90, 180])
@@ -152,7 +152,9 @@ class PDFReportService:
         elements.append(Spacer(1, 10))
 
         # 3. Compliance Matrix
-        elements.append(Paragraph("STATUTORY COMPLIANCE EVALUATION MATRIX", section_style))
+        elements.append(Paragraph("STATUTORY COMPLIANCE EVALUATION MATRIX (DECISION SUPPORT)", section_style))
+        elements.append(Paragraph("<font size=8><i>Decision support summary: AI-extracted values below must be verified against the physical package before final enforcement.</i></font>", body_style))
+        elements.append(Spacer(1, 4))
         
         matrix_rows = [
             [
@@ -200,11 +202,11 @@ class PDFReportService:
         elements.append(Spacer(1, 10))
 
         # 4. Extracted Package Declarations Summary
-        elements.append(Paragraph("EXTRACTED STATUTORY DECLARATIONS", section_style))
+        elements.append(Paragraph("EXTRACTED STATUTORY DECLARATIONS (AI-EXTRACTED: VERIFY AGAINST THE PACK)", section_style))
         decl_rows = [
             [
                 Paragraph("<b>Declaration Field</b>", body_style),
-                Paragraph("<b>Extracted Text (OCR)</b>", body_style),
+                Paragraph("<b>AI-Extracted Text (Verify Against Pack)</b>", body_style),
                 Paragraph("<b>Normalized Value</b>", body_style),
                 Paragraph("<b>Confidence</b>", body_style)
             ]
@@ -284,8 +286,8 @@ class PDFReportService:
                     continue
 
         # 6. Statutory Declaration & Signature Seal
-        elements.append(Paragraph("OFFICIAL DETERMINATION & SIGN-OFF", section_style))
-        remarks = inspection_data.get("final_remarks") or "Inspection verified according to the deterministic rule engine of the Legal Metrology (Packaged Commodities) Rules, 2011."
+        elements.append(Paragraph("OFFICIAL DETERMINATION & SIGN-OFF (DECISION SUPPORT)", section_style))
+        remarks = inspection_data.get("final_remarks") or "Decision support output verified against the physical package under the Legal Metrology (Packaged Commodities) Rules, 2011."
         elements.append(Paragraph(f"<b>Inspector Remarks:</b> {self._sanitize_pdf_text(remarks)}", body_style))
         elements.append(Spacer(1, 12))
         

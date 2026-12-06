@@ -270,3 +270,37 @@ def test_ed25519_signing_and_tamper_detection(monkeypatch):
             db.query(AuditLog).filter(AuditLog.id == row_id).delete()
             db.commit()
         db.close()
+
+
+def test_strict_get_endpoints_require_auth_and_startup_warmup(monkeypatch):
+    from app.api.auth import ensure_demo_accounts
+    from app.services.warmup_service import warmup_ocr_and_scene_gate
+
+    # Warm-up executes dummy inference on OCR & SceneGate and reports via /api/health
+    warm = warmup_ocr_and_scene_gate()
+    assert warm["warmed_up"] is True
+    assert warm["rapid_ocr_warmed"] is True
+    assert warm["scene_gate_eval_warmed"] is True
+
+    h = client.get("/api/health")
+    assert h.status_code == 200
+    assert h.json()["warmed_up"] is True
+
+    # Under REQUIRE_AUTH=true and DEMO_MODE=false, GET inspections & seeded demo accounts work strictly
+    db = SessionLocal()
+    try:
+        ensure_demo_accounts(db)
+    finally:
+        db.close()
+
+    monkeypatch.setattr(settings, "REQUIRE_AUTH", True)
+    monkeypatch.setattr(settings, "DEMO_MODE", False)
+    assert client.get("/api/v1/inspections").status_code == 401
+    assert client.get("/api/v1/inspections/non-existent-id").status_code == 401
+
+    rate_limiter.reset()
+    tok_res = client.post("/api/v1/auth/login", json={"email": "viewer@gov.in", "password": settings.DEMO_PASSWORD})
+    assert tok_res.status_code == 200
+    v_hdr = {"Authorization": f"Bearer {tok_res.json()['access_token']}"}
+    assert client.get("/api/v1/inspections", headers=v_hdr).status_code == 200
+    assert client.post("/api/v1/inspections", json={"product_name": "X"}, headers=v_hdr).status_code == 403

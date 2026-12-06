@@ -168,3 +168,55 @@ The following **5 generalizable fixes** are proposed purely from the root-cause 
 | 3 | **Multi-line / geometric next-span stitching after cue headers** (look right and 1–3 lines vertically below `Manufactured By:`, `For Consumer Complaints...`, `MRP ₹`) | Fixes **19/20** cue-only `consumer_care` misses, **~10** header-only `manufacturer` misses, and bottom-stamped `mrp` panels like `IMG_5459`. | **Medium effort** (layout-box grouping in `declaration_service` / `inspection_pipeline`, needs dev-set validation) |
 | 4 | **Chronological & role disambiguation for dates and entities** (`MFG/PKD` vs `EXP` ordering `exp >= mfg` when 2 dates co-occur; extract both `Mfg by` and `Marketed by` separately instead of picking first arbitrary line) | Addresses **5–6** `mfg`/`expiry` swaps and co-packer/marketer role swaps in `manufacturer` and `fssai_license`. | **Low effort — Cheap & Safe** (deterministic post-extraction pairing rules) |
 | 5 | **Localized adaptive-contrast ROI OCR below `MRP ₹` / `PKD` / `EXP` header boxes** | Targets the **71 `text not read by OCR`** misses (`mrp=14`, `expiry=14`, `mfg=10`) caused by faint dot-matrix/inkjet stamps right below clear headers (`IMG_5579`). | **Higher effort** (+latency budget & adaptive preprocessing tuning on `dev` split) |
+
+---
+
+## 5. Implemented Generic Fixes (`post-fixes` — POST-HOC, IN-SAMPLE)
+
+> **Evaluation Provenance Warning:** All after-fix metrics below were measured offline via `python scripts/rescore_from_spans.py` on cached `accurate`-mode raw OCR spans from the same `60` test photos (`final-test-result` baseline remains **`0.414`** STRICT Precision / **`0.303`** STRICT Recall on unseen data). Because these three generic fixes were implemented after viewing the `final-test-result` failure gallery, the after-fix scores are **`POST-HOC, IN-SAMPLE (tuned after viewing these photos)`** and should not be cited as an unbiased held-out estimate.
+
+### Fixes Implemented (Single Round, Generic Legal Metrology Rules Only)
+1. **Cue-header lookahead & Nutrition/USP guards ([declaration_service.py](file:///c:/Users/Amay/Downloads/ParakhMaan-main/ParakhMaan-main/backend/app/services/declaration_service.py)):** Multi-line lookahead up to section stop headers for `manufacturer` and `consumer_care`; rejects bare cue-only boilerplate lacking real entity text (`manufacturer`) or a phone/email/URL (`consumer_care`); prevents `MFD:`/`PKD:` date lines from triggering `manufacturer`; suppresses Nutrition Facts rows/adjacent numeric cells and Unit Sale Price (`per g`/`per ml`) spans from contaminating `mrp` or `net_quantity` (while prioritizing explicit `Net Qty`/`Weight` over standalone `[0-9]+ g`).
+2. **OCR de-gluing:** Separates CamelCase boundaries, punctuation-to-letter transitions (`:`/`;`/`.`), corporate suffixes (`PVT`, `LTD`, `LIMITED`, `LLP`), and generic Legal Metrology statutory keywords (`MONTHS`, `DAYS`, `YEARS`, `FROM`, `BEST BEFORE`, `USE BY`, `MANUFACTURED`, `MARKETED`, `CUSTOMER`, `CONSUMER`, `COMPLAINTS`, `QUANTITY`) before regex extraction while keeping email addresses, URLs, and date-month tokens intact.
+3. **Date role pairing & chronology guard:** Replaces greedy single-role cross-span matching with joint `mfg` + `expiry` proximity assignment enforcing `manufacturing_date <= expiry_date` for calendar dates, prefers the earliest chronological standalone fallback date, and swaps reversed calendar date pairs if `mfg > expiry`.
+
+### Frozen STRICT Before vs After (`POST-HOC, IN-SAMPLE`, Unchanged Evaluator Rules)
+
+| Field | Before Prec (`TP/Den`) | After Prec (`TP/Den`) | Before Rec (`TP/221` parts) | After Rec (`TP/221` parts) | `ΔPrec` | `ΔRec` |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `mrp` | `0.480` (`12/25`) | **`0.600`** (`12/20`) | `0.324` (`12/37`) | `0.324` (`12/37`) | `+0.120` | `+0.000` |
+| `net_quantity` | `0.649` (`24/37`) | `0.649` (`24/37`) | `0.649` (`24/37`) | `0.649` (`24/37`) | `+0.000` | `+0.000` |
+| `manufacturing_date` | `0.625` (`15/24`) | **`0.708`** (`17/24`) | `0.455` (`15/33`) | **`0.515`** (`17/33`) | `+0.083` | `+0.061` |
+| `expiry_date` | `0.556` (`5/9`) | **`0.875`** (`7/8`) | `0.217` (`5/23`) | **`0.304`** (`7/23`) | `+0.319` | `+0.087` |
+| `manufacturer` | `0.033` (`1/30`) | **`0.280`** (`7/25`) | `0.028` (`1/36`) | **`0.194`** (`7/36`) | `+0.247` | `+0.167` |
+| `consumer_care` | `0.192` (`5/26`) | **`0.667`** (`16/24`) | `0.135` (`5/37`) | **`0.432`** (`16/37`) | `+0.474` | `+0.297` |
+| `fssai_license` | `0.455` (`5/11`) | `0.455` (`5/11`) | `0.278` (`5/18`) | `0.278` (`5/18`) | `+0.000` | `+0.000` |
+| **Overall (`STRICT`)** | **`0.414` (`67/162`)** | **`0.591` (`88/149`)** | **`0.303` (`67/221`)** | **`0.398` (`88/221`)** | **`+0.177`** | **`+0.095`** |
+
+- **Pre-registered revert check (`> 3` points absolute precision drop):** **No reverts triggered** (zero fields showed negative precision delta).
+- **Overall counts (`POST-HOC, IN-SAMPLE`):** `TP=88`, `FP=61`, `FN=133`, `unscoreable=3`. `STRICT Sensitivity`: Precision `0.599` (`88/147`), Recall `0.404` (`88/218`). Secondary `LENIENT`: Precision `0.691` (`103/149`), Recall `0.460` (`103/224`).
+
+### 41 `TUNED/SEEN` Photos Regression Check (`raw_ocr_dump_41.json`, `IMG_5405`–`IMG_5445`)
+Re-extracting all `41` previously seen photos offline changed **`22` field values across `12` photos** (unlabeled check):
+- `IMG_5408.jpg` `manufacturer`: `Manufactured&Marketedby:, NO.1800-419-9000 OR CONTACT` → `NO.1800-419-9000 OR CONTACT`
+- `IMG_5408.jpg` `consumer_care`: `Write tous:customercare@milkymist.com` → `/QUERIESCONTACTOUR, MILKYMISTDAIRYFOOD PRIVATE LIMITED, Manufactured&Marketedby:, NO.1800-419-9000 OR CONTACT`
+- `IMG_5415.jpg` `manufacturer`: `PARAGMILK FOODS LTD., At Post Awasari Phata,Tal.Ambegoan` → `PARAGMILK FOODS LTD., At Post Awasari Phata,Tal. Ambegoan`
+- `IMG_5418.jpg` `net_quantity`: `100 g` → `None`
+- `IMG_5418.jpg` `manufacturer`: `Mktd.By, DIFF!` → `None`
+- `IMG_5420.jpg` `manufacturer`: `Marketed By:, Qnce brought torom` → `Qnce brought torom, KSANCHI, erature, codecharac`
+- `IMG_5421.jpg` `manufacturer`: `Marketed By:, paneer` → `paneer, rature, cobecha, see /rst`
+- `IMG_5423.jpg` `net_quantity`: `20 g` → `1 kg`
+- `IMG_5423.jpg` `manufacturer`: `Marketedby:, We appreciateyourfeedbackContactourCustomerCareExecutiveat` → `We appreciateyourfeedback Contactour Customer Care Executiveat, and scan the Ocode., Gujarat Co-operative Miik Marketing, Federatd`
+- `IMG_5423.jpg` `consumer_care`: `We appreciateyourfeedbackContactourCustomerCareExecutiveat` → `Contactour Customer Care Executiveat, and scan the Ocode., Gujarat Co-operative Miik Marketing, Federatd, 1800 2E33333(Tollfree)[6AM-9PM] customercare@amul.coop`
+- `IMG_5428.jpg` `mrp`: `₹ 7.00 (Incl. of all taxes)` → `₹ 385.70 (Incl. of all taxes)`
+- `IMG_5428.jpg` `manufacturer`: `*:, Issai` → `*:, Issai, Antcaling Agent(INS34(in).`
+- `IMG_5428.jpg` `consumer_care`: `Customer Care Executive` → `Executive, 18002009575`
+- `IMG_5430.jpg` `net_quantity`: `60 g` → `340 g`
+- `IMG_5430.jpg` `manufacturer`: `By, -Trans Fat (other than` → `-Trans Fat (other than, 0.1, 0.06, naturally occurring trans fat) (g)`
+- `IMG_5430.jpg` `consumer_care`: `FORFEEDBACK/COMPLAINT CONTACT:` → `itccares@itc.in 1800 425 444 444`
+- `IMG_5434.jpg` `manufacturer`: `GujaratCo-operativeMilkMarketingFederationLtd,Amul, 16.2, DairoadnandGujara8800ndWsitww.amuliecreamn` → `Gujarat Co-operative Milk Marketing Federation Ltd,Amul, 16.2, 13%, Dairoadnand Gujara8800nd Wsitww. amuliecreamn, Saturated Fat(g)`
+- `IMG_5434.jpg` `consumer_care`: `customercare@amul.coop` → `None`
+- `IMG_5438.jpg` `manufacturer`: `BRITANNIA INDUSTRIES LTD.,, 5/1AHUNGERFORDSTREETKOLKATA700017` → `BRITANNIA INDUSTRIES LTD.,, 5/1AHUNGERFORDSTREETKOLKATA700017,, WEST BENGAL (A WADIA Enterprise), Supporthemon, Her Storetodoy!`
+- `IMG_5441.jpg` `consumer_care`: `For feedbac - Contot: Executive, Consumer Care Cell` → `None`
+- `IMG_5444.jpg` `manufacturer`: `Packed & Marketed By, ANUPAMDEALERSPVT.LTD.` → `ANUPAMDEALERS PVT. LTD., Gala No.8,Syndicate Ind. Estate,Opp. Vasai Hydraullics,, Golani Naka,Vasai(East),Pin-401208,Maharashtra, STELLAASSORTEDCASSEROLE2200`
+- `IMG_5444.jpg` `consumer_care`: `CustomerCare addresstoForfeedback/complaints` → `addressto Forfeedback/complaints, contact Customer Care Executive at, Address:-Gala No.8,Syndicate Ind. Estate,, Opp. Vasai Hydraullics,Golani Naka Vasai（East）in-40108,Maharashta, Customer Care No.:-+919769117716, Emilid: -anupamdealers.mum@gmail.com`

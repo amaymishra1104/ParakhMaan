@@ -6,6 +6,7 @@ from fastapi.staticfiles import StaticFiles
 from app.core.config import settings
 from app.core.database import engine, Base, run_lightweight_migrations
 from app.api import auth, inspections, reviews, reports, dashboard, demo, rag, llm, tools, defects, audit
+from app.services.warmup_service import get_warmup_status, warmup_ocr_and_scene_gate
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -52,13 +53,16 @@ app.include_router(audit.router, prefix=settings.API_V1_STR)
 @app.get("/api/health")
 def health_check():
     detector = defects.defect_detector.status()
+    warm = get_warmup_status()
     return {
         "status": "healthy",
         "service": "ParakhMaan AI Legal Metrology & Compliance Platform",
         "version": settings.VERSION,
         "rule_engine": "ACTIVE (40+ Statutory Rules)",
         "defect_detector": f"ACTIVE ({detector['backend']}, model {'loaded' if detector['model_loaded'] else 'not loaded'})",
-        "storage": "ONLINE"
+        "storage": "ONLINE",
+        "warmed_up": bool(warm.get("warmed_up", False)),
+        "warmup": warm,
     }
 
 @app.on_event("startup")
@@ -76,3 +80,9 @@ def startup_event():
         print(f"Defect demo seeding error on startup: {e}")
     finally:
         db.close()
+
+    # Warm up OCR engines and SceneGate detectors (dummy inference once)
+    try:
+        warmup_ocr_and_scene_gate()
+    except Exception as e:
+        print(f"Startup warm-up error: {e}")
