@@ -262,7 +262,9 @@ ParakhMaan preserves 100% of the statutory Legal Metrology compliance system eng
   * **Fifth Schedule Lot Sampling:** Statistical acceptance testing ($n=32, 80, 125$) with Student's $t$-correction ($\bar{x}_{\text{corr}} = \bar{x} + \frac{2s}{\sqrt{n}}$).
   * **Second Schedule Pack Sizes:** Permitted weight/volume validator for 12+ notified commodity classes.
   * **Rule 7 PDP Calculator:** Principal Display Panel surface calculation and statutory minimum font height determination.
-* **Official & Editable Exports:** Printable ReportLab PDF (`GET /api/v1/reports/{id}/pdf`) plus editable **DOCX**, **XLSX**, and **CSV** (`GET /api/v1/reports/{id}/docx|xlsx|csv`), all embedding or listing uploaded package surface photos as evidence.
+* **Official & Editable Exports:** Printable ReportLab PDF (`GET /api/v1/reports/{id}/pdf`) and editable **DOCX** (`GET /api/v1/reports/{id}/docx`) embed uploaded package surface photos directly as visual evidence; **XLSX** (`GET /api/v1/reports/{id}/xlsx`) and **CSV** (`GET /api/v1/reports/{id}/csv`) export tabular fields and list photo evidence metadata without embedded images (`embedded_images = 0` in XLSX).
+* **Inspections List UI (`/inspections`):** Supports client-side **text search** and **outcome filter pills** (`ALL`, `PASS`, `REVIEW`, `NON_COMPLIANCE`) only (no OCR mode filter, pagination controls, or column sorting UI).
+* **End-to-End Browser Scan Latency:** Across 46 completed live browser scans (`start_demo.bat` strict production build), end-to-end upload -> OCR -> rule evaluation -> initial PDF generation took **14.57 s median** (`13.94 s` mean overall; `15.25 s` median across 38 single-image non-retake scans, vs. `8.25 s` mean offline OCR-only eval on the 60-photo test set).
 * **Rule 7 Physical Pack Dimensions & Retake Safety:** `PC-FONT-001` requires `pack_height_mm` and `pack_width_mm` and returns `CANNOT_VERIFY` (`REVIEW`) without them. Blurry (`blur`) or low-resolution (`< 400 px`) uploads trigger `RETAKE_PHOTO_REQUIRED` (`REVIEW`) with OCR extraction suppressed so no values are fabricated.
 * **Role-Based Access Control (RBAC):** `VIEWER` can read records, dashboard, and download reports (`200`), while mutating, processing, reviewing, and finalizing endpoints enforce `403 Forbidden` for `VIEWER` (`INSPECTOR`, `SUPERVISOR`, `ADMIN` required; post-finalization outcome override requires `SUPERVISOR` or `ADMIN`).
 
@@ -273,7 +275,7 @@ Evaluated once on the **60-photo unseen test set (`dataset_user` held-out random
   * **Overall Precision:** **`0.414` (41.4%)**, 95% Wilson CI `[0.341, 0.491]` (`67/162`; `TP=67`, `FP=95`)
   * **Overall Recall:** **`0.303` (30.3%)**, 95% Wilson CI `[0.246, 0.367]` (`67/221`; `TP=67`, `FN=154`, `unscoreable=3`)
   * **False extractions on fields not marked visible:** **`12`** (`manufacturer: 5`, `net_quantity: 3`, `mrp: 2`, `consumer_care: 1`, `manufacturing_date: 1`), `retake_flagged: 1`
-  * **Scan Latency (`accurate` mode, 60 photos):** mean **`8,251.3 ms`** ($P_{50}$ `7,927.3 ms`), $P_{95}$ **`15,176.1 ms`**
+  * **Scan Latency (offline OCR eval, `accurate` mode, 60 photos):** mean **`8,251.3 ms`** ($P_{50}$ `7,927.3 ms`), $P_{95}$ **`15,176.1 ms`** *(OCR pipeline only; full browser E2E including upload HEIC-to-JPEG conversion, DB commit, and initial PDF generation is **~14.6 s median** across 46 live browser scans / `15.25 s` single-image non-retake median)*.
 * **Secondary Comparison Modes:**
   * **STRICT Sensitivity (excluding 6 pre-registered flagged cells in `backend/scripts/sensitivity_exclusions.json`):** Precision **`0.419`** `[0.345, 0.496]` (`67/160`; `TP=67, FP=93`), Recall **`0.307`** `[0.250, 0.371]` (`67/218`; `FN=151`, `unscoreable=0`).
   * **LENIENT (legacy token-overlap rules, all cells):** Precision **`0.506`** `[0.430, 0.582]` (`82/162`; `TP=82, FP=80`), Recall **`0.366`** `[0.306, 0.431]` (`82/224`; `FN=142`, `unscoreable=0`).
@@ -549,7 +551,7 @@ python -m pytest tests -v
 
 ### Verified Test Suite (`python -m pytest tests -v`)
 Executed across **106 test cases** covering Legal Metrology and Defect Inspection:
-* `backend/tests/test_legal_metrology_walkthrough.py` (5 tests) — Sidecar off by default, Rule 7 dimensions-in-mm requirement, declaration placement check, blurry/low-res retake suppression, RBAC enforcement, and photo-attached PDF/DOCX/XLSX/CSV reports.
+* `backend/tests/test_legal_metrology_walkthrough.py` (5 tests) — Sidecar off by default, Rule 7 dimensions-in-mm requirement, declaration placement check, blurry/low-res retake suppression, RBAC enforcement, and photo-embedded PDF/DOCX plus photo-metadata XLSX/CSV reports.
 * `backend/tests/test_inspection_scenarios.py` (16 tests) — End-to-end Legal Metrology compliance scenarios, report generation, auth, and dashboard.
 * `backend/tests/test_rule_engine.py` (4 tests) — Statutory rule validation, empty-photo handling, and cross-surface contradiction checks.
 * `backend/tests/test_declaration_service.py` (9 tests) — Statutory regex declaration extraction, real-OCR expiry formats, and multi-view merging.
