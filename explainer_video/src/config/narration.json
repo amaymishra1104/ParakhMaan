@@ -1,0 +1,49 @@
+{
+  "voice": "en-IN-NeerjaNeural",
+  "rate": "+24%",
+  "fps": 30,
+  "scenes": [
+    {
+      "id": "hook",
+      "index": 1,
+      "title": "The Hook",
+      "speech": "Every day, we pick up packaged products without thinking twice about the information printed on them. But how do we know whether that information is actually present, readable, and compliant with the law? Behind every packaged commodity is a set of mandatory declarations. And checking them manually isn't always easy."
+    },
+    {
+      "id": "problem",
+      "index": 2,
+      "title": "Understanding the Problem",
+      "speech": "Under the Legal Metrology Packaged Commodities Rules, 2011, every package must display mandatory information in a prescribed size and location. This includes pricing, quantity, manufacturing and expiry dates, manufacturer details, and consumer-care information. Manual verification can be slow and inconsistent. And when something goes wrong, producing clear evidence becomes equally important."
+    },
+    {
+      "id": "introducing",
+      "index": 3,
+      "title": "Introducing ParakhMaan",
+      "speech": "That's the problem we're addressing with ParakhMaan. ParakhMaan is an A I-assisted inspection and compliance platform developed for Smart India Hackathon twenty twenty-six, under problem statement S I H twenty-six zero three four. Our idea is simple: turn a product label photograph into an evidence-backed compliance report, while keeping the inspector in control."
+    },
+    {
+      "id": "workflow",
+      "index": 4,
+      "title": "How the System Works",
+      "speech": "Here's how ParakhMaan works. An inspector uploads a photograph of a product label. First, our quality gate checks whether the image is usable. If the photograph is blurry, too small, or blank, the system requests a retake instead of inventing information. Next, orientation detection aligns the label, and O C R reads the printed declarations. The extracted information is then checked against more than forty statutory rules, covering declaration presence, placement, and font-height requirements based on package dimensions. And importantly, when something cannot be verified, the system says so."
+    },
+    {
+      "id": "trust",
+      "index": 5,
+      "title": "Evidence, Reporting and Trust",
+      "speech": "But identifying a possible issue is only one part of inspection. ParakhMaan generates reports in P D F, D O C X, X L S X, and C S V formats, with photo evidence, searchable inspection history, and a dashboard. We have also incorporated role-based access, SHA two fifty-six hashes, a hash-chained audit log, and Q R-based tamper verification. The platform is designed around accountability, not just automation."
+    },
+    {
+      "id": "results",
+      "index": 6,
+      "title": "Our Results and Honest Limitations",
+      "speech": "We also believe that engineering means being honest about performance. On a strict evaluation of sixty unseen photographs and two hundred and twenty-four readable fields, our first measurement achieved forty-one percent precision and thirty percent recall. Net quantity performed better, while manufacturer information and consumer-care details remain challenging. These are early measurements, not claims of production-ready accuracy. Our next priority is improving extraction reliability and expanding the evaluation dataset."
+    },
+    {
+      "id": "closing",
+      "index": 7,
+      "title": "Experimental Extension and Closing",
+      "speech": "We've also explored an experimental package-damage screening extension using YOLO v8 n. With ParakhMaan, our goal is to make compliance inspection more systematic, evidence-driven, and accountable. Because every declaration matters. ParakhMaan. From Pack to Proof."
+    }
+  ]
+}
